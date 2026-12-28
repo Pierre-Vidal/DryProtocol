@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Convoi Furie</title>
+<meta name="claude:search" content="Jeu d'action roguelike vu de dessus : un camion de guerre traverse un désert post-apocalyptique et tire des remorques armées qui le suivent comme un snake. On détruit motards, jeeps et kamikazes, on gagne de l'XP, on choisit des améliorations, puis on affronte un boss convoi géant. Style Mad Max, sable orange et traînées de poussière. Proche de Snake et Vampire Survivors.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link href="https://fonts.googleapis.com/css2?family=Rubik+Dirt&family=Saira+Condensed:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud" hidden>
+  <div id="xpbar"><i></i></div>
+  <div id="topl"><b id="lvl">Niveau 1</b><span id="kills">0 épave</span></div>
+  <div id="topc"><b id="time">0:00</b><span id="goal">Boss dans 4:00</span></div>
+  <div id="topr"><button id="bsnd" title="Son (M)">Son</button><button id="bpause" title="Pause (Échap)">Pause</button></div>
+  <div id="boss" hidden><span id="bname">Le Léviathan</span><div class="bar"><i></i></div><div id="bseg"></div></div>
+  <div id="vit">
+    <div class="ln"><span>Cabine</span><b id="hpt">100</b></div>
+    <div class="bar hp"><i></i><em></em></div>
+    <div class="ln"><span>Nitro</span><kbd>Espace</kbd></div>
+    <div class="bar ni"><i></i></div>
+  </div>
+  <div id="tuto" hidden><span id="tnum"></span><strong id="tnom"></strong><p id="ttxt"></p><em id="taide"></em><button id="tpasse">Passer le tutoriel</button></div>
+  <canvas id="mcarte" width="440" height="170" title="Carte (C)" hidden></canvas>
+  <div id="convoy"></div>
+  <button id="bnitro">Nitro</button>
+</div>
+<div id="banner"></div>
+<div id="fps" hidden></div>
+
+<section id="menu" class="scr">
+  <header>
+    <h1>Convoi Furie</h1>
+    <p>Un camion, une file de remorques armées, et tout le désert à tes trousses. Survis quatre minutes, puis abats le Léviathan.</p>
+  </header>
+  <footer>
+    <div class="btns"><button id="play" class="go">Prendre la route</button><button id="playa">Aventure</button><button id="playz">Mode zombie</button><button id="playboss">Aller direct au boss</button><button id="playc">Combos</button><button id="btuto">Tutoriel</button><button id="bphys" title="À tester : les véhicules se percutent au lieu de se traverser">Physique : non</button></div>
+    <ul>
+      <li><kbd>Q</kbd><kbd>D</kbd> ou souris : tourner</li>
+      <li><kbd>Espace</kbd> ou clic : nitro, pour percuter</li>
+      <li><kbd>S</kbd> : freiner</li>
+      <li>Les armes tirent toutes seules</li>
+      <li><b>Boucle ta trace</b> autour des ennemis pour les broyer</li>
+    </ul>
+    <p id="best"></p>
+  </footer>
+</section>
+
+<section id="pick" class="scr dim" hidden>
+  <h2 id="ptitle"></h2><p id="psub"></p>
+  <div id="cards"></div>
+  <button id="reroll"></button>
+</section>
+
+<section id="paus" class="scr dim" hidden>
+  <h2>Moteur au ralenti</h2>
+  <div class="btns"><button id="resume" class="go">Reprendre</button><button id="pausc">Combos</button><button id="quit">Abandonner</button></div>
+</section>
+
+<section id="end" class="scr dim" hidden>
+  <h2 id="etitle"></h2><p id="esub"></p>
+  <div id="stats"></div><div id="dmg"></div>
+  <div class="btns"><button id="again" class="go">Repartir</button><button id="cont" hidden>Continuer sans fin</button><button id="tomenu">Menu</button></div>
+</section>
+
+<section id="cart" class="scr dim" hidden>
+  <h2>La route de Port-Sel</h2>
+  <p>Choisis ton chemin en tournant aux croisements. La ferraille vient à toi toute seule. La carte s’ouvre avec <kbd>C</kbd> ou en touchant la mini-carte.</p>
+  <canvas id="gcarte" width="1300" height="640"></canvas>
+  <div class="btns"><button id="cgo" class="go"></button><button id="cquit">Menu</button></div>
+</section>
+
+<section id="codex" class="scr" hidden>
+  <header><h2>Combos</h2><p>Certaines remorques réagissent entre elles. <span id="cxn"></span></p><div class="btns"><button id="cxtout"></button><button id="cxf" class="go">Retour</button></div></header>
+  <div id="films"></div>
+</section>
+
+<section id="tfin" class="scr dim" hidden>
+  <h2>Prêt pour la route</h2>
+  <p>Le Léviathan arrive au bout de quatre minutes. Détruis ses remorques, puis sa cabine.</p>
+  <div class="btns"><button id="tgo" class="go">Prendre la route</button><button id="tre">Refaire le tutoriel</button><button id="tmenu">Menu</button></div>
+</section>
+
+<script src="js/moteur.js"></script>
+<script src="js/modeles.js"></script>
+<script src="js/donnees.js"></script>
+<script src="js/elements.js"></script>
+<script src="js/jeu.js"></script>
+<script src="js/tuto.js"></script>
+<script src="js/zombies.js"></script>
+<script src="js/physique.js"></script>
+<script src="js/aventure.js"></script>
+<script src="js/rendu.js"></script>
+<script src="js/combos.js"></script>
+<script src="js/interface.js"></script>
+</body>
+</html>
