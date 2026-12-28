@@ -1,0 +1,531 @@
+class_name Ennemis
+extends RefCounted
+## Vagues, conduite des ennemis, contacts, et le Léviathan.
+
+const POIDS := {"cab": 6.0, "rem": 3.5, "boss": 60.0}
+
+var P: Partie
+var evt := 0
+var spawn := 1.5
+
+
+func _init(partie: Partie) -> void:
+	P = partie
+
+
+func cree(id: String, p: Vector2) -> Engin:
+	var d: Dictionary = Reglages.ENN[id]
+	var k := 1.0 + P.t / 210.0 + P.cycle * 0.7
+	var e := Engin.new()
+	e.id = id
+	e.p = p
+	e.a = (P.cab.p - p).angle()
+	e.v = d.v * 0.8
+	e.vm = d.v * randf_range(0.93, 1.07)
+	e.hp = d.hp * k
+	e.maxi = e.hp
+	e.r = d.r
+	e.deg = d.d * (1.0 + P.t / 600.0)
+	e.xp = d.xp
+	e.turn = d.turn
+	e.tir = randf_range(1, 2.4)
+	e.cote = [-1.0, 1.0].pick_random()
+	e.ph = randf() * TAU
+	e.masse = {"moto": 0.7, "brute": 4.0, "elite": 8.0, "mort": 1.5}.get(id, 1.0)
+	e.em = randf() * 20.0
+	e.ass = randf_range(1.5, 5)
+	P.ens.append(e)
+	return e
+
+
+func bord(devant := 0.65) -> Vector2:
+	var a := P.cab.a + randf_range(-1.2, 1.2) if randf() < devant else randf() * TAU
+	return P.cab.p + Outil.cap(a) * (P.vue_r + randf_range(50, 130))
+
+
+# ---------------- vagues ----------------
+func _evenement(i: int) -> void:
+	match i:
+		0:
+			P.banniere.emit("Prends la route", "Boucle ta trace autour d’eux pour les broyer")
+		1:
+			P.banniere.emit("La meute", "Des motards par tous les côtés")
+			for q in 14:
+				cree("moto", P.cab.p + Outil.cap(q * TAU / 14.0) * (P.vue_r + 60))
+		2:
+			P.banniere.emit("Porte-crânes", "Abats-le : il transporte une caisse d’amélioration")
+			cree("elite", bord())
+			P.son.emit("klaxon", 1.0)
+		3:
+			P.banniere.emit("Tempête de sable", "")
+			P.tempete = 28.0
+		4:
+			P.banniere.emit("Kamikazes", "Fais-les sauter avant le contact")
+			for q in 9:
+				cree("kami", bord(0.8))
+		5:
+			P.banniere.emit("Le sol tremble…", "")
+			P.secoue(9)
+			P.son.emit("klaxon", 1.0)
+		6:
+			cree_boss()
+
+
+func _vagues(dt: float) -> void:
+	if P.fin or P.mode != "jeu":
+		return
+	var tc := P.t - P.cyc0
+	const QUAND := [2, 60, 115, 155, 195, 232, 240]
+	while evt < QUAND.size() and tc >= QUAND[evt]:
+		evt += 1
+		_evenement(evt - 1)
+	spawn -= dt
+	var t := maxf(tc, 130) if P.cycle else tc
+	var b := not P.boss.is_empty()
+	if spawn > 0.0 or P.ens.size() >= (13.0 if b else 6 + t * 0.17 + P.cycle * 8):
+		return
+	spawn = 1.5 if b else 1.0 / (0.6 + t / 75.0)
+	var poids := {"moto": 10.0, "jeep": 5 + t / 40.0 if t > 14 else 0.0, "kami": 3.0 if t > 48 else 0.0, "brute": 2.0 if t > 75 and not b else 0.0, "mort": 2.4 if t > 95 else 0.0}
+	var id := _tire(poids)
+	var p := bord()
+	for i in (1 + int(randf() * (2 + t / 90.0)) if id == "moto" else 1):
+		cree(id, p + Vector2(i * 34, randf_range(-30, 30)))
+
+
+static func _tire(poids: Dictionary) -> String:
+	var q: float = randf() * poids.values().reduce(func(a, b): return a + b, 0.0)
+	for id in poids:
+		q -= poids[id]
+		if q <= 0.0:
+			return id
+	return poids.keys()[0]
+
+
+func tir(p: Vector2, a: float, v: float, d: float, r := 5.0, vie := 2.6, feu := false) -> void:
+	P.eb.append({"p": p, "v": Outil.cap(a) * v, "d": d, "r": r, "vie": vie, "feu": feu})
+
+
+func mortier(p: Vector2, r: float, d: float, delai := 1.2) -> void:
+	P.tele.append({"p": p, "r": r, "d": d, "t": 0.0, "m": delai})
+
+
+# ---------------- boucle ----------------
+func maj(dt: float) -> void:
+	_vagues(dt)
+	for e in P.ens.duplicate():
+		if not e.mort and not e.lourd:
+			_conduit(e, dt)
+	if not P.boss.is_empty() and not P.boss.head.mort:
+		_boss(dt)
+	if P.m.dust > 0.0:
+		P.pous_t -= dt
+		if P.pous_t <= 0.0:
+			P.pous_t = 0.2
+			var n := P.path.size()
+			var q := 8
+			while q < P.longueur() / P.PAS + 70 and q < n:
+				var p := P.path[n - 1 - q]
+				if q % 3 == 0:
+					P.puff("tox", p, 9, 1, {"gr": 8.0, "a": 0.3, "v": Vector2(P.VENT.x * 0.5, 0)})
+				for e in P.ens.duplicate():
+					if not e.mort and e.pou_t != P.rt and e.p.distance_to(p) < 34.0 + e.r:
+						e.pou_t = P.rt
+						e.lent = 0.5
+						P.blesse(e, P.m.dust * 0.2, "pou", {"tic": 1})
+				q += 7
+	P.ens = P.ens.filter(func(e: Engin): return not e.mort)
+	_separe()
+
+
+func _separe() -> void:
+	for i in P.ens.size():
+		var e := P.ens[i]
+		if e.lourd: continue
+		for j in range(i + 1, P.ens.size()):
+			var o := P.ens[j]
+			if o.lourd: continue
+			var d := o.p - e.p
+			var R := (e.r + o.r) * 1.05
+			if d.length_squared() < R * R:
+				var q := maxf(1.0, d.length())
+				var part := o.masse / (o.masse + e.masse)
+				e.p -= d / q * (R - q) * part
+				o.p += d / q * (R - q) * (1 - part)
+
+
+func _conduit(e: Engin, dt: float) -> void:
+	var c := P.cab
+	var D := e.p.distance_to(c.p)
+	var lent := (0.55 if e.lent > 0.0 else 1.0) * (0.7 if P.eff.lent and D < 260.0 else 1.0)
+	e.fl -= dt
+	e.cd -= dt
+	e.fuite -= dt
+	e.lent -= dt
+	e.tir -= dt
+	e.ph += dt
+	if P.elem.etats(e, dt):
+		return
+	if e.har:
+		P.elem.traine(e, dt)
+		return
+	if e.glis > 0.0 and e.glace <= 0.0:
+		P.elem.glisse(e, dt)
+		if not e.mort:
+			_contact(e)
+			if P.physique: _heurte(e)
+		return
+	if e.glace > 0.0:
+		e.v *= 1.0 - minf(1.0, 7 * dt)
+	elif e.stun > 0.0:
+		e.stun -= dt
+		e.v *= 1.0 - 3 * dt
+	else:
+		_pilote(e, D, lent, dt)
+	e.p += (e.dir() * e.v + e.k) * dt
+	e.k *= 1.0 - minf(1.0, 5 * dt)
+	for o in P.objets(e.p, e.r):
+		var q := o.p.distance_to(e.p)
+		if o.r <= 0.0 or q >= o.r + e.r * 0.8: continue
+		if o.bar:
+			P.baril(o)
+		elif o.dur == 1 and e.masse > 3.0:
+			P.casse(o)
+		else:
+			e.p += (e.p - o.p) / maxf(q, 1.0) * (o.r + e.r * 0.8 - q)
+			e.v *= 1.0 - 2 * dt
+	if D > P.vue_r + 420.0:
+		e.p = bord(0.8)
+		e.trace = Vector2.INF
+		e.huile = Vector2.INF
+	_contact(e)
+	if P.physique:
+		_heurte(e)
+
+
+func _pilote(e: Engin, D: float, lent: float, dt: float) -> void:
+	var c := P.cab
+	var vm := e.vm
+	var but := c.p
+	match e.id:
+		"jeep", "mort":
+			var j := e.id == "jeep"
+			var w := (190.0 if j else 320.0) + sin(e.ph * 0.7) * 40.0
+			but = c.p + c.dir() * (70.0 if j else -60.0) + c.cote_droit() * w * e.cote
+			var q := but.distance_to(e.p)
+			if q < 120.0:
+				but += c.dir() * 200.0
+				vm = lerpf(c.v, e.vm, clampf(q / 120.0, 0, 1))
+			if P.physique and j:
+				var s := _assaut(e, dt)
+				if s:
+					but = s.p + s.dir() * 40.0
+					vm = e.vm * 1.45
+			e.ta = Outil.tourne(e.ta, (c.p - e.p).angle(), 5 * dt)
+			if e.tir <= 0.0 and D < 430.0 and not c.mort:
+				if j:
+					e.raf += 1
+					var s: Engin = c if randf() < 0.6 else P.segments().pick_random()
+					var T := e.p.distance_to(s.p) / 300.0
+					e.ta = (s.p + s.dir() * c.v * T * 0.7 - e.p).angle() + randf_range(-0.09, 0.09)
+					tir(e.p + Outil.cap(e.ta) * 16.0, e.ta, 300, 4 * (1 + P.t / 500.0))
+					e.tir = 0.13
+					if e.raf >= 3:
+						e.raf = 0
+						e.tir = randf_range(1.8, 2.8)
+				else:
+					e.tir = randf_range(2.4, 3.4)
+					mortier(c.p + c.dir() * c.v * 0.9 + Outil.hasard(50), 62, 10)
+					P.puff("fum", e.p, 7, 0.7, {"z": 34.0, "vz": 60.0, "gr": 14.0})
+		"brute", "elite":
+			if e.ch > 0.0:
+				e.ch -= dt
+				vm = e.vm * 2
+				but = e.p + e.dir() * 100.0
+			elif e.pre > 0.0:
+				e.pre -= dt
+				vm = 60.0
+				if e.pre <= 0.0:
+					e.ch = 0.95
+					e.a = (c.p + c.dir() * c.v * 0.4 - e.p).angle()
+			elif e.tir <= 0.0 and D < 380.0:
+				e.pre = 0.65
+				e.tir = randf_range(3.2, 4.6)
+			if e.id == "elite":
+				e.salve -= dt
+				if e.salve <= 0.0:
+					e.salve = 3.4
+					for i in 12:
+						tir(e.p, i * TAU / 12.0 + e.ph, 180, 5, 6)
+		_:
+			var T := clampf(D / 500.0, 0, 0.7)
+			var w := sin(e.ph * 2.2) * minf(90, D * 0.3) if e.id == "moto" else 0.0
+			but = c.p + c.dir() * c.v * T + c.cote_droit() * w
+			if e.id == "moto" and e.cible and e.cible.ko <= 0.0:
+				but = e.cible.p
+			if e.fuite > 0.0:
+				but = e.p * 2.0 - c.p + c.dir() * 200.0
+	if e.pre > 0.0:
+		e.a = Outil.tourne(e.a, (c.p - e.p).angle(), 4 * dt)
+	else:
+		e.a = Outil.tourne(e.a, (but - e.p).angle(), e.turn * (0.1 if e.ch > 0.0 else 1.0) * dt)
+	if D > P.vue_r * 0.9:
+		vm *= 1.25
+	e.v += (vm * lent - e.v) * minf(1.0, 3.2 * dt)
+
+
+func _contact(e: Engin) -> void:
+	if e.mort or e.cd > 0.0 or P.cab.mort:
+		return
+	var c := P.cab
+	for s in P.segments():
+		var d := e.p - s.p
+		var q := maxf(1.0, d.length())
+		if q > e.r + s.r: continue
+		var n := d / q
+		e.cd = 0.5
+		var bulle: bool = P.sh > 0.0 and P.eff.cage
+		if e.lourd:            # le boss : c'est nous qui rebondissons
+			e.cd = 0.7
+			if bulle: P.elem.cage(s, e)
+			P.encaisse(s, e.deg * (1 - P.m.ramRes))
+			c.v *= 0.75
+			if s == c:
+				c.p -= n * 26.0
+				c.a = Outil.tourne(c.a, (-n).angle(), 0.5)
+				P.blesse(e, (12 + c.v * 0.12) * P.m.ram * (2.0 if P.sur_nitro else 1.0), "ram", {"choc": true})
+			P.etincelles(s.p + n * 20.0, 9)
+			P.secoue(9)
+			return
+		var choc: float = (12 + c.v * 0.13) * P.m.ram * (1.9 if P.sur_nitro else 1.0) if s == c else 11 * P.m.ram
+		var net: bool = e.id != "kami" and choc * P.m.dmg >= e.hp
+		P.encaisse(s, e.deg * (1 - P.m.ramRes) * (0.15 if e.glace > 0.0 else 1.0) * ((0.25 if P.sur_nitro else 0.8) if s == c else 1.0) * (0.3 if net else 1.0))
+		P.etincelles(e.p - n * e.r, 6)
+		if s == c:
+			P.secoue(5)
+			if e.masse > 2.0: c.v *= 0.7
+		if e.id == "kami" and e.glace <= 0.0:
+			P.tue(e)
+			return
+		if bulle: P.elem.cage(s, e)
+		P.blesse(e, choc, "ram", {"choc": true, "k": n * 330.0})
+		if e.mort: return
+		e.fuite = 1.1
+		e.ch = 0.0
+		e.cible = P.rem.pick_random() if not P.rem.is_empty() and randf() < 0.4 else null
+		return
+
+
+# ---------------- physique (option) : les véhicules se poussent au lieu de se traverser ----------------
+func _heurte(e: Engin) -> void:
+	if e.mort or e.har or P.cab.mort: return
+	var c := P.cab
+	for s in P.segments():
+		var d := e.p - s.p
+		var R := e.r + s.r + 2.0
+		var q := maxf(1.0, d.length())
+		if q >= R: continue
+		var n := d / q
+		var me := POIDS.boss if e.lourd else e.masse * 1.3
+		var ms: float = POIDS.cab if s == c else POIDS.rem
+		var part: float = me / (me + ms)
+		if not e.lourd: e.p += n * (R - q) * (1 - part)
+		var r := -n * (R - q) * part
+		if s == c: c.p += r
+		else: s.o = (s.o + r).clamp(Vector2(-30, -30), Vector2(30, 30))
+		var vn := (e.dir() * e.v + e.k - s.dir() * c.v - s.pv).dot(n)
+		if vn >= 0.0: continue
+		var j: float = -1.35 * vn / (1 / me + 1 / ms)
+		var f := clampf(-vn / 260.0, 0, 1)
+		if not e.lourd:
+			e.k += n * j / me * 0.8
+			e.a += (n.x * sin(e.a) - n.y * cos(e.a)) * f * 0.5
+		s.pv = (s.pv - n * j / ms * 0.8).clamp(Vector2(-300, -300), Vector2(300, 300))
+		s.pa = clampf(s.pa + (n.x * sin(s.a) - n.y * cos(s.a)) * f * part * 5, -3, 3)
+		if f > 0.35 and e.bruit <= P.rt:
+			e.bruit = P.rt + 0.25
+			P.etincelles(s.p + n * s.r, 5)
+			P.secoue(2 + f * 6 * part)
+			P.son.emit("choc", 0.4 + f * 0.6)
+
+
+func elan(s: Engin, dt: float) -> void:
+	var f := 1.0 - minf(1.0, (5.0 if s.cab else 3.5) * dt)
+	s.pv *= f
+	s.pa *= f
+	if s.cab:
+		s.p += s.pv * dt
+		s.a += s.pa * dt * 0.35
+	else:
+		var r := 1.0 - minf(1.0, 3 * dt)
+		s.o = (s.o + s.pv * dt).clamp(Vector2(-30, -30), Vector2(30, 30)) * r
+		s.oa = clampf(s.oa + s.pa * dt, -0.6, 0.6) * r
+		s.p += s.o
+		s.a += s.oa
+
+
+func _assaut(e: Engin, dt: float) -> Engin:
+	e.ass -= dt
+	if e.ass > 0.0: return null
+	if e.ass < -1.6:
+		e.ass = randf_range(3, 6)
+		e.proie = null
+		return null
+	if e.proie == null or e.proie.ko > 0.0:
+		e.proie = P.segments().pick_random()
+	return e.proie
+
+
+# ---------------- le Léviathan : un convoi ennemi ----------------
+func wagons_boss() -> Array:
+	return [] if P.boss.is_empty() else P.boss.segs.filter(func(s: Engin): return not s.mort)
+
+
+func cree_boss() -> void:
+	var k := 1.0 + P.cycle * 0.9
+	var a := P.cab.a
+	var p := P.cab.p + Outil.cap(a) * (P.vue_r + 260)
+	var fab := func(id: String, q: Vector2, hp: float, r: float, d: float, xp: int) -> Engin:
+		var e := Engin.new()
+		e.id = id
+		e.p = q
+		e.a = a + PI
+		e.ta = e.a
+		e.v = 200.0
+		e.lourd = true
+		e.hp = hp * k
+		e.maxi = e.hp
+		e.r = r
+		e.deg = d
+		e.xp = xp
+		return e
+	var tete: Engin = fab.call("bosst", p, 2300.0, 46.0, 13.0, 120)
+	var segs := []
+	for i in 5:
+		var s: Engin = fab.call("bossw", p + Outil.cap(a) * 92.0 * (i + 1), 420.0, 36.0, 5.0, 20)
+		s.kd = "gmfng"[i]
+		s.dd = 100.0 + i * 90.0
+		s.tir = 1.5 + i * 0.5
+		segs.append(s)
+	var ch := PackedVector2Array()
+	for i in range(180, -1, -1):
+		ch.append(p + Outil.cap(a) * i * P.PAS)
+	P.boss = {"head": tete, "segs": segs, "path": ch, "et": "orbite", "t": 4.0, "salve": 3.0, "cote": 1.0, "feu": 0.0, "n": 0}
+	P.ens.append(tete)
+	for s in segs: P.ens.append(s)
+	P.banniere.emit("Le voilà", "Détruis ses remorques pour exposer la cabine")
+	P.son.emit("klaxon", 1.0)
+	P.secoue(14)
+
+
+func _boss(dt: float) -> void:
+	var B := P.boss
+	var h: Engin = B.head
+	var c := P.cab
+	var D := h.p.distance_to(c.p)
+	var viv := wagons_boss()
+	var rage := viv.is_empty() or h.hp < h.maxi * 0.5
+	for e: Engin in [h] + viv:
+		e.fl -= dt
+		e.cd -= dt
+		e.lent -= dt
+		P.elem.etats(e, dt)
+		if P.boss.is_empty(): return
+	B.t -= dt
+	var vm := 245.0 if rage else 205.0
+	match B.et:
+		"orbite":
+			var but: Vector2 = c.p + c.dir() * 60.0 + c.cote_droit() * 300.0 * B.cote
+			if D > 700.0: vm = 420.0
+			h.a = Outil.tourne(h.a, (but - h.p).angle(), (1.7 if rage else 1.35) * dt)
+			B.salve -= dt
+			if B.salve <= 0.0 and not c.mort:
+				B.salve = 1.9 if rage else 3.0
+				var n := 20 if rage else 14
+				var o := randf() * TAU
+				for i in n:
+					tir(h.p, o + i * TAU / n, 185, 5, 7, 4)
+				P.son.emit("canon", 1.0)
+			if B.t <= 0.0 and D < 640.0:
+				B.et = "vise"
+				B.t = 0.8 if rage else 1.1
+				P.son.emit("klaxon", 1.0)
+		"vise":
+			vm = 70.0
+			h.a = Outil.tourne(h.a, (c.p + c.dir() * c.v * 0.5 - h.p).angle(), 3.6 * dt)
+			if B.t <= 0.0:
+				B.et = "charge"
+				B.t = 1.45
+				P.secoue(8)
+		"charge":
+			vm = 530.0
+			h.a = Outil.tourne(h.a, (c.p - h.p).angle(), 0.35 * dt)
+			B.feu -= dt
+			if B.feu <= 0.0:
+				B.feu = 0.09
+				P.feu_au_sol(h.p - h.dir() * 50.0, 26, 4.5 if rage else 2.4, 11, "fla", false, true)
+			if B.t <= 0.0:
+				B.n += 1
+				if rage and B.n % 3:
+					B.et = "vise"
+					B.t = 0.7
+				else:
+					B.et = "orbite"
+					B.t = 3.0 if rage else 5.0
+					B.cote *= -1.0
+	if h.lent > 0.0: vm *= 0.82
+	h.v += (vm - h.v) * minf(1.0, (7.0 if B.et == "charge" else 2.4) * dt)
+	h.p += h.dir() * h.v * dt
+	var ch: PackedVector2Array = B.path
+	var l := ch[ch.size() - 1]
+	while l.distance_to(h.p) > P.PAS:
+		l += (h.p - l).normalized() * P.PAS
+		ch.append(l)
+	if ch.size() > 260:
+		ch = ch.slice(ch.size() - 260)
+	B.path = ch
+	for i in viv.size():
+		_wagon(viv[i], i, ch, h.v, dt)
+		if P.boss.is_empty(): return
+	_contact(h)
+	if P.physique and not h.mort: _heurte(h)
+	for o in P.objets(h.p, 60):
+		if o.r > 0.0 and o.p.distance_to(h.p) < o.r + 46.0:
+			if o.bar: P.baril(o)
+			else: P.casse(o)
+
+
+func _wagon(s: Engin, i: int, ch: PackedVector2Array, v: float, dt: float) -> void:
+	var c := P.cab
+	s.dd += (100.0 + i * 90.0 - s.dd) * minf(1.0, 2 * dt)
+	var n := ch.size() - 1
+	var q := n - int(s.dd / P.PAS)
+	s.p = ch[clampi(q, 0, n)]
+	s.a = (ch[clampi(q + 6, 0, n)] - ch[clampi(q - 6, 0, n)]).angle()
+	s.v = v
+	s.tir -= dt
+	var ds := s.p.distance_to(c.p)
+	s.ta = Outil.tourne(s.ta, (c.p - s.p).angle(), 3 * dt)
+	if s.tir <= 0.0 and ds < 620.0 and not c.mort:
+		match s.kd:
+			"g":
+				s.n += 1
+				tir(s.p + Outil.cap(s.ta) * 34.0, s.ta + randf_range(-0.12, 0.12), 290, 4)
+				s.tir = 0.12 if s.n % 6 else 2.3
+			"m":
+				for k in 3:
+					mortier(c.p + c.dir() * c.v * (0.6 + k * 0.5) + Outil.hasard(60), 66, 11, 1.15 + k * 0.22)
+				s.tir = 3.6
+			"n":
+				for k in [-1.0, 1.0]:
+					cree("moto", s.p + s.cote_droit() * 44.0 * k)
+				s.tir = 5.0
+			"f":
+				if ds < 240.0:
+					s.n += 1
+					var a := s.ta + randf_range(-0.16, 0.16)
+					tir(s.p + Outil.cap(a) * 30.0, a, 250, 3, 11, 0.8, true)
+					s.tir = 0.06 if s.n % 24 else 1.8
+				else:
+					s.tir = 0.3
+	_contact(s)
+	if P.physique and not s.mort: _heurte(s)

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://btyfbo4ef0orh"
+path="res://.godot/imported/bosswn.vox-6556fe3f9b824c09b05d37298f36ff3a.res"
+
+[deps]
+
+source_file="res://modeles/boss/bosswn.vox"
+dest_files=["res://.godot/imported/bosswn.vox-6556fe3f9b824c09b05d37298f36ff3a.res"]
+
+[params]
+
+echelle=0.1

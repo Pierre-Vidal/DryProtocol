@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://dmsvteplmnh8p"
+path="res://.godot/imported/brute.vox-df3b1bdf1c27e0988b8c58ecbde96c20.res"
+
+[deps]
+
+source_file="res://modeles/ennemis/brute.vox"
+dest_files=["res://.godot/imported/brute.vox-df3b1bdf1c27e0988b8c58ecbde96c20.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://c1xwrjlumh30n"
+path="res://.godot/imported/tour.vox-3038b6396fef3979a757cf1dabc836b8.res"
+
+[deps]
+
+source_file="res://modeles/aventure/tour.vox"
+dest_files=["res://.godot/imported/tour.vox-3038b6396fef3979a757cf1dabc836b8.res"]
+
+[params]
+
+echelle=0.1

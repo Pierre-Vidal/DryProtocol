@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://b4gn0044uyotv"
+path="res://.godot/imported/min3.vox-c9787d0b9c00c44146ebcd2b84d05b6d.res"
+
+[deps]
+
+source_file="res://modeles/wagons/min3.vox"
+dest_files=["res://.godot/imported/min3.vox-c9787d0b9c00c44146ebcd2b84d05b6d.res"]
+
+[params]
+
+echelle=0.1

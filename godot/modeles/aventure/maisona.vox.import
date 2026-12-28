@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://cfechrq6xcb06"
+path="res://.godot/imported/maisona.vox-31106482cf16706915dc3379b8c72236.res"
+
+[deps]
+
+source_file="res://modeles/aventure/maisona.vox"
+dest_files=["res://.godot/imported/maisona.vox-31106482cf16706915dc3379b8c72236.res"]
+
+[params]
+
+echelle=0.1

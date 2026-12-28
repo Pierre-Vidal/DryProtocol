@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://w1y4omccrg46"
+path="res://.godot/imported/tgun.vox-effcc23f50e80cd6890e5e653d555219.res"
+
+[deps]
+
+source_file="res://modeles/camion/tgun.vox"
+dest_files=["res://.godot/imported/tgun.vox-effcc23f50e80cd6890e5e653d555219.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://cokfc88bitplt"
+path="res://.godot/imported/fossoyeur.vox-f1e0d8c58151395d2bfe98f3f2b49b93.res"
+
+[deps]
+
+source_file="res://modeles/zombies/fossoyeur.vox"
+dest_files=["res://.godot/imported/fossoyeur.vox-f1e0d8c58151395d2bfe98f3f2b49b93.res"]
+
+[params]
+
+echelle=0.1

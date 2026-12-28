@@ -1,0 +1,589 @@
+class_name Rendu
+extends Node3D
+## Affiche une Partie en 3D. Ne modifie jamais la simulation, à part vider les traces de pneus une fois posées.
+
+const FOV := 30.0
+const V := 0.1
+const SABLE := ["d99a58", "cf8b49", "e2a868", "c47f42"]
+const FEU := ["fff6cf", "ffd45a", "ff9a2e", "f0561a", "a8280f"]
+const FUMEE := ["6b574b", "57463d", "806a5b"]
+const GIVRE := ["e4faff", "b4ecff", "84d4f4"]
+const ACIDE := ["d8ff5a", "a6e02e", "7cb81f"]
+
+var P: Partie
+var cam := Camera3D.new()
+var soleil := DirectionalLight3D.new()
+var env := Environment.new()
+var phares: Array[SpotLight3D] = []
+var flashs: Array[OmniLight3D] = []
+var zoom := 1.0
+var incline := 58.0
+var lacet := 0.0
+var inst := 0
+var jour := 0.0
+
+var figs := {}                # Engin -> Figurine
+var decor := {}               # Objet -> MeshInstance3D
+var lots := {}
+var marques: Lot              # au sol
+var traces: Lot
+var brulures: Lot
+var cubes: Lot                # particules
+var voiles: Lot               # gaz, bouclier
+var traits: Lot               # éclairs, câbles, attelages
+var i_tr := 0
+var i_br := 0
+var sol := MeshInstance3D.new()
+var c_sable: Array[Color] = []
+var c_feu: Array[Color] = []
+var c_fum: Array[Color] = []
+var c_givre: Array[Color] = []
+var c_acide: Array[Color] = []
+
+
+func _ready() -> void:
+	for q in [[SABLE, c_sable], [FEU, c_feu], [FUMEE, c_fum], [GIVRE, c_givre], [ACIDE, c_acide]]:
+		for h in q[0]:
+			q[1].append(Color(h))
+	cam.fov = FOV
+	cam.near = 5.0
+	cam.far = 420.0
+	add_child(cam)
+	cam.make_current()
+	env.background_mode = Environment.BG_COLOR
+	env.background_color = Color("c98a55")
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.tonemap_white = 5.0
+	env.ssao_enabled = true
+	env.ssao_radius = 1.6
+	env.ssao_intensity = 1.6
+	env.ssao_power = 1.5
+	env.glow_enabled = true
+	env.glow_intensity = 0.55
+	env.glow_bloom = 0.0
+	env.glow_hdr_threshold = 1.15
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_ADDITIVE
+	env.adjustment_enabled = true
+	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	soleil.shadow_enabled = true
+	soleil.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	soleil.directional_shadow_split_1 = 0.55
+	soleil.directional_shadow_blend_splits = false
+	soleil.shadow_blur = 0.7
+	soleil.shadow_normal_bias = 1.0
+	add_child(soleil)
+	for i in 6:
+		var o := OmniLight3D.new()
+		o.light_color = Color("ff9c45")
+		o.visible = false
+		o.omni_attenuation = 1.4
+		add_child(o)
+		flashs.append(o)
+	for i in 2:
+		var s := SpotLight3D.new()
+		s.light_color = Color("ffe2ac")
+		s.spot_range = 48.0
+		s.spot_angle = 24.0
+		s.spot_attenuation = 0.8
+		add_child(s)
+		phares.append(s)
+	var plan := PlaneMesh.new()
+	plan.size = Vector2(420, 420)
+	sol.mesh = plan
+	sol.material_override = _shader("sol")
+	sol.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(sol)
+	var carre := PlaneMesh.new()
+	carre.size = Vector2.ONE
+	var cube := BoxMesh.new()
+	traces = Lot.neuf(self, carre, 3000, _shader("marques", -3), true)
+	traces.material_override.set_shader_parameter("duree", 11.0)
+	brulures = Lot.neuf(self, carre, 80, _shader("marques", -2), true)
+	brulures.material_override.set_shader_parameter("duree", 40.0)
+	marques = Lot.neuf(self, carre, 2600, _shader("marques", -1), true)
+	cubes = Lot.neuf(self, cube, 3600, _shader("cubes"), true)
+	voiles = Lot.neuf(self, cube, 700, _shader("voile", 2), true)
+	traits = Lot.neuf(self, cube, 900, _shader("cubes"), true)
+	for q in [["balle", 420], ["balle_e", 420], ["obus", 60], ["roquette", 90], ["lame", 40], ["glacon", 120], ["xp1", 300], ["xp5", 300], ["caisse", 12], ["bidon", 30], ["drone", 48], ["mine", 100], ["fut", 40]]:
+		lots[q[0]] = Lot.neuf(self, Figurine.modele(q[0]), q[1], null, false, q[0] in ["caisse", "bidon", "drone", "fut", "obus"])
+
+
+func _shader(nom: String, ordre := 0) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = load("res://rendu/%s.gdshader" % nom)
+	m.render_priority = ordre
+	return m
+
+
+## Change de partie : on oublie tout ce qui était affiché.
+func branche(partie: Partie) -> void:
+	P = partie
+	for f in figs.values(): f.queue_free()
+	for m in decor.values(): m.queue_free()
+	figs.clear()
+	decor.clear()
+	for l: Lot in [traces, brulures]:
+		for i in l.cap:
+			l.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
+	i_tr = 0
+	i_br = 0
+	zoom = _zoom_voulu()
+
+
+func _zoom_voulu() -> float:
+	if P.mode == "menu":
+		return 1.5
+	return 0.84 if not P.boss.is_empty() else 1.0 - P.rem.size() * 0.016
+
+
+# ---------------- image ----------------
+func maj(dt: float) -> void:
+	inst += 1
+	_camera(dt)
+	_lumiere()
+	_vehicules()
+	_decor()
+	_au_sol()
+	_tirs()
+	_particules()
+	_eclairs()
+	var o := Figurine.m3(P.cam)
+	for l: Lot in [marques, cubes, voiles, traits] + lots.values():
+		l.montre(o)
+	for l: Lot in [traces, brulures]:
+		l.multimesh.visible_instance_count = l.cap
+		l.custom_aabb = marques.custom_aabb
+		l.material_override.set_shader_parameter("temps", P.rt)
+
+
+func _camera(dt: float) -> void:
+	var menu := P.mode == "menu"
+	zoom += (_zoom_voulu() - zoom) * minf(1.0, 1.6 * dt)
+	incline = 40.0 if menu else 58.0
+	lacet = deg_to_rad(22.0) if menu else 0.0
+	var ratio := get_viewport().get_visible_rect().size.aspect()
+	var d := 123.0 / zoom * maxf(1.0, 1.35 / ratio)
+	var i := deg_to_rad(incline)
+	var s := P.shake * V * 0.9
+	var but := Figurine.m3(P.cam) + Vector3(randf_range(-s, s), 0, randf_range(-s, s)) + (Vector3(-1, 0, -5.5) if menu else Vector3.ZERO)
+	cam.position = but + Vector3(sin(lacet) * cos(i), sin(i), cos(lacet) * cos(i)) * d
+	cam.look_at(but, Vector3.UP)
+	soleil.directional_shadow_max_distance = d * 1.75
+	sol.position = Vector3(snappedf(but.x, 6), 0, snappedf(but.z, 6))
+	# rayon de sol visible autour du camion : c'est au-delà que les ennemis arrivent
+	var t := get_viewport().get_visible_rect().size
+	var loin := 0.0
+	for c: Vector2 in [Vector2.ZERO, Vector2(t.x, 0), Vector2(0, t.y), t]:
+		var q := au_sol(c)
+		if q != Vector2.INF:
+			loin = maxf(loin, q.distance_to(P.cam))
+	P.vue_r = clampf(loin, 500, 1050) if not menu else 900.0
+
+
+## Point du sol (unités de jeu) sous un pixel de l'écran.
+func au_sol(ecran: Vector2) -> Vector2:
+	var o := cam.project_ray_origin(ecran)
+	var n := cam.project_ray_normal(ecran)
+	if n.y > -0.01:
+		return Vector2.INF
+	var q := o - n * (o.y / n.y)
+	return Vector2(q.x, q.z) / V
+
+
+func a_l_ecran(p: Vector2, z := 0.0) -> Vector2:
+	return cam.unproject_position(Figurine.m3(p, z))
+
+
+func _lumiere() -> void:
+	jour = 0.42 if P.mode == "menu" else clampf((P.t - P.cyc0) / Reglages.TBOSS, 0, 1)
+	if P.cycle > 0: jour = 1.0
+	var a := clampf(jour / 0.55, 0, 1)
+	var b := clampf((jour - 0.55) / 0.45, 0, 1)
+	soleil.light_color = Color("fff1d8").lerp(Color("ffc98a"), a).lerp(Color("ff9d6e"), b)
+	soleil.light_energy = lerpf(lerpf(1.12, 1.22, a), 1.0, b)
+	soleil.rotation = Vector3(-deg_to_rad(lerpf(lerpf(56, 42, a), 26, b)), deg_to_rad(lerpf(-32, -58, jour)), 0)
+	env.ambient_light_color = Color("cfd2ea").lerp(Color("d3b4c0"), a).lerp(Color("9088ae"), b)
+	env.ambient_light_energy = lerpf(lerpf(0.42, 0.46, a), 0.6, b)
+	var nuit := smoothstep(0.15, 0.8, b)
+	for i in 2:
+		var s := phares[i]
+		s.visible = nuit > 0.02 and not P.cab.mort
+		s.light_energy = 9.0 * nuit
+		var k := i * 2.0 - 1.0
+		s.position = Figurine.m3(P.cab.p + P.cab.dir() * 36.0 + P.cab.cote_droit() * 11.0 * k, 14.0 + P.cab.lift)
+		s.rotation = Vector3(-0.12, -P.cab.a - PI / 2 - 0.05 * k, 0)
+	# les explosions éclairent autour d'elles
+	var j := 0
+	for q in P.ring:
+		if q.lum and j < flashs.size():
+			var o := flashs[j]
+			j += 1
+			o.visible = true
+			o.position = Figurine.m3(q.p, 22)
+			o.omni_range = q.R * V * 3.2
+			o.light_energy = 3.5 * (1.0 - q.t / q.m)
+	for i in range(j, flashs.size()):
+		flashs[i].visible = false
+
+
+func _fig(e: Engin) -> Figurine:
+	var f: Figurine = figs.get(e)
+	if f == null:
+		f = Figurine.new()
+		add_child(f)
+		figs[e] = f
+	f.vu = inst
+	return f
+
+
+func _vehicules() -> void:
+	var c := P.cab
+	var menu := P.mode == "menu"
+	if not c.mort:
+		var f := _fig(c)
+		f.habille("cab", "cab", "tgun", -9, 34)
+		f.place(c.p, c.lift + absf(sin(P.rt * 17.0)) * 0.7, c.a, c.a if menu else c.ta)
+		f.rotation.z = -c.vr * 0.018
+		f.etat(Color(0, 0, 0, 0), 1.0 if c.fl > 0 else 0.0)
+	var av := null if c.mort else c
+	for s in P.rem:
+		if s.explose:
+			av = null
+			continue
+		var f := _fig(s)
+		var n := Figurine.etage(s.lv)
+		f.habille(s.id + n, s.id + n, ("t" + s.id + n) if Reglages.REM[s.id].has("tour") else "", 4, 17, s.id == "sci")
+		f.place(s.p, absf(sin(P.rt * 15.0 + s.em * 0.02 + s.d * 0.01)) * 0.6, s.a, s.ta)
+		f.etat(Color(0.05, 0.04, 0.035, 0.6 if s.ko > 0 else 0.0), 1.0 if s.fl > 0 else 0.0, 0.0 if s.ko > 0 else 1.0)
+		if s.id == "sci":
+			var r: float = s.st.r / 44.0
+			for i in 2:
+				var k := i * 2.0 - 1.0
+				f.lames[i].visible = s.ko <= 0
+				f.lames[i].position = Vector3(17 * r * k, 7, 0) * V
+				f.lames[i].rotation.y = -s.rot * k
+				f.lames[i].scale = Vector3(r * 1.15, 1.0, r * 1.15)
+				f.lames[i].set_instance_shader_parameter("teinte", Color(1.0, 0.35, 0.1, 0.55 if s.chaud > 0 else 0.0))
+		if av:
+			_trait(Figurine.m3(av.p - av.dir() * 24.0, 8 + av.lift), Figurine.m3(s.p + s.dir() * 28.0, 8), 4, Color("2a1a13"))
+		av = s
+		if s.ko <= 0.0:
+			for d in s.drones:
+				lots.drone.pose(Transform3D(Figurine.cap3(d.a), Figurine.m3(d.p, 34 + sin(P.rt * 5 + d.ph) * 3)))
+	for e in P.ens:
+		if e.mort: continue
+		var f := _fig(e)
+		match e.id:
+			"jeep": f.habille("jeep", "jeep", "tjeep", -11, 14)
+			"bossw": f.habille(e.kd, "bossw" + e.kd, "tboss" if e.kd in ["g", "f"] else "", 0, 34 if e.kd == "g" else 40)
+			_: f.habille(e.id, e.id)
+		f.place(e.p, absf(sin(P.rt * 16.0 + e.ph)) * 0.6 if e.v > 20 else 0.0, e.a, e.ta)
+		var t := Color(0, 0, 0, 0)
+		if e.glace > 0: t = Color(0.62, 0.90, 1.0, 0.78)
+		elif e.acide > 0: t = Color(0.55, 0.85, 0.12, 0.42)
+		elif e.pet > 0: t = Color(0.03, 0.02, 0.02, 0.55)
+		elif e.gel > 0.1: t = Color(0.62, 0.90, 1.0, 0.5 * e.gel)
+		f.etat(t, 1.0 if e.fl > 0 else 0.0)
+	for e in figs.keys():
+		if figs[e].vu != inst:
+			figs[e].queue_free()
+			figs.erase(e)
+	if not P.boss.is_empty():
+		var q: Engin = P.boss.head
+		for s: Engin in P.boss.segs:
+			if not s.mort:
+				_trait(Figurine.m3(q.p, 12), Figurine.m3(s.p, 12), 8, Color("2a1a13"))
+				q = s
+
+
+func _decor() -> void:
+	var la := {}
+	for o in P.objets(P.cam, P.vue_r + 160):
+		if o.p.distance_to(P.cam) > P.vue_r + 160: continue
+		la[o] = true
+		var m: MeshInstance3D = decor.get(o)
+		if m == null:
+			m = MeshInstance3D.new()
+			m.mesh = Figurine.modele(o.id)
+			m.position = Figurine.m3(o.p)
+			m.rotation.y = -o.a - PI / 2.0 if o.a != 0.0 else 0.0
+			add_child(m)
+			decor[o] = m
+		if o.meche > 0.0:
+			m.set_instance_shader_parameter("eclat", 1.0 if sin(P.rt * 60) > 0 else 0.0)
+	for o in decor.keys():
+		if not la.has(o):
+			decor[o].queue_free()
+			decor.erase(o)
+
+
+# ---------------- au sol ----------------
+func _rond(p: Vector2, r: float, c: Color, forme := 0, regl := 0.0, lum := 0.0, y := 0.03) -> void:
+	marques.peint(Transform3D(Basis.from_scale(Vector3(r * 2 * V, 1, r * 2 * V)), Vector3(p.x * V, y, p.y * V)), c, Color(forme, regl, lum, 0))
+
+
+func _bande(l: Lot, i: int, a: Vector2, b: Vector2, w: float, c: Color, lum := 0.0) -> void:
+	var d := b - a
+	if d.length_squared() < 0.01: return
+	var n := Vector2(-d.y, d.x).normalized() * w
+	var t := Transform3D(Basis(Vector3(d.x * V, 0, d.y * V), Vector3.UP, Vector3(n.x * V, 0, n.y * V)), Figurine.m3((a + b) / 2.0, 0.25))
+	if i < 0:
+		l.peint(t, c, Color(2, 0, lum, 0))
+	else:
+		l.multimesh.set_instance_transform(i, t)
+		l.multimesh.set_instance_color(i, c)
+		l.multimesh.set_instance_custom_data(i, Color(2, 0, lum, P.rt))
+
+
+func _ligne(a: Vector2, b: Vector2, w: float, c: Color, lum := 0.0) -> void:
+	_bande(marques, -1, a, b, w, c, lum)
+
+
+func _au_sol() -> void:
+	var c := P.cab
+	var menu := P.mode == "menu"
+	for q in P.trk:
+		for k in [-1.0, 1.0]:
+			_bande(traces, i_tr, q.a + q.na * k, q.b + q.nb * k, 5, Color(0.36, 0.17, 0.06, 0.42))
+			i_tr = (i_tr + 1) % traces.cap
+	P.trk.clear()
+	for q in P.scor:
+		brulures.multimesh.set_instance_transform(i_br, Transform3D(Basis.from_scale(Vector3(q.r * 2.2 * V, 1, q.r * 2.2 * V)), Vector3(q.p.x * V, 0.02, q.p.y * V)))
+		brulures.multimesh.set_instance_color(i_br, Color(0.13, 0.07, 0.04, 0.62))
+		brulures.multimesh.set_instance_custom_data(i_br, Color(3, q.a, 0, P.rt))
+		i_br = (i_br + 1) % brulures.cap
+	P.scor.clear()
+	# la trace qu'on peut encore boucler
+	if not menu and not c.mort and P.bcd <= 0:
+		var n := P.path.size()
+		var a := int(P.longueur() / P.PAS)
+		var m := P.portee()
+		var k := a
+		while k < m:
+			_rond(P.path[n - 1 - k], 4.5, Color(1.0, 0.94, 0.80, 0.6 * (1.0 - (k - a) / (m - a + 1.0))), 0, 0, 0.4)
+			k += 5
+	for q in P.polys:
+		var f: float = 1.0 - q.t / 0.7
+		_surface(q.pts, Color(1.0, 0.70, 0.22, 0.5 * f))
+		for i in range(1, q.pts.size()):
+			_ligne(q.pts[i - 1], q.pts[i], 10 * f + 3, Color(1, 0.96, 0.84, f), 1.0)
+	for f in P.filets:
+		var w: float = 6.0 * f.k * minf(1.0, f.t * 0.5) + 1.5
+		var u: Vector2 = Outil.cap(f.a0 + PI / 2) * f.e
+		var v: Vector2 = Outil.cap(f.a + PI / 2) * f.e
+		var br: bool = f.feu > 0
+		for k in [-1.0, 1.0]:
+			_ligne(f.q + u * k, f.p + v * k, w, Color(1, 0.55, 0.15) if br else Color(0.07, 0.05, 0.045, 0.92), 2.0 if br else 0.0)
+	for n in P.nappes:
+		var r: float = n.r * 1.18 * minf(1.0, n.t * 1.3)
+		if n.gl > 0: _rond(n.p, r, Color(0.68, 0.92, 1.0, 0.9), 3, n.a, 0.25)
+		elif n.k == "a": _rond(n.p, r, Color(0.44, 0.64, 0.10, 0.72), 3, n.a, 0.08)
+		else: _rond(n.p, r, Color(0.055, 0.038, 0.035, 0.95), 3, n.a, 0)
+		if n.el > 0:
+			_rond(n.p, n.r * 0.95, Color(0.35, 0.9, 1.0, 0.2 + 0.1 * sin(P.rt * 40 + n.a)), 0, 0, 1.2)
+			for i in 2:
+				var x: Vector2 = n.p + Outil.cap(randf() * TAU) * n.r * randf_range(0.3, 0.9)
+				for k in 3:
+					var y: Vector2 = x.lerp(n.p + Outil.cap(randf() * TAU) * n.r * randf_range(0.2, 0.85), 0.55)
+					_trait(Figurine.m3(x, 3), Figurine.m3(y, 3), 2.6, Color("e8fdff"), 3.0)
+					x = y
+	for q in P.pools:
+		_rond(q.p, q.r * 1.15, Color(1.0, 0.42, 0.10, minf(1.0, q.t) * 0.5), 0, 0.8, 0.55)
+	for q in P.tele:
+		var rg := Color(0.90, 0.10, 0.04)
+		_rond(q.p, q.r, Color(rg, 0.25), 0, 0, 0.5)
+		_rond(q.p, q.r * q.t / q.m, Color(rg, 0.45), 0, 0, 0.6)
+		_rond(q.p, q.r, Color(rg, 0.95), 1, 0.09, 1.2)
+	for e in P.ens:
+		if e.pre > 0:
+			var d := (c.p - e.p).normalized()
+			_ligne(e.p, e.p + d * 420.0, e.r * 2, Color(0.9, 0.12, 0.05, 0.2 + 0.24 * (sin(P.rt * 30) * 0.5 + 0.5)), 0.4)
+	if not P.boss.is_empty() and P.boss.et == "vise":
+		var h: Engin = P.boss.head
+		_ligne(h.p + h.dir() * 40.0, h.p + h.dir() * 800.0, 100, Color(0.9, 0.12, 0.05, 0.22 + 0.26 * (sin(P.rt * 34) * 0.5 + 0.5)), 0.4)
+	for q in P.ring:
+		var f: float = q.t / q.m
+		_rond(q.p, maxf(1.0, lerpf(q.r, q.R, sqrt(f))), Color(q.c, 1.0 - f), 1, 0.10, 1.4, 0.5)
+	if P.sh > 0 and not c.mort and not menu:
+		var al := P.sh / P.sh_max
+		for s in P.segments():
+			if s.ko <= 0:
+				var r := 46.0 if s.cab else 38.0
+				_rond(s.p, r, Color(0.45, 0.95, 0.90, 0.10 + 0.10 * al), 0, 0, 0.5)
+				_rond(s.p, r, Color(0.50, 0.98, 0.93, 0.35 + 0.5 * al), 1, 0.08, 1.2, 0.4)
+	for q in P.gems:
+		if q.k != "xp":
+			_rond(q.p, 30 + 4 * sin(P.rt * 5), Color(1.0, 0.86, 0.45, 0.8), 1, 0.12, 1.6)
+
+
+## Remplit un contour par bandes, comme des rangées de blocs.
+func _surface(pts: PackedVector2Array, c: Color) -> void:
+	var b0 := INF
+	var b1 := -INF
+	for q in pts:
+		b0 = minf(b0, q.y)
+		b1 = maxf(b1, q.y)
+	var y := snappedf(b0, 10.0) + 5.0
+	while y < b1:
+		var xs := []
+		var j := pts.size() - 1
+		for i in pts.size():
+			if (pts[i].y > y) != (pts[j].y > y):
+				xs.append(pts[i].x + (y - pts[i].y) / (pts[j].y - pts[i].y) * (pts[j].x - pts[i].x))
+			j = i
+		xs.sort()
+		for i in range(0, xs.size() - 1, 2):
+			_ligne(Vector2(xs[i], y), Vector2(xs[i + 1], y), 10, c, 0.8)
+		y += 10.0
+
+
+# ---------------- projectiles et butin ----------------
+func _tirs() -> void:
+	for b in P.bal:
+		var a := b.v.angle()
+		match b.k:
+			"b": lots.balle.pose(Transform3D(Figurine.cap3(a) * Basis.from_scale(Vector3(1.7, 1.7, 1.9)), Figurine.m3(b.p, 19)))
+			"obus": lots.obus.pose(Transform3D(Figurine.cap3(a), Figurine.m3(b.p, 16)))
+			"roq": lots.roquette.pose(Transform3D(Figurine.cap3(a), Figurine.m3(b.p, 16)))
+			"glacon": lots.glacon.pose(Transform3D(Figurine.cap3(a), Figurine.m3(b.p, 10)))
+			"lame": lots.lame.pose(Transform3D(Basis(Vector3.UP, P.rt * 25), Figurine.m3(b.p, 9)))
+			_:
+				var f := 1.0 - b.vie / b.maxi
+				var g := b.k == "azo"
+				var pal := c_givre if g else c_feu
+				var c := pal[mini(pal.size() - 1, int(f * pal.size()))]
+				var t := (4.0 + 15.0 * f) * (1.0 if f < 0.75 else (1.0 - f) * 4.0)
+				_cube(b.p, 15 + 7 * f, t, c, 0.35 if g else 1.1 * (1.0 - f * 0.6), b.v.x * 0.1 + f * 3.0)
+	for b in P.eb:
+		if b.feu:
+			var f: float = 1.0 - b.vie / 0.8
+			_cube(b.p, 14, (7.0 + 14.0 * f) * minf(1.0, b.vie * 4.0), c_feu[clampi(int(f * 5), 0, 4)], 1.0, b.p.x)
+			continue
+		var s: float = (b.r + 2.0) / 5.5
+		lots.balle_e.pose(Transform3D(Basis(Vector3.UP, P.rt * 6).scaled(Vector3.ONE * s), Figurine.m3(b.p, 9)))
+		_rond(b.p, b.r + 1.5, Color(0.2, 0.05, 0.02, 0.45))
+	for q in P.mines:
+		lots.mine.pose(Transform3D(Basis.IDENTITY, Figurine.m3(q.p)))
+	for q in P.gems:
+		if q.k == "xp":
+			if q.t > 63 and sin(q.t * 20) > 0: continue
+			lots["xp5" if q.val >= 5 else "xp1"].pose(Transform3D(Basis(Vector3.UP, q.t) * Basis(Vector3.RIGHT, 0.45) * Basis.from_scale(Vector3.ONE * 1.15), Figurine.m3(q.p, 6 + sin(q.t * 5) * 1.5)))
+		else:
+			lots[q.k].pose(Transform3D(Basis(Vector3.UP, q.t * 1.6) * Basis.from_scale(Vector3.ONE * 1.3), Figurine.m3(q.p, 7 + sin(q.t * 4) * 3)))
+	for b in P.lobs:
+		match b.k:
+			"bar", "gaz": lots.fut.pose(Transform3D(Basis(Vector3.UP, b.rot) * Basis(Vector3.RIGHT, b.t * 9), Figurine.m3(b.p, b.z + 6)))
+			_:
+				_cube(b.p, b.z + 5, 12, c_acide[0], 1.0, b.t * 8)
+				_cube(b.p + Vector2(4, 3), b.z + 9, 7, c_acide[1], 1.0, b.t * 5)
+		_rond(b.p, 8, Color(0.2, 0.08, 0.03, 0.35))
+
+
+func _cube(p: Vector2, z: float, t: float, c: Color, lum: float, rot: float) -> void:
+	if t > 0.3:
+		cubes.peint(Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * t * V), Figurine.m3(p, maxf(z, t * 0.5))), c, Color(lum, 0, 0, 0))
+
+
+func _particules() -> void:
+	for q in P.part:
+		var f: float = 1.0 - q.vie / q.max       # 0 naissance, 1 fin
+		var r: float = q.r
+		var h: float = q.rot
+		var c: Color
+		var lum := 0.0
+		var t := 0.0
+		match q.s:
+			"sab":
+				t = minf(r, 24.0) * 0.55 * minf(1.0, f * 8.0 + 0.3) * (1.0 - f) * (0.6 + q.a)
+				c = c_sable[int(h * 7) % 4]
+			"feu":
+				t = minf(r, 42.0) * 0.8 * (1.0 - f * f)
+				c = c_feu[mini(4, int(f * 5.0 + fmod(h, 1.0)))]
+				lum = 1.1 * (1.0 - f)
+			"fum":
+				t = minf(r, 30.0) * 0.62 * minf(1.0, f * 6.0 + 0.4) * (1.0 - f)
+				c = c_fum[int(h * 7) % 3]
+			"eti":
+				t = r * 1.7
+				c = c_feu[0 if f < 0.5 else 1]
+				lum = 2.5
+			"givre":
+				t = r * 0.7 * (1.0 - f)
+				c = c_givre[int(h * 7) % 3]
+				lum = 0.4
+			"acide":
+				t = r * 0.75 * (1.0 - f)
+				c = c_acide[int(h * 7) % 3]
+				lum = 0.5
+			"gaz", "tox":
+				t = r * 0.7 * (1.0 - f)
+				c = c_acide[1 + int(h * 7) % 2].darkened(0.2)
+			_:
+				t = r * 0.8 * (1.0 - f)
+				c = Color("17100d")
+		if r < 15.0 or q.s == "sab":
+			_cube(q.p, q.z, t, c, lum, h)
+		else:                              # grosse bouffée : une grappe de cubes
+			for i in 3:
+				var a := h + i * 2.1
+				_cube(q.p + Outil.cap(a) * r * 0.35, q.z + i * r * 0.18, t * (0.75 - i * 0.12), c if i else c.lightened(0.12), lum, a)
+	for d in P.deb:
+		cubes.peint(Transform3D(Basis(Vector3(0.4, 0.8, 0.45).normalized(), d.a).scaled(Vector3.ONE * d.w * minf(1.0, d.vie * 2.5) * V), Figurine.m3(d.p, d.z + d.w * 0.5)), d.c, Color(0, 0, 0, 0))
+	for n in P.nuages:
+		var o: bool = n.orage > 0
+		var ec: bool = o and n.ec < 0.06
+		var c := Color("4a5f66") if o else Color("a9c83c")
+		for i in 14:
+			var a: float = n.a * (1.0 if i % 2 else -0.8) + i * 2.4
+			var q: float = n.r * 0.82 * sqrt(i / 14.0)
+			var t: float = n.r * (0.46 + 0.05 * sin(P.rt * 1.7 + i))
+			voiles.peint(Transform3D(Basis(Vector3.UP, i * 0.7).scaled(Vector3(t, t * 0.6, t) * V), Figurine.m3(n.p + Outil.cap(a) * q, (34 if o else 16) + (i * 7) % 17)), Color(c.lightened(0.1 * (i % 3)), minf(1.0, n.t) * (0.42 if o else 0.30)), Color(1.6 if ec else 0.15, 0, 0, 0))
+
+
+# ---------------- éclairs, câbles ----------------
+func _trait(a: Vector3, b: Vector3, w: float, c: Color, lum := 0.0) -> void:
+	var d := b - a
+	var l := d.length()
+	if l < 0.01: return
+	var z := d / l
+	var x := (Vector3.UP.cross(z) if absf(z.y) < 0.98 else Vector3.RIGHT).normalized()
+	traits.peint(Transform3D(Basis(x * w * V, z.cross(x) * w * V, d), (a + b) * 0.5), c, Color(lum, 0, 0, 0))
+
+
+func _zigzag(a: Vector3, b: Vector3, n := 5, w := 4.5) -> void:
+	var p := a
+	for k in range(1, n + 1):
+		var q := a.lerp(b, k / float(n))
+		if k < n:
+			q += Vector3(randf_range(-1, 1), randf_range(-0.6, 0.6), randf_range(-1, 1)) * 1.1
+		_trait(p, q, w, Color("c9fbff"), 3.4)
+		p = q
+
+
+func _eclairs() -> void:
+	for a in P.arcs:
+		for i in range(1, a.pts.size()):
+			var u: Vector3 = a.pts[i - 1]
+			var v: Vector3 = a.pts[i]
+			_zigzag(Vector3(u.x, u.z, u.y) * V, Vector3(v.x, v.z, v.y) * V)
+	for s in P.rem:
+		if s.id == "dro":
+			for f in P.elem.filets_drones(s):
+				_zigzag(Figurine.m3(f[0], 34), Figurine.m3(f[1], 34), 6, 3.5)
+	if P.eff.volt > 0:
+		for n in P.mines:
+			var a := randf() * TAU
+			_trait(Figurine.m3(n.p + Outil.cap(a) * 13.0, 7), Figurine.m3(n.p + Outil.cap(a + 1.6) * 13.0, 7), 2.4, Color("c9fbff"), 3.0)
+	for e in P.ens:
+		if e.har and not e.mort: _cable(e.har, e)
+	for k in P.cables:
+		_cable(k.s, k.e)
+
+
+func _cable(s: Engin, e: Engin) -> void:
+	_trait(Figurine.m3(s.p + Outil.cap(s.ta) * 16.0, 21), Figurine.m3(e.p, 10), 3.2, Color("d8c7a5"))

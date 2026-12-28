@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://col316iarah8r"
+path="res://.godot/imported/hurleur.vox-88c93a9e57463293d70b2090ea27a6f6.res"
+
+[deps]
+
+source_file="res://modeles/zombies/hurleur.vox"
+dest_files=["res://.godot/imported/hurleur.vox-88c93a9e57463293d70b2090ea27a6f6.res"]
+
+[params]
+
+echelle=0.1

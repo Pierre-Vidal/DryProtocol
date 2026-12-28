@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://do0yp6ejundg7"
+path="res://.godot/imported/i_gun.vox-8718d0b19cfe784e1431c0f8722425a1.res"
+
+[deps]
+
+source_file="res://modeles/icones/i_gun.vox"
+dest_files=["res://.godot/imported/i_gun.vox-8718d0b19cfe784e1431c0f8722425a1.res"]
+
+[params]
+
+echelle=0.1

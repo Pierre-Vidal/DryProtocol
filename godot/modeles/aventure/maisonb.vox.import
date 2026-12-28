@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://cak7tsor5y1f8"
+path="res://.godot/imported/maisonb.vox-626fcc1b805011df16e65773e309b06b.res"
+
+[deps]
+
+source_file="res://modeles/aventure/maisonb.vox"
+dest_files=["res://.godot/imported/maisonb.vox-626fcc1b805011df16e65773e309b06b.res"]
+
+[params]
+
+echelle=0.1

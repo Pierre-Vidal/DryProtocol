@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://6fsf7suqep2s"
+path="res://.godot/imported/bus.vox-a80c62002bac642544f59d6cc61d542c.res"
+
+[deps]
+
+source_file="res://modeles/aventure/bus.vox"
+dest_files=["res://.godot/imported/bus.vox-a80c62002bac642544f59d6cc61d542c.res"]
+
+[params]
+
+echelle=0.1

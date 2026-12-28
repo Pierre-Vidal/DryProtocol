@@ -42,7 +42,7 @@ def main():
     args = sys.argv[1:]
     force = '--force' in args
     copie = Path(args[args.index('--copie') + 1]) if '--copie' in args else None
-    choix = [a for a in args if not a.startswith('--') and a != str(copie)]
+    choix = [a for a in args if not a.startswith('--') and (not copie or Path(a) != copie)]
     g = {n: f().grille() for cat in M.CATALOGUE.values() for n, f in cat.items()}    # tout : la palette est commune
     anciennes = json.loads(JOURNAL.read_text()) if JOURNAL.exists() else {}
     faits, gardes = [], []
@@ -63,7 +63,7 @@ def main():
                 pose(SORTIE / cat / f'{n}.vox', lambda p, n=n: V.ecrit(p, g[n]))
     for n, o in scenes(g).items():
         if not choix or n in choix:
-            pose(SORTIE.parent.parent / 'godot' / 'modeles' / 'scenes' / f'{n}.vox', lambda p, o=o: V.ecrit_scene(p, o))
+            pose(SORTIE / 'scenes' / f'{n}.vox', lambda p, o=o: V.ecrit_scene(p, o))
     JOURNAL.write_text(json.dumps(anciennes, indent=0, sort_keys=True))
 
     # --- vérification, sur les fichiers relus ---

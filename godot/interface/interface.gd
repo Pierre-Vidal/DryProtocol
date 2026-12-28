@@ -1,0 +1,479 @@
+class_name Interface
+extends CanvasLayer
+## Menu, tableau de bord, cartes d'amélioration, pause et fin de partie.
+
+signal demande(action: String)
+signal carte_prise(i: int)
+
+const ENCRE := Color("1d0f09")
+const OS_ := Color("f6e4c4")
+const ROUGE := Color("e2321b")
+const SARCELLE := Color("2fb9b0")
+const BORD := [Color("8a5a35"), Color("2fb9b0"), Color("ffb02e")]
+const NOMS := {"com": "Combos", "gun": "Canon de toit", "ram": "Collisions", "las": "Encerclements", "exp": "Explosions", "pou": "Poussière acide"}
+
+var police: Font
+var gras: Font
+var theme := Theme.new()
+var racine := Control.new()
+var voile := ColorRect.new()
+var dessus := Dessus.new()
+var ecrans := {}
+var ath := Control.new()
+var txt := {}
+var j_xp: Jauge
+var j_vie: Jauge
+var j_nitro: Jauge
+var j_boss: Jauge
+var b_boss: Control
+var segs: Array[Jauge] = []
+var convoi := HBoxContainer.new()
+var icones: Array[Jauge] = []
+var cle_convoi := ""
+var ban := VBoxContainer.new()
+var ban_t := 0.0
+var cartes: HBoxContainer
+var t_ouvert := 0
+
+
+func _init() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+
+
+func _ready() -> void:
+	police = _police(600)
+	gras = _police(800)
+	_theme()
+	racine.theme = theme
+	racine.set_anchors_preset(Control.PRESET_FULL_RECT)
+	racine.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(racine)
+	var m := ShaderMaterial.new()
+	m.shader = load("res://rendu/ecran.gdshader")
+	voile.material = m
+	for c: Control in [voile, dessus, ath]:
+		c.set_anchors_preset(Control.PRESET_FULL_RECT)
+		c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		racine.add_child(c)
+	dessus.police = gras
+	_ath()
+	_banniere()
+	_menu()
+	_choix()
+	_pause()
+	_fin()
+
+
+func _police(p: int) -> Font:
+	var f := SystemFont.new()
+	f.font_names = PackedStringArray(["Bahnschrift", "Arial Narrow", "Roboto Condensed", "Arial"])
+	f.font_weight = p
+	f.font_stretch = 80
+	return f
+
+
+static func boite(c: Color, bas: Color, marge := 14, ep := 6) -> StyleBoxFlat:
+	var s := StyleBoxFlat.new()
+	s.bg_color = c
+	s.border_color = bas
+	s.border_width_bottom = ep
+	s.content_margin_left = marge + 8
+	s.content_margin_right = marge + 8
+	s.content_margin_top = marge
+	s.content_margin_bottom = marge + ep / 2.0
+	s.anti_aliasing = false
+	return s
+
+
+func _theme() -> void:
+	theme.default_font = police
+	theme.default_font_size = 20
+	theme.set_color("font_color", "Label", OS_)
+	_style_bouton(theme, "Button", Color("5a2d1c"))
+
+
+func _style_bouton(ou: Object, type: String, c: Color) -> void:
+	for e in [["normal", c, 6], ["hover", c.lightened(0.14), 6], ["pressed", c.darkened(0.15), 2], ["focus", Color.TRANSPARENT, 0], ["disabled", c.darkened(0.4), 6]]:
+		var s := boite(e[1], e[1].darkened(0.42) if e[2] else SARCELLE, 12, e[2])
+		if e[0] == "focus":
+			s.draw_center = false
+			s.set_border_width_all(4)
+		if e[0] == "pressed":
+			s.content_margin_top += 4
+		if ou is Theme: ou.set_stylebox(e[0], type, s)
+		else: ou.add_theme_stylebox_override(e[0], s)
+	if ou is Theme:
+		for n in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color"]:
+			ou.set_color(n, type, OS_)
+
+
+func bouton(t: String, action: String, c := Color("5a2d1c"), taille := 20) -> Button:
+	var b := Button.new()
+	b.text = t
+	b.add_theme_font_override("font", gras)
+	b.add_theme_font_size_override("font_size", taille)
+	_style_bouton(b, "Button", c)
+	b.pressed.connect(func(): demande.emit(action))
+	return b
+
+
+func ecrit(t: String, taille := 20, c := OS_, f: Font = null) -> Label:
+	var l := Label.new()
+	l.text = t
+	l.add_theme_font_size_override("font_size", taille)
+	l.add_theme_color_override("font_color", c)
+	if f: l.add_theme_font_override("font", f)
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return l
+
+
+func titre(t: String, bloc: float, c := OS_) -> Titre:
+	var q := Titre.new()
+	q.face = c
+	q.bloc = bloc
+	q.texte = t
+	q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return q
+
+
+func _ecran(nom: String, sombre := true) -> VBoxContainer:
+	var f := ColorRect.new()
+	f.color = Color(ENCRE, 0.80) if sombre else Color.TRANSPARENT
+	f.set_anchors_preset(Control.PRESET_FULL_RECT)
+	f.mouse_filter = Control.MOUSE_FILTER_STOP if sombre else Control.MOUSE_FILTER_IGNORE
+	f.visible = false
+	racine.add_child(f)
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	v.add_theme_constant_override("separation", 18)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	f.add_child(v)
+	ecrans[nom] = f
+	return v
+
+
+func montre(nom: String) -> void:
+	for e in ecrans: ecrans[e].visible = e == nom
+	ath.visible = nom != "menu"
+	t_ouvert = Time.get_ticks_msec()
+	if nom != "": ban.modulate.a = 0.0
+
+
+func _rang(parent: Control, l: Array, ecart := 14) -> HBoxContainer:
+	var h := HBoxContainer.new()
+	h.alignment = BoxContainer.ALIGNMENT_CENTER
+	h.add_theme_constant_override("separation", ecart)
+	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for c in l: h.add_child(c)
+	parent.add_child(h)
+	return h
+
+
+# ---------------- menu ----------------
+static func touche(k: Key) -> String:
+	return OS.get_keycode_string(DisplayServer.keyboard_get_keycode_from_physical(k))
+
+
+func _menu() -> void:
+	var v := _ecran("menu", false)
+	v.alignment = BoxContainer.ALIGNMENT_BEGIN
+	var haut := MarginContainer.new()
+	for m in ["left", "right", "top"]: haut.add_theme_constant_override("margin_" + m, 56)
+	haut.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(haut)
+	var g := VBoxContainer.new()
+	g.add_theme_constant_override("separation", 10)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	haut.add_child(g)
+	var t := titre("Convoi furie", 17)
+	t.centre = false
+	g.add_child(t)
+	var p := ecrit("Un camion, une file de remorques armées, et tout le désert à tes trousses.\nSurvis quatre minutes, puis abats le Léviathan.", 25, OS_, gras)
+	p.add_theme_color_override("font_outline_color", ENCRE)
+	p.add_theme_constant_override("outline_size", 9)
+	g.add_child(p)
+	var vide := Control.new()
+	vide.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	vide.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(vide)
+	var bas := PanelContainer.new()
+	bas.add_theme_stylebox_override("panel", boite(ENCRE, ENCRE, 24, 0))
+	v.add_child(bas)
+	var b := VBoxContainer.new()
+	b.add_theme_constant_override("separation", 16)
+	bas.add_child(b)
+	txt.phys = bouton("", "physique", Color("3a2a22"))
+	txt.son = bouton("Son : oui", "son", Color("3a2a22"))
+	var r := _rang(b, [bouton("Prendre la route", "jouer", ROUGE, 28), bouton("Aller direct au boss", "boss"), txt.phys, txt.son, bouton("Quitter le jeu", "sortir", Color("3a2a22"))])
+	r.alignment = BoxContainer.ALIGNMENT_BEGIN
+	txt.record = ecrit("", 20, Color("ffb45e"))
+	r.add_child(txt.record)
+	var aide := ecrit("%s et %s, flèches ou souris : tourner      Espace ou clic : nitro, pour percuter      %s : freiner      Les armes tirent toutes seules      Boucle ta trace autour des ennemis pour les broyer" % [touche(KEY_A), touche(KEY_D), touche(KEY_S)], 19, Color("e8c99a"))
+	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	b.add_child(aide)
+
+
+# ---------------- choix ----------------
+func _choix() -> void:
+	var v := _ecran("choix")
+	txt.titre_choix = titre("Niveau 2", 8)
+	v.add_child(txt.titre_choix)
+	txt.sous_choix = ecrit("", 21, Color("e8c99a"))
+	txt.sous_choix.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(txt.sous_choix)
+	cartes = _rang(v, [], 22)
+	txt.relance = bouton("Relancer", "relancer")
+	_rang(v, [txt.relance])
+
+
+func ouvre_choix(P: Partie, l: Array[Dictionary]) -> void:
+	txt.titre_choix.texte = "Accroche ta première remorque" if P.depart else ("Équipe ton convoi" if P.direct else "Niveau %d" % (P.lvl - P.attente + 1)) if P.attente else "Caisse de butin"
+	txt.titre_choix.bloc = 6.0 if P.depart else 8.0
+	txt.sous_choix.text = "Arsenal de cette route : " + ", ".join(P.arsenal.map(func(i): return Reglages.REM[i].nom)) + "." if P.depart else ("Encore %d améliorations à choisir." % P.attente if P.attente > 1 else "Choisis une amélioration.")
+	txt.relance.visible = not P.depart and P.relances > 0
+	txt.relance.text = "Relancer (%d)" % P.relances
+	for c in cartes.get_children(): c.queue_free()
+	for i in l.size(): cartes.add_child(_carte(l[i], i))
+	montre("choix")
+
+
+func _carte(c: Dictionary, i: int) -> Button:
+	var b := Button.new()
+	b.custom_minimum_size = Vector2(420, 440)
+	for e in [["normal", 0.0], ["hover", 0.10], ["pressed", 0.05], ["focus", 0.0]]:
+		var s := boite(Color("43251a").lightened(e[1]), BORD[c.rar], 0, 8)
+		s.set_border_width_all(5)
+		s.border_width_bottom = 12
+		if e[1] > 0: s.border_color = BORD[c.rar].lightened(0.25)
+		b.add_theme_stylebox_override(e[0], s)
+	b.focus_mode = Control.FOCUS_NONE
+	b.pressed.connect(func(): carte_prise.emit(i))
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.offset_left = 22
+	v.offset_right = -22
+	v.offset_top = 14
+	v.offset_bottom = -24
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_theme_constant_override("separation", 6)
+	b.add_child(v)
+	v.add_child(Portrait.neuf(c.mod, c.lv, Vector2i(376, 250)))
+	v.add_child(ecrit(c.tag, 19, BORD[c.rar].lightened(0.25)))
+	v.add_child(ecrit(c.nom, 33, OS_, gras))
+	var t := ecrit(c.tx, 21, Color("e8c99a"))
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(t)
+	var k := ecrit(str(i + 1), 22, ENCRE, gras)
+	k.add_theme_stylebox_override("normal", boite(OS_, Color("a98a62"), 1, 4))
+	k.position = Vector2(18, 16)
+	b.add_child(k)
+	return b
+
+
+# ---------------- pause et fin ----------------
+func _pause() -> void:
+	var v := _ecran("pause")
+	v.add_child(titre("Moteur au ralenti", 9))
+	_rang(v, [bouton("Reprendre", "reprendre", ROUGE, 26), bouton("Son", "son"), bouton("Abandonner", "menu")])
+
+
+func _fin() -> void:
+	var v := _ecran("fin")
+	txt.titre_fin = titre("Convoi détruit", 11)
+	v.add_child(txt.titre_fin)
+	txt.sous_fin = ecrit("", 22, Color("e8c99a"))
+	txt.sous_fin.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(txt.sous_fin)
+	txt.stats = _rang(v, [], 56)
+	txt.degats = VBoxContainer.new()
+	txt.degats.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	txt.degats.add_theme_constant_override("separation", 9)
+	v.add_child(txt.degats)
+	txt.suite = bouton("Continuer sans fin", "suite", Color("177d77"))
+	_rang(v, [bouton("Repartir", "jouer", ROUGE, 26), txt.suite, bouton("Menu", "menu")])
+
+
+func ouvre_fin(P: Partie, nouveau_record: bool) -> void:
+	txt.titre_fin.texte = "Léviathan abattu" if P.gagne else "Convoi détruit"
+	txt.sous_fin.text = ("La route est à toi." if P.gagne else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "")
+	for c in txt.stats.get_children() + txt.degats.get_children(): c.queue_free()
+	for q in [[Outil.duree(P.t), "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]]:
+		var b := VBoxContainer.new()
+		for l in [ecrit(q[0], 46, OS_, gras), ecrit(q[1], 20, Color("e8c99a"))]:
+			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			b.add_child(l)
+		txt.stats.add_child(b)
+	var k := P.degats_par.keys()
+	k.sort_custom(func(a, b): return P.degats_par[a] > P.degats_par[b])
+	for id in k.slice(0, 7):
+		var n := ecrit(NOMS[id] if NOMS.has(id) else Reglages.REM[id].nom, 20)
+		n.custom_minimum_size.x = 210
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		var j := Jauge.neuve(400, 16, Color("ffb45e"))
+		j.part = P.degats_par[id] / P.degats_par[k[0]]
+		j.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		var c := ecrit(str(roundi(P.degats_par[id])), 20)
+		c.custom_minimum_size.x = 100
+		_rang(txt.degats, [n, j, c])
+	txt.suite.visible = P.gagne
+	montre("fin")
+
+
+# ---------------- tableau de bord ----------------
+func _ombre(l: Label) -> Label:
+	l.add_theme_color_override("font_outline_color", ENCRE)
+	l.add_theme_constant_override("outline_size", 8)
+	return l
+
+
+func _coin(n: Control, a: int, d: Rect2) -> void:
+	ath.add_child(n)
+	n.set_anchors_preset(a)
+	n.offset_left = d.position.x
+	n.offset_top = d.position.y
+	n.offset_right = d.end.x
+	n.offset_bottom = d.end.y
+
+
+func _ath() -> void:
+	j_xp = Jauge.neuve(0, 14, SARCELLE)
+	_coin(j_xp, Control.PRESET_TOP_WIDE, Rect2(0, 0, 0, 14))
+	txt.niveau = _ombre(ecrit("", 30, OS_, gras))
+	_coin(txt.niveau, Control.PRESET_TOP_LEFT, Rect2(20, 24, 300, 36))
+	txt.epaves = _ombre(ecrit("", 21))
+	_coin(txt.epaves, Control.PRESET_TOP_LEFT, Rect2(20, 60, 300, 30))
+	txt.temps = _ombre(ecrit("", 44, OS_, gras))
+	txt.but = _ombre(ecrit("", 21, Color("ffd9a0")))
+	for q in [[txt.temps, 18, 52], [txt.but, 68, 30]]:
+		q[0].horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_coin(q[0], Control.PRESET_CENTER_TOP, Rect2(-250, q[1], 500, q[2]))
+	var hd := HBoxContainer.new()
+	hd.alignment = BoxContainer.ALIGNMENT_END
+	hd.add_child(bouton("Son", "son", Color("2c1810"), 18))
+	hd.add_child(bouton("Pause", "pause", Color("2c1810"), 18))
+	for b: Button in hd.get_children(): b.focus_mode = Control.FOCUS_NONE
+	_coin(hd, Control.PRESET_TOP_RIGHT, Rect2(-320, 26, 300, 50))
+	# cabine et nitro, en bas à gauche
+	var g := VBoxContainer.new()
+	g.add_theme_constant_override("separation", 7)
+	g.alignment = BoxContainer.ALIGNMENT_END
+	txt.pv = _ombre(ecrit("", 21, OS_, gras))
+	j_vie = Jauge.neuve(290, 22, ROUGE)
+	txt.nitro = _ombre(ecrit("Nitro (Espace)", 19))
+	j_nitro = Jauge.neuve(290, 14, Color("ffb02e"))
+	for c in [txt.pv, j_vie, txt.nitro, j_nitro]: g.add_child(c)
+	_coin(g, Control.PRESET_BOTTOM_LEFT, Rect2(22, -140, 290, 116))
+	# les remorques, en bas au milieu
+	convoi.alignment = BoxContainer.ALIGNMENT_CENTER
+	convoi.add_theme_constant_override("separation", 5)
+	_coin(convoi, Control.PRESET_BOTTOM_WIDE, Rect2(330, -100, -350, 80))
+	convoi.offset_right = -20
+	convoi.offset_bottom = -18
+	# le Léviathan
+	b_boss = VBoxContainer.new()
+	b_boss.add_theme_constant_override("separation", 9)
+	var n := _ombre(ecrit("Le Léviathan", 25, Color("ff8a5c"), gras))
+	n.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b_boss.add_child(n)
+	j_boss = Jauge.neuve(620, 20, ROUGE, 4)
+	b_boss.add_child(j_boss)
+	var h := _rang(b_boss, [], 12)
+	for i in 5:
+		segs.append(Jauge.neuve(114, 9, Color("ffb45e")))
+		h.add_child(segs[i])
+	_coin(b_boss, Control.PRESET_CENTER_TOP, Rect2(-310, 98, 620, 90))
+	for c in ath.find_children("*", "Control", true, false):
+		if not c is Button: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func maj(P: Partie, dt: float) -> void:
+	var m: ShaderMaterial = voile.material
+	var bas: bool = P.cab.hp < P.cab.maxi * 0.3 and not P.cab.mort and P.mode != "menu"
+	m.set_shader_parameter("rouge", clampf(maxf(P.rouge * 1.6, 0.3 + sin(P.rt * 6) * 0.12 if bas else 0.0), 0, 1))
+	m.set_shader_parameter("tempete", P.temp_v)
+	m.set_shader_parameter("temps", P.rt)
+	m.set_shader_parameter("taille", racine.size)
+	ban_t -= dt
+	ban.modulate.a = clampf(minf(ban_t * 2.0, (3.2 - ban_t) * 7.0), 0, 1)
+	if not ath.visible: return
+	var tc := P.t - P.cyc0
+	j_xp.part = P.xp / P.besoin_xp()
+	txt.niveau.text = "Niveau %d" % P.lvl
+	txt.epaves.text = "%d épave%s" % [P.kills, "s" if P.kills > 1 else ""]
+	txt.temps.text = Outil.duree(P.t)
+	txt.but.visible = P.boss.is_empty()
+	txt.but.text = "Boss dans " + Outil.duree(maxf(0, Reglages.TBOSS - tc)) if tc < Reglages.TBOSS else ""
+	txt.pv.text = "Cabine  %d / %d" % [ceili(P.cab.hp), P.cab.maxi]
+	j_vie.part = P.cab.hp / P.cab.maxi
+	j_vie.part2 = P.sh / P.sh_max if P.sh_max > 0 else 0.0
+	j_nitro.part = P.nitro
+	b_boss.visible = not P.boss.is_empty()
+	if b_boss.visible:
+		j_boss.part = P.boss.head.hp / P.boss.head.maxi
+		for i in 5:
+			var s: Engin = P.boss.segs[i]
+			segs[i].part = 0.0 if s.mort else s.hp / s.maxi
+	var cle := ",".join(P.rem.map(func(r): return r.id + str(r.lv)))
+	if cle != cle_convoi:
+		cle_convoi = cle
+		_file(P)
+	for i in mini(icones.size(), P.rem.size()):
+		var r := P.rem[i]
+		icones[i].part = 1 - r.ko / 9.0 if r.ko > 0 else r.hp / r.maxi
+		icones[i].couleur = Color("ffb45e") if r.ko > 0 else Color("4fe0d4")
+		icones[i].get_parent().modulate = Color(0.6, 0.45, 0.4) if r.ko > 0 else Color.WHITE
+
+
+func _file(P: Partie) -> void:
+	for c in convoi.get_children(): c.queue_free()
+	icones.clear()
+	var l := 88 if P.rem.size() <= 10 else 66
+	for r in P.rem:
+		var v := VBoxContainer.new()
+		v.alignment = BoxContainer.ALIGNMENT_END
+		v.add_theme_constant_override("separation", 3)
+		v.add_child(Portrait.neuf(r.id, r.lv, Vector2i(l, 58), false))
+		var j := Jauge.neuve(l - 14, 6, Color("4fe0d4"))
+		j.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		icones.append(j)
+		v.add_child(j)
+		var n := HBoxContainer.new()          # un carré par niveau
+		n.alignment = BoxContainer.ALIGNMENT_CENTER
+		n.add_theme_constant_override("separation", 3)
+		for i in 5:
+			var q := ColorRect.new()
+			q.custom_minimum_size = Vector2(8, 8)
+			q.color = Color("ffb02e") if i < r.lv else ENCRE
+			n.add_child(q)
+		v.add_child(n)
+		var f := PanelContainer.new()
+		f.size_flags_vertical = Control.SIZE_SHRINK_END
+		f.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var s := boite(Color(ENCRE, 0.55), ENCRE, 0, 0)
+		s.set_content_margin_all(4)
+		s.content_margin_bottom = 7
+		f.add_theme_stylebox_override("panel", s)
+		f.add_child(v)
+		convoi.add_child(f)
+
+
+# ---------------- annonces ----------------
+func _banniere() -> void:
+	ban.alignment = BoxContainer.ALIGNMENT_CENTER
+	ban.modulate.a = 0
+	ban.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	racine.add_child(ban)
+	ban.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	ban.offset_top = 210
+	txt.ban = titre("", 9)
+	ban.add_child(txt.ban)
+	txt.ban2 = _ombre(ecrit("", 26, OS_, gras))
+	txt.ban2.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ban.add_child(txt.ban2)
+
+
+func annonce(t: String, s: String) -> void:
+	txt.ban.texte = t
+	txt.ban2.text = s
+	ban_t = 3.2

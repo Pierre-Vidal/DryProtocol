@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://7t2x2ke5jxgq"
+path="res://.godot/imported/marcheurc.vox-e1fd2c68a88167b72e4b2bc8161bd059.res"
+
+[deps]
+
+source_file="res://modeles/zombies/marcheurc.vox"
+dest_files=["res://.godot/imported/marcheurc.vox-e1fd2c68a88167b72e4b2bc8161bd059.res"]
+
+[params]
+
+echelle=0.1

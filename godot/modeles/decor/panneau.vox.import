@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://pqls861hp6pv"
+path="res://.godot/imported/panneau.vox-e5f5a093b98cc4418113f01dc6ebdcbe.res"
+
+[deps]
+
+source_file="res://modeles/decor/panneau.vox"
+dest_files=["res://.godot/imported/panneau.vox-e5f5a093b98cc4418113f01dc6ebdcbe.res"]
+
+[params]
+
+echelle=0.1

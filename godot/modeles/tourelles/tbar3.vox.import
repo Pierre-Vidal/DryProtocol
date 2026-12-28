@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://r8trj8sauosj"
+path="res://.godot/imported/tbar3.vox-59a805a0dda0f03637414149a6109896.res"
+
+[deps]
+
+source_file="res://modeles/tourelles/tbar3.vox"
+dest_files=["res://.godot/imported/tbar3.vox-59a805a0dda0f03637414149a6109896.res"]
+
+[params]
+
+echelle=0.1

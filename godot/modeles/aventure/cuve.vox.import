@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://mgbkeabby5lj"
+path="res://.godot/imported/cuve.vox-2ef1bf6db5fb3cdcb6effa035483b73b.res"
+
+[deps]
+
+source_file="res://modeles/aventure/cuve.vox"
+dest_files=["res://.godot/imported/cuve.vox-2ef1bf6db5fb3cdcb6effa035483b73b.res"]
+
+[params]
+
+echelle=0.1

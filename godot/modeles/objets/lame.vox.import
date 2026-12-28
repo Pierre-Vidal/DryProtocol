@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://bphdjjtwtqr62"
+path="res://.godot/imported/lame.vox-c2817045a42fe7f58880432ef9aa42aa.res"
+
+[deps]
+
+source_file="res://modeles/objets/lame.vox"
+dest_files=["res://.godot/imported/lame.vox-c2817045a42fe7f58880432ef9aa42aa.res"]
+
+[params]
+
+echelle=0.1

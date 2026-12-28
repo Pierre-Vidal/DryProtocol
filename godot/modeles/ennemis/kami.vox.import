@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://do52mx31rim7q"
+path="res://.godot/imported/kami.vox-a29718d208ac6d65043b826d33d81eb8.res"
+
+[deps]
+
+source_file="res://modeles/ennemis/kami.vox"
+dest_files=["res://.godot/imported/kami.vox-a29718d208ac6d65043b826d33d81eb8.res"]
+
+[params]
+
+echelle=0.1

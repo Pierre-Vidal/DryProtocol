@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://c368fb5lcipvo"
+path="res://.godot/imported/roquette.vox-d31aea06b3d1d22c1309a2a50b665072.res"
+
+[deps]
+
+source_file="res://modeles/objets/roquette.vox"
+dest_files=["res://.godot/imported/roquette.vox-d31aea06b3d1d22c1309a2a50b665072.res"]
+
+[params]
+
+echelle=0.1

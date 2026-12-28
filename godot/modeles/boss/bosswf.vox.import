@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://b81mpysv0c03j"
+path="res://.godot/imported/bosswf.vox-347b70df181acf227f41e58592bde2ee.res"
+
+[deps]
+
+source_file="res://modeles/boss/bosswf.vox"
+dest_files=["res://.godot/imported/bosswf.vox-347b70df181acf227f41e58592bde2ee.res"]
+
+[params]
+
+echelle=0.1

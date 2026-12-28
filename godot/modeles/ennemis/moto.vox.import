@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://ojwiwqjne2qh"
+path="res://.godot/imported/moto.vox-b7f28e4e0d46cc30f0d6e3f705f215c2.res"
+
+[deps]
+
+source_file="res://modeles/ennemis/moto.vox"
+dest_files=["res://.godot/imported/moto.vox-b7f28e4e0d46cc30f0d6e3f705f215c2.res"]
+
+[params]
+
+echelle=0.1

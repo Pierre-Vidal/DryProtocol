@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://dr4vrd6sa0kdg"
+path="res://.godot/imported/i_cri.vox-8ac8172637ec751f7213a0913da2e715.res"
+
+[deps]
+
+source_file="res://modeles/icones/i_cri.vox"
+dest_files=["res://.godot/imported/i_cri.vox-8ac8172637ec751f7213a0913da2e715.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://btyrpcmu8d1ao"
+path="res://.godot/imported/tcan1.vox-2a678417e46c0f68c85c14a11f497f16.res"
+
+[deps]
+
+source_file="res://modeles/tourelles/tcan1.vox"
+dest_files=["res://.godot/imported/tcan1.vox-2a678417e46c0f68c85c14a11f497f16.res"]
+
+[params]
+
+echelle=0.1

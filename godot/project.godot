@@ -1,0 +1,36 @@
+config_version=5
+
+[application]
+
+config/name="DryProtocol"
+config/description="Un camion, une file de remorques armees, et tout le desert a tes trousses."
+run/main_scene="res://principal.tscn"
+config/features=PackedStringArray("4.2", "Forward Plus")
+boot_splash/bg_color=Color(0.113725, 0.0588235, 0.0352941, 1)
+boot_splash/show_image=false
+config/icon="res://icone.png"
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/size/window_width_override=1600
+window/size/window_height_override=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[editor_plugins]
+
+enabled=PackedStringArray("res://addons/vox/plugin.cfg")
+
+[rendering]
+
+anti_aliasing/quality/msaa_3d=2
+lights_and_shadows/directional_shadow/size=4096
+lights_and_shadows/directional_shadow/soft_shadow_filter_quality=3
+environment/defaults/default_clear_color=Color(0.6, 0.35, 0.2, 1)
+
+[editor]
+
+; Godot 4.2 se bloque si plusieurs fils enregistrent des maillages en meme temps
+import/use_multiple_threads=false

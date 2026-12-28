@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://3ooff6ndwu4v"
+path="res://.godot/imported/caisse.vox-96539357a177c425987e5fb64111e69a.res"
+
+[deps]
+
+source_file="res://modeles/objets/caisse.vox"
+dest_files=["res://.godot/imported/caisse.vox-96539357a177c425987e5fb64111e69a.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://ninpanxm3ibl"
+path="res://.godot/imported/can3.vox-e0aec022002c023a815acb5406f3998b.res"
+
+[deps]
+
+source_file="res://modeles/wagons/can3.vox"
+dest_files=["res://.godot/imported/can3.vox-e0aec022002c023a815acb5406f3998b.res"]
+
+[params]
+
+echelle=0.1

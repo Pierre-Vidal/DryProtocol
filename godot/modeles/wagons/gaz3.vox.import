@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://6g77mtld4ic1"
+path="res://.godot/imported/gaz3.vox-c61c52a5871b7fcec35b5c2baca13f11.res"
+
+[deps]
+
+source_file="res://modeles/wagons/gaz3.vox"
+dest_files=["res://.godot/imported/gaz3.vox-c61c52a5871b7fcec35b5c2baca13f11.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://c2r55lhochm87"
+path="res://.godot/imported/arbre.vox-aaff0e94958d223825bb4dd069d0d565.res"
+
+[deps]
+
+source_file="res://modeles/decor/arbre.vox"
+dest_files=["res://.godot/imported/arbre.vox-aaff0e94958d223825bb4dd069d0d565.res"]
+
+[params]
+
+echelle=0.1

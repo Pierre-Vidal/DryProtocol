@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://biowqae8jddyn"
+path="res://.godot/imported/roc5.vox-b1121a5a03e10186d55ead9e1f48a934.res"
+
+[deps]
+
+source_file="res://modeles/decor/roc5.vox"
+dest_files=["res://.godot/imported/roc5.vox-b1121a5a03e10186d55ead9e1f48a934.res"]
+
+[params]
+
+echelle=0.1

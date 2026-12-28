@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://by1kctb01rtxg"
+path="res://.godot/imported/tazo5.vox-15ee0a705b412880c69a8803556cfc1f.res"
+
+[deps]
+
+source_file="res://modeles/tourelles/tazo5.vox"
+dest_files=["res://.godot/imported/tazo5.vox-15ee0a705b412880c69a8803556cfc1f.res"]
+
+[params]
+
+echelle=0.1

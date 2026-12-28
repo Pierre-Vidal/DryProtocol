@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://qadwlrnosni5"
+path="res://.godot/imported/fla1.vox-faf2b497f06a85ff11c40a3b1c47f87a.res"
+
+[deps]
+
+source_file="res://modeles/wagons/fla1.vox"
+dest_files=["res://.godot/imported/fla1.vox-faf2b497f06a85ff11c40a3b1c47f87a.res"]
+
+[params]
+
+echelle=0.1

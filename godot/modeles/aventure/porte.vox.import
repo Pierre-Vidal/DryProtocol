@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://cpraiqnd6jnco"
+path="res://.godot/imported/porte.vox-9ee5559d72c802ac3fa652cd97546b37.res"
+
+[deps]
+
+source_file="res://modeles/aventure/porte.vox"
+dest_files=["res://.godot/imported/porte.vox-9ee5559d72c802ac3fa652cd97546b37.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://cp47pcq06r8ok"
+path="res://.godot/imported/coureurb.vox-d85e27d5f73da955b3f4c56b5575b060.res"
+
+[deps]
+
+source_file="res://modeles/zombies/coureurb.vox"
+dest_files=["res://.godot/imported/coureurb.vox-d85e27d5f73da955b3f4c56b5575b060.res"]
+
+[params]
+
+echelle=0.1

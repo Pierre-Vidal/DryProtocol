@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://bqwmc6kkgwgcj"
+path="res://.godot/imported/mine.vox-9085c2e1ca3c27f0a8c8399575b69ba0.res"
+
+[deps]
+
+source_file="res://modeles/objets/mine.vox"
+dest_files=["res://.godot/imported/mine.vox-9085c2e1ca3c27f0a8c8399575b69ba0.res"]
+
+[params]
+
+echelle=0.1

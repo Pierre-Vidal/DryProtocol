@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://lics1gsdvoct"
+path="res://.godot/imported/coureura.vox-1a7a4eafe5d774a103b8ac0186d6dc4b.res"
+
+[deps]
+
+source_file="res://modeles/zombies/coureura.vox"
+dest_files=["res://.godot/imported/coureura.vox-1a7a4eafe5d774a103b8ac0186d6dc4b.res"]
+
+[params]
+
+echelle=0.1

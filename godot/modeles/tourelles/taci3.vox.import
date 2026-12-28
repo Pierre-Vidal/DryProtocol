@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://cvs8tvrs7eti7"
+path="res://.godot/imported/taci3.vox-b507b2c541516125b0425380092557ab.res"
+
+[deps]
+
+source_file="res://modeles/tourelles/taci3.vox"
+dest_files=["res://.godot/imported/taci3.vox-b507b2c541516125b0425380092557ab.res"]
+
+[params]
+
+echelle=0.1

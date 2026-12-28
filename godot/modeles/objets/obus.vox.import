@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://b1mv8xfu18tna"
+path="res://.godot/imported/obus.vox-59562878e79fbbbf9bf6eeac00d594ef.res"
+
+[deps]
+
+source_file="res://modeles/objets/obus.vox"
+dest_files=["res://.godot/imported/obus.vox-59562878e79fbbbf9bf6eeac00d594ef.res"]
+
+[params]
+
+echelle=0.1

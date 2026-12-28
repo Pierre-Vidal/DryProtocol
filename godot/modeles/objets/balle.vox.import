@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://de0we00dwv3fj"
+path="res://.godot/imported/balle.vox-b380d11096731462e5bb8248a479660f.res"
+
+[deps]
+
+source_file="res://modeles/objets/balle.vox"
+dest_files=["res://.godot/imported/balle.vox-b380d11096731462e5bb8248a479660f.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://47iplrunessh"
+path="res://.godot/imported/dro1.vox-3a40bd1950e5c9a738be2c137f7477b8.res"
+
+[deps]
+
+source_file="res://modeles/wagons/dro1.vox"
+dest_files=["res://.godot/imported/dro1.vox-3a40bd1950e5c9a738be2c137f7477b8.res"]
+
+[params]
+
+echelle=0.1

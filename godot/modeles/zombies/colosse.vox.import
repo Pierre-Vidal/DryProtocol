@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://drst43315473e"
+path="res://.godot/imported/colosse.vox-9ea0770f06a5522c27796df8878dd00a.res"
+
+[deps]
+
+source_file="res://modeles/zombies/colosse.vox"
+dest_files=["res://.godot/imported/colosse.vox-9ea0770f06a5522c27796df8878dd00a.res"]
+
+[params]
+
+echelle=0.1

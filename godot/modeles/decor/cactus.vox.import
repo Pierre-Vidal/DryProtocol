@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://j78r72iqhrey"
+path="res://.godot/imported/cactus.vox-ec4eb7478c20260aa22a4461fa0466ab.res"
+
+[deps]
+
+source_file="res://modeles/decor/cactus.vox"
+dest_files=["res://.godot/imported/cactus.vox-ec4eb7478c20260aa22a4461fa0466ab.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://b5hnpoe12o0vk"
+path="res://.godot/imported/mort.vox-66b3c2439e822bde711a1ad8f6036776.res"
+
+[deps]
+
+source_file="res://modeles/ennemis/mort.vox"
+dest_files=["res://.godot/imported/mort.vox-66b3c2439e822bde711a1ad8f6036776.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://df3np3wciaqj2"
+path="res://.godot/imported/aci1.vox-ddba462b383e5d6b6d27373a7e3ca177.res"
+
+[deps]
+
+source_file="res://modeles/wagons/aci1.vox"
+dest_files=["res://.godot/imported/aci1.vox-ddba462b383e5d6b6d27373a7e3ca177.res"]
+
+[params]
+
+echelle=0.1

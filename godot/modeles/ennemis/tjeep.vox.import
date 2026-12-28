@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://b2a3ysff3q2vm"
+path="res://.godot/imported/tjeep.vox-1fd7fabea471ef96bb281ba2c2a43d0b.res"
+
+[deps]
+
+source_file="res://modeles/ennemis/tjeep.vox"
+dest_files=["res://.godot/imported/tjeep.vox-1fd7fabea471ef96bb281ba2c2a43d0b.res"]
+
+[params]
+
+echelle=0.1
