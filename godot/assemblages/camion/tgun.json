@@ -1,5 +1,5 @@
 {
 	"pieces": [
-		{"id": 173, "brique": "armes/mitrailleuse_de_toit", "pos": [0, -5, 0]}
+		{"id": 173, "brique": "armes/tourelles/mitrailleuse_de_toit", "pos": [0, -5, 0]}
 	]
 }

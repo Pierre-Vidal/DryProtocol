@@ -1,9 +1,11 @@
-"""Planche d'aperçu rapide, sans Blender ni Godot :  py outils/planche.py sortie.png [zoom] [colonnes] nom nom ..."""
+"""Planche d'aperçu rapide, sans Blender ni Godot :  py outils/planche.py sortie.png zoom colonnes wagons/fla1 camion/cab ...  (! à la fin : vu de derrière)"""
 import sys
 import numpy as np
 from PIL import Image, ImageDraw
-import modeles as M
+from pathlib import Path
 import voxel as V
+
+MODELES = Path(__file__).resolve().parent.parent / 'godot' / 'modeles'
 
 
 def rendu(g, zoom=3, dos=False):
@@ -43,8 +45,7 @@ def rendu(g, zoom=3, dos=False):
 
 
 def planche(noms, chemin, zoom=3, cols=4):
-    f = {n: q for l in M.CATALOGUE.values() for n, q in l.items()}
-    ims = [(n, rendu(f[n.rstrip('!')]().grille(), zoom, n.endswith('!'))) for n in noms]
+    ims = [(n, rendu(V.lit_commun(MODELES / (n.rstrip('!') + '.vox')), zoom, n.endswith('!'))) for n in noms]
     w, h = max(i.width for _, i in ims) + 8, max(i.height for _, i in ims) + 22
     out = Image.new('RGB', (w * cols, h * -(-len(ims) // cols)), (214, 150, 92))
     d = ImageDraw.Draw(out)

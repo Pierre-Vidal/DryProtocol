@@ -1,7 +1,7 @@
 {
 	"parents": ["tourelles/tazo1"],
-	"sans": [145],
+	"sans": [126],
 	"pieces": [
-		{"id": 146, "brique": "canons/canon_azote_gros", "pos": [0, -16, 1]}
+		{"id": 127, "brique": "armes/canons/canon_azote_gros", "pos": [0, -16, 1]}
 	]
 }

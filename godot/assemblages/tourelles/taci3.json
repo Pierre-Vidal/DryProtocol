@@ -1,7 +1,7 @@
 {
 	"parents": ["tourelles/taci1"],
-	"sans": [149],
+	"sans": [129],
 	"pieces": [
-		{"id": 150, "brique": "canons/canon_acide_gros", "pos": [0, -14, 0]}
+		{"id": 130, "brique": "armes/canons/canon_acide_gros", "pos": [0, -14, 0]}
 	]
 }

@@ -24,34 +24,38 @@ Commandes : Q et D, flèches ou souris pour tourner, Espace ou clic pour la nitr
 
 ## L'atelier : assembler des briques
 
-Dans Godot, l'onglet **Atelier** est en haut, à côté de 2D, 3D et Script. Le camion, les 16 wagons, les tourelles et les wagons du Léviathan y sont montés avec des briques (châssis, roues, canons, pics, lumières...).
+Dans Godot, l'onglet **Atelier** est en haut, à côté de 2D, 3D et Script. Tous les modèles du jeu y sont montés avec des briques. Une brique = un seul fichier MagicaVoxel : le tonneau des wagons, du kamikaze et du décor est le même `tonneau.vox`.
 
-- **Poser** : clique une brique à gauche, puis clique sur le modèle. Elle se colle à la face visée et se recopie de l'autre côté.
-- **Déplacer** : tire la pièce, ou flèches et Page haut/bas. R, T, Y tournent, M coupe la symétrie, Suppr enlève, Ctrl+Z annule.
-- **Changer partout ou seulement ici** : une pièce qui vient de la base est partagée. « Changer partout » la change sur tous les wagons, « Changer seulement ici » fait une exception.
-- **Modifier** ouvre la brique dans MagicaVoxel. Enregistre par-dessus : tous les modèles qui l'utilisent sont refaits. Si tu agrandis la boîte, garde la pièce au milieu.
-- **Variante** copie une brique sous un autre nom, pour la changer sans toucher aux autres modèles.
-- **Ctrl+S** enregistre et refait les modèles concernés.
+- **À gauche** : l'arbre des modèles (clique pour ouvrir), et dessous les pièces du modèle ouvert.
+- **À droite** : les briques, rangées dans les mêmes dossiers que dans MagicaVoxel, et dessous les réglages de la pièce choisie.
+- **Poser** : clique une brique, puis clique sur le modèle. Elle se colle à la face visée et se recopie de l'autre côté.
+- **Déplacer** : tire une des trois flèches (rouge : côté, verte : avant/arrière, bleue : hauteur). Clique un arc pour tourner d'un quart de tour. Ctrl ou Maj + clic choisit plusieurs pièces.
+- **Changer partout ou seulement ici** : une pièce qui vient d'un modèle commun est partagée. « Changer partout » la change sur tous, « Changer seulement ici » fait une exception.
+- **Taille** : la même brique peut être posée plus grande ou plus petite.
+- **Nouveau modèle** : il arrive dans « Mes modèles ». Clic droit dessus pour le supprimer.
+- **Touches** : le bouton du même nom les montre toutes. Ctrl+S enregistre et refait les modèles concernés.
 
-Ajouter une brique : pose un `.vox` dans un dossier de `godot/briques/`. Les couleurs violette et verte des briques prennent la couleur et le liseré du modèle.
+### Changer une brique dans MagicaVoxel
+
+Le bouton **Relier à MagicaVoxel** crée une fois pour toutes un raccourci : dans MagicaVoxel, à droite, Project > DryProtocol montre les briques du projet. Ce sont les vrais fichiers, pas des copies.
+Ouvre une brique, change-la, enregistre : tous les modèles qui s'en servent sont refaits (Godot doit être ouvert). Si tu agrandis la boîte, garde la pièce au milieu.
+
+Tu peux aussi renommer ou déplacer un `.vox` d'un dossier à l'autre pendant que Godot est ouvert : les modèles suivent. Un `.vox` ajouté dans un dossier devient une nouvelle brique.
+
+Trois couleurs sont spéciales : le violet, le vert vif et le rose vif prennent la couleur, le liseré et la finition du modèle (la finition devient dorée au niveau 5).
 
 | Dossier | Contenu |
 | --- | --- |
-| `godot/briques/` | les briques, un petit `.vox` chacune |
+| `godot/briques/` | les briques, un `.vox` chacune : armes, véhicules, pièces, chargement, personnages, décor, butin, icônes, blocs |
 | `godot/assemblages/` | la liste des pièces de chaque modèle. `_niveau3` et `_niveau5` sont le blindage commun aux 16 wagons |
 | `godot/atelier/` | l'outil |
 
-Ne retouche pas directement `godot/modeles/wagons/...` : ces fichiers sont fabriqués par l'atelier. Si tu le fais quand même, l'atelier garde ta version et te demande avant de la remplacer.
+Ne retouche pas directement `godot/modeles/` : ces fichiers sont fabriqués par l'atelier. Si tu le fais quand même, l'atelier garde ta version et te demande avant de la remplacer.
 
     godot --headless --path godot --script res://atelier/assembler.gd     refait tout sans ouvrir l'éditeur
     godot --path godot res://essais/atelier.tscn                          essai automatique de l'atelier
-
-## Les autres modèles
-
-Ennemis, zombies, décor, objets et icônes ne sont pas en briques. Ouvre le `.vox` dans MagicaVoxel et enregistre par-dessus : Godot le recharge tout seul.
-Le générateur n'écrase jamais un modèle retouché à la main (sauf avec `--force`).
-
-    python outils/generer.py              ces modèles, avec contrôle de symétrie
+    python outils/generer.py              refait les 3 scènes MagicaVoxel et contrôle la symétrie de tous les modèles
     python outils/briques.py              recrée les briques et assemblages qui manquent, sans toucher aux autres
+    python outils/planche.py              une image avec plusieurs modèles côte à côte
     python outils/sons.py                 tous les sons
     node outils/donnees_vers_godot.js     reprend les réglages de js/donnees.js

@@ -1,0 +1,6 @@
+{
+	"peinture": ["#8fe8e0", "#d8fffb+lum", null],
+	"pieces": [
+		{"id": 322, "brique": "butin/ecrou", "pos": [0, 0, 0], "taille": 1.5}
+	]
+}

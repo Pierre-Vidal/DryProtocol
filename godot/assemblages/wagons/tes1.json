@@ -1,11 +1,11 @@
 {
-	"peinture": ["#456065", "#58d8cd"],
 	"parents": ["wagons/base"],
+	"peinture": ["#456065", "#58d8cd", null],
 	"pieces": [
-		{"id": 51, "brique": "energie/bobine_tesla", "pos": [0, 0, 13]},
-		{"id": 52, "brique": "energie/batterie", "pos": [0, 19, 13]},
-		{"id": 53, "brique": "energie/isolateur", "pos": [9, 19, 13]},
-		{"id": 54, "brique": "energie/batterie", "pos": [0, -19, 13]},
-		{"id": 55, "brique": "energie/isolateur", "pos": [9, -19, 13]}
+		{"id": 47, "brique": "chargement/energie/bobine_tesla", "pos": [0, 0, 13]},
+		{"id": 48, "brique": "chargement/energie/batterie", "pos": [0, 19, 13]},
+		{"id": 49, "brique": "chargement/energie/isolateur", "pos": [9, 19, 13]},
+		{"id": 50, "brique": "chargement/energie/batterie", "pos": [0, -19, 13]},
+		{"id": 51, "brique": "chargement/energie/isolateur", "pos": [9, -19, 13]}
 	]
 }

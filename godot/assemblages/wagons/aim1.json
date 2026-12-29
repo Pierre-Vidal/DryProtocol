@@ -1,10 +1,10 @@
 {
-	"peinture": ["#554a46", "#c22c18"],
 	"parents": ["wagons/base"],
+	"peinture": ["#554a46", "#c22c18", null],
 	"pieces": [
-		{"id": 71, "brique": "caisses/bac_a_ferraille", "pos": [0, 18, 13]},
-		{"id": 72, "brique": "grues/bobine_de_cable", "pos": [0, 18, 19]},
-		{"id": 73, "brique": "grues/pied_aimant", "pos": [0, -2, 13]},
-		{"id": 74, "brique": "grues/aimant", "pos": [0, -7, 19]}
+		{"id": 67, "brique": "chargement/caisses/bac_a_ferraille", "pos": [0, 18, 13]},
+		{"id": 68, "brique": "chargement/grues/bobine_de_cable", "pos": [0, 18, 19]},
+		{"id": 69, "brique": "chargement/grues/pied_aimant", "pos": [0, -2, 13]},
+		{"id": 70, "brique": "chargement/grues/aimant", "pos": [0, -7, 19]}
 	]
 }

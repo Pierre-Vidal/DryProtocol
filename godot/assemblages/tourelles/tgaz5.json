@@ -1,7 +1,7 @@
 {
-	"parents": ["tourelles/tgaz1"],
-	"sans": [153],
+	"parents": ["tourelles/tgaz3"],
+	"peinture": [null, null, "#edbc36+met"],
 	"pieces": [
-		{"id": 155, "brique": "canons/canon_gaz_or", "pos": [5, -14, 3]}
+
 	]
 }

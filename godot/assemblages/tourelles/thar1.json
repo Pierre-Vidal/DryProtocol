@@ -1,7 +1,8 @@
 {
+	"peinture": [null, null, "#8b8680+met"],
 	"pieces": [
-		{"id": 156, "brique": "armes/pied_arbalete", "pos": [0, -6, 0]},
-		{"id": 157, "brique": "armes/arc", "pos": [0, -6, 6]},
-		{"id": 158, "brique": "munitions/harpon", "pos": [0, -14, 8]}
+		{"id": 134, "brique": "armes/tourelles/pied_arbalete", "pos": [0, -6, 0]},
+		{"id": 135, "brique": "armes/tourelles/arc", "pos": [0, -6, 6]},
+		{"id": 136, "brique": "armes/munitions/harpon", "pos": [0, -14, 8]}
 	]
 }

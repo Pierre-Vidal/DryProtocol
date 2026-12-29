@@ -1,0 +1,6 @@
+{
+	"peinture": ["#2aa9a0", "#58f0e2+lum", null],
+	"pieces": [
+		{"id": 321, "brique": "butin/ecrou", "pos": [0, 0, 0]}
+	]
+}

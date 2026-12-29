@@ -1,13 +1,13 @@
 {
-	"peinture": ["#8c6a2f", "#e0b040"],
+	"peinture": ["#8c6a2f", "#e0b040", null],
 	"pieces": [
-		{"id": 1, "brique": "chassis/chassis_wagon", "pos": [0, 0, 6]},
-		{"id": 2, "brique": "roues/roue_wagon", "pos": [13, 14, 0]},
-		{"id": 3, "brique": "roues/roue_wagon", "pos": [13, -14, 0]},
-		{"id": 4, "brique": "caisses/coffre_lateral", "pos": [13, 0, 5]},
-		{"id": 5, "brique": "chassis/timon", "pos": [0, -31, 6]},
-		{"id": 6, "brique": "chassis/crochet", "pos": [0, 27, 6]},
-		{"id": 7, "brique": "lumieres/feu_rouge", "pos": [11, 26, 10]},
-		{"id": 8, "brique": "lumieres/feu_ambre", "pos": [11, -27, 10]}
+		{"id": 1, "brique": "vehicules/wagon/chassis", "pos": [0, 0, 6]},
+		{"id": 2, "brique": "pieces/roues/roue_wagon", "pos": [13, 14, 0]},
+		{"id": 3, "brique": "pieces/roues/roue_wagon", "pos": [13, -14, 0]},
+		{"id": 4, "brique": "chargement/caisses/coffre_lateral", "pos": [13, 0, 5]},
+		{"id": 5, "brique": "vehicules/wagon/timon", "pos": [0, -31, 6]},
+		{"id": 6, "brique": "vehicules/wagon/crochet", "pos": [0, 27, 6]},
+		{"id": 7, "brique": "pieces/lumieres/feu_rouge", "pos": [11, 26, 10]},
+		{"id": 8, "brique": "pieces/lumieres/feu_ambre", "pos": [11, -27, 10]}
 	]
 }

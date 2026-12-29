@@ -1,0 +1,7 @@
+{
+	"parents": ["zombies/marcheura"],
+	"peinture": ["#6b3a2a", null, null],
+	"pieces": [
+		{"id": 255, "brique": "personnages/zombies/casque", "pos": [0, 0, 20]}
+	]
+}

@@ -1,12 +1,10 @@
 {
 	"parents": ["tourelles/troq1"],
-	"sans": [121, 122, 123, 124],
+	"sans": [113, 114],
 	"pieces": [
-		{"id": 126, "brique": "munitions/nez_de_missile_3", "pos": [0, -13, 4]},
-		{"id": 127, "brique": "munitions/nez_de_missile_3", "pos": [0, -13, 9]},
-		{"id": 128, "brique": "munitions/nez_de_missile_3", "pos": [4, -13, 4]},
-		{"id": 129, "brique": "munitions/nez_de_missile_3", "pos": [4, -13, 9]},
-		{"id": 130, "brique": "munitions/nez_de_missile_2", "pos": [8, -13, 4]},
-		{"id": 131, "brique": "munitions/nez_de_missile_2", "pos": [8, -13, 9]}
+		{"id": 118, "brique": "armes/munitions/roquette", "pos": [0, -6, 4], "taille": 0.8},
+		{"id": 119, "brique": "armes/munitions/roquette", "pos": [0, -6, 9], "taille": 0.8},
+		{"id": 120, "brique": "armes/munitions/roquette", "pos": [4, -6, 4], "taille": 0.8},
+		{"id": 121, "brique": "armes/munitions/roquette", "pos": [4, -6, 9], "taille": 0.8}
 	]
 }

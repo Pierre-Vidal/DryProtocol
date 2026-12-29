@@ -1,7 +1,8 @@
 {
+	"peinture": [null, null, "#b9b2a6+met"],
 	"pieces": [
-		{"id": 103, "brique": "armes/corps_mitrailleuse", "pos": [0, 3, 0]},
-		{"id": 104, "brique": "blindage/bouclier_de_tir", "pos": [0, -6, 1]},
-		{"id": 105, "brique": "canons/canon_mitrailleuse", "pos": [0, -16, 4]}
+		{"id": 99, "brique": "armes/tourelles/corps_mitrailleuse", "pos": [0, 3, 0]},
+		{"id": 100, "brique": "pieces/blindage/bouclier_de_tir", "pos": [0, -6, 1]},
+		{"id": 101, "brique": "armes/canons/canon_mitrailleuse", "pos": [0, -16, 4]}
 	]
 }

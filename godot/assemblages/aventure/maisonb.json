@@ -1,0 +1,10 @@
+{
+	"parents": ["aventure/maisona"],
+	"peinture": ["#b98a5a", "#7d5236", null],
+	"sans": [282, 283, 284],
+	"pieces": [
+		{"id": 344, "brique": "decor/campement/fenetre", "pos": [21, -29, 10], "couleurs": {"#ffa62e+lum": "#1d1310"}},
+		{"id": 345, "brique": "decor/campement/fenetre", "pos": [21, 28, 10], "couleurs": {"#ffa62e+lum": "#1d1310"}},
+		{"id": 346, "brique": "decor/campement/auvent", "pos": [22, -34, 0], "couleurs": {"#b2371c": "#2f6e6c"}}
+	]
+}

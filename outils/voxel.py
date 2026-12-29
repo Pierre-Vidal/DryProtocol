@@ -79,20 +79,16 @@ class Modele:
         self.nom, self.cote, self.g = nom, cote, np.zeros_like(self.g)
         return self
 
+    def ref(self, nom, x, y, z, axes=None, taille=1, couleurs=None, bord=None):
+        """Pose une brique dessinée ailleurs (voir communes). x, y = son milieu, z = son dessous ; bord = son côté intérieur."""
+        self._range()
+        self.pieces.append(dict(brique=nom, x=x, y=y, z=z, axes=axes, taille=taille, couleurs=couleurs, bord=bord))
+        return self
+
     def _range(self):
         if self.nom:
             self.pieces.append((self.nom, self.cote, self.g))
         self.nom = None
-
-    def entier(self):
-        """La grille complète : les briques posées l'une après l'autre, la dernière gagne."""
-        if not self.pieces and not self.nom:
-            return self.g
-        self._range()
-        t = np.zeros_like(self.g)
-        for _, _, g in self.pieces:
-            t[g > 0] = g[g > 0]
-        return t
 
     def _bornes(self, x0, x1, y0, y1, z0, z1):
         f = lambda v, d, m: int(np.clip(np.floor(v) + d, 0, m))
@@ -176,31 +172,19 @@ class Modele:
         return self
 
     def crane(self, x, z, c='#f3e2c2', n='#1d0f09', e=1):
-        """Crâne peint à plat sur le voxel du dessus. x = centre, le front vers l'avant."""
+        """Crâne à plat, un voxel d'épaisseur. x = centre, le front vers l'avant."""
         im = ["###..", "####.", "#####", "#nn##", "#nn##", "n###.", "####.", ".n#..", "#n#.."]
         for i, li in enumerate(im):
             for j, p in enumerate(li):
                 if p != '.':
                     xx = x + (len(im) / 2 - i - 1) * e
-                    self.b(xx, xx + e, j * e, j * e + e, z, z + 1, c if p == '#' else n, True)
+                    self.b(xx, xx + e, j * e, j * e + e, z, z + 1, c if p == '#' else n)
         return self
 
     def symX(self):
         """Rend aussi l'avant identique à l'arrière (copie l'avant)."""
         self.g[:AX] = self.g[AX:][::-1]
         return self
-
-    # ---------------- sortie ----------------
-    def grille(self):
-        """Grille complète dans les axes MagicaVoxel, centrée sur le pivot."""
-        g = self.entier()
-        assert g.any(), "modèle vide"
-        x, y, z = np.nonzero(g)
-        hx = max(AX - x.min(), x.max() + 1 - AX)
-        hy, hz = y.max() + 1, z.max() + 1
-        d = g[AX - hx:AX + hx, :hy, :hz]
-        plein = np.concatenate([d[:, ::-1], d], axis=1)
-        return plein.transpose(1, 0, 2)[:, ::-1]
 
 
 def _dedans(P, X, Y):

@@ -1,7 +1,7 @@
 {
 	"parents": ["tourelles/tgaz1"],
-	"sans": [153],
+	"sans": [132],
 	"pieces": [
-		{"id": 154, "brique": "canons/canon_gaz", "pos": [5, -14, 3]}
+		{"id": 133, "brique": "armes/canons/canon_gaz", "pos": [5, -14, 3]}
 	]
 }

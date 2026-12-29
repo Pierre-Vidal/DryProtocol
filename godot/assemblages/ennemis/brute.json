@@ -1,0 +1,13 @@
+{
+	"pieces": [
+		{"id": 201, "brique": "vehicules/ennemis/brute", "pos": [0, 0, 7]},
+		{"id": 202, "brique": "vehicules/ennemis/belier_brute", "pos": [0, -34, 3]},
+		{"id": 203, "brique": "pieces/pics/corne", "pos": [14, -43, 6]},
+		{"id": 204, "brique": "pieces/pics/corne", "pos": [0, -46, 6]},
+		{"id": 205, "brique": "pieces/moteurs/grande_cheminee", "pos": [9, 26, 17], "taille": 0.7},
+		{"id": 206, "brique": "pieces/details/crane", "pos": [0, 7, 31]},
+		{"id": 207, "brique": "pieces/roues/roue_ennemi", "pos": [17, 18, 0], "taille": 1.29},
+		{"id": 208, "brique": "pieces/roues/roue_ennemi", "pos": [17, -20, 0], "taille": 1.29},
+		{"id": 209, "brique": "pieces/lumieres/feu_rouge", "pos": [11, 31, 14], "taille": 1.34}
+	]
+}

@@ -1,7 +1,7 @@
 {
 	"parents": ["tourelles/tgat1"],
-	"sans": [105],
+	"sans": [101],
 	"pieces": [
-		{"id": 106, "brique": "canons/canon_mitrailleuse", "pos": [4, -16, 4]}
+		{"id": 102, "brique": "armes/canons/canon_mitrailleuse", "pos": [4, -16, 4]}
 	]
 }

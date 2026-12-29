@@ -2,9 +2,9 @@
 extends RefCounted
 ## Briques + assemblages -> modèles.
 ## Une brique est un petit .vox (res://briques). Un assemblage (res://assemblages, .json) est une liste de pièces :
-##   {"id", "brique", "pos": [côté, profondeur, hauteur], "axes", "miroir": false, "couleurs"}
+##   {"id", "brique", "pos": [côté, profondeur, hauteur], "axes", "taille", "miroir": false, "couleurs"}
 ## plus, au besoin : "parents" (il reprend toutes leurs pièces), "sans" (pièces des parents enlevées ici),
-## "peinture" (les deux couleurs du modèle), "sur" (modèle montré derrière, seulement dans l'atelier).
+## "peinture" (couleur, liseré, finition ; vide = celle du parent), "sur" (modèle montré derrière, seulement dans l'atelier).
 ## pos = milieu de la pièce vue de dessus, et son dessous. Une pièce est recopiée de l'autre côté, sauf "miroir": false.
 ## La dernière pièce posée passe devant les autres. Un nom qui commence par _ ne donne pas de modèle.
 
@@ -14,9 +14,9 @@ const RECETTES := "res://assemblages/"
 const MODELES := "res://modeles/"
 const JOURNAL := RECETTES + "empreintes.json"
 const DROIT := [1, 2, 3]
-const REPERES := ["#c86bd6", "#37e06e"]                   # couleurs des briques remplacées par celles du modèle
+const REPERES := ["#c86bd6", "#37e06e", "#ff5ad2"]                   # couleurs des briques remplacées par celles du modèle
 const NUANCES := {"#c86bd6": 1.0, "#d48cdf": 1.22, "#ac5cb8": 0.86, "#904d9a": 0.72, "#84478d": 0.66}
-const PEINTURE := ["#9a9086", "#e0b040"]
+const PEINTURE := ["#9a9086", "#e0b040", "#b9b2a6+met"]
 const MAT := {"lum": 0.8, "met": 0.55, "ver": 0.8}
 
 var fond: Array = []                                       # palette de départ (256 couleurs)
@@ -39,12 +39,14 @@ func _init() -> void:
 
 
 # ---------------- fichiers ----------------
-static func liste(dossier: String, ext: String) -> PackedStringArray:
+static func liste(dossier: String, ext: String, sous := "") -> PackedStringArray:
 	var r := PackedStringArray()
-	for d in DirAccess.get_directories_at(dossier):
-		for f in DirAccess.get_files_at(dossier + d):
+	for d in DirAccess.get_directories_at(dossier + sous):
+		r.append_array(liste(dossier, ext, sous + d + "/"))
+	if sous != "":
+		for f in DirAccess.get_files_at(dossier + sous):
 			if f.get_extension().to_lower() == ext:
-				r.append(d + "/" + f.get_basename())
+				r.append(sous + f.get_basename())
 	r.sort()
 	return r
 
@@ -75,7 +77,7 @@ static func _propre(r: Dictionary) -> Dictionary:
 
 static func texte(r: Dictionary) -> String:
 	var l := PackedStringArray()
-	for k in ["parents", "sur", "peinture", "sans"]:
+	for k in ["titre", "libre", "parents", "sur", "peinture", "sans"]:
 		if r.has(k) and not (r[k] is Array and r[k].is_empty()):
 			l.append("\t\"%s\": %s,\n" % [k, _ligne(r[k])])
 	var p := PackedStringArray()
@@ -120,15 +122,27 @@ func pieces(nom: String, prof := 0) -> Array:
 	return out
 
 
-func peinture(nom: String, prof := 0) -> Array:
+## [couleur, liseré, finition] : ce que dit le modèle, sinon ses parents, sinon les couleurs de base.
+func peinture(nom: String) -> Array:
+	var c := _peinture(nom)
+	for i in 3:
+		if c[i] == null:
+			c[i] = PEINTURE[i]
+	return c
+
+
+func _peinture(nom: String, prof := 0) -> Array:
 	var r: Dictionary = rec.get(nom, {})
-	if r.has("peinture"):
-		return r.peinture
-	for q: String in r.get("parents", []):
-		var c := peinture(q, prof + 1) if prof < 12 else []
-		if not c.is_empty():
-			return c
-	return []
+	var c := [null, null, null]
+	var ici: Array = r.get("peinture", [])
+	for i in ici.size():
+		c[i] = ici[i]
+	for q: String in r.get("parents", []) if prof < 12 else []:
+		var d := _peinture(q, prof + 1)
+		for i in 3:
+			if c[i] == null:
+				c[i] = d[i]
+	return c
 
 
 func descend(nom: String, de: String, prof := 0) -> bool:
@@ -152,6 +166,14 @@ func dependants(nom: String) -> Array:
 func utilisateurs(brique: String) -> Array:
 	return rec.keys().filter(func(n: String) -> bool:
 		return est_modele(n) and pieces(n).any(func(e: Dictionary) -> bool: return e.p.brique == brique))
+
+
+func manquantes(nom: String) -> Array:
+	var r := []
+	for e: Dictionary in pieces(nom):
+		if brique(e.p.brique).md5 == "" and not r.has(e.p.brique):
+			r.append(e.p.brique)
+	return r
 
 
 func numero_libre() -> int:
@@ -206,12 +228,53 @@ static func _matiere(m: String, v: float) -> String:
 	return "+" + m + ("" if absf(v - MAT[m]) < 0.01 else ":%.2f" % v)
 
 
+## Taille d'une brique agrandie : une largeur paire reste paire, pour que le milieu ne bouge pas.
+static func agrandie(n: int, k: float) -> int:
+	if n == 1:
+		return maxi(1, int(k + 0.5))
+	return maxi(2, 2 * int(n * k / 2 + 0.5)) if n % 2 == 0 else maxi(1, 2 * int((n * k - 1) / 2 + 0.5) + 1)
+
+
+## Pour chaque case d'arrivée, la case de départ ; la même chose vue des deux bouts, pour garder la symétrie.
+static func _echelle(n: int, m: int) -> PackedInt32Array:
+	var r := PackedInt32Array()
+	r.resize(m)
+	for i in m:
+		r[i] = int((i + 0.5) * n / m) if i < (m + 1) / 2 else n - 1 - int((m - 1 - i + 0.5) * n / m)
+	return r
+
+
+func _agrandit(b: Dictionary, k: float) -> Dictionary:
+	var t: Vector3i = b.taille
+	var n := Vector3i(agrandie(t.x, k), agrandie(t.y, k), agrandie(t.z, k))
+	var ex := _echelle(t.x, n.x)
+	var ey := _echelle(t.y, n.y)
+	var ez := _echelle(t.z, n.z)
+	var g := PackedByteArray()
+	g.resize(t.x * t.y * t.z)
+	for i in range(0, b.vox.size(), 4):
+		g[b.vox[i] + (b.vox[i + 1] + b.vox[i + 2] * t.y) * t.x] = b.vox[i + 3]
+	var w := PackedByteArray()
+	for z in n.z:
+		for y in n.y:
+			var d := (ey[y] + ez[z] * t.y) * t.x
+			for x in n.x:
+				if g[d + ex[x]]:
+					w.append_array([x, y, z, g[d + ex[x]]])
+	return {"taille": n, "vox": w, "noms": b.noms}
+
+
+## La brique telle que la pièce la montre : tournée et agrandie.
+func forme(p: Dictionary) -> Dictionary:
+	return tournee(p.brique, p.get("axes", DROIT), p.get("taille", 1.0))
+
+
 ## Brique tournée : axes[k] dit quel axe d'origine (1, 2, 3) devient l'axe k, et le signe s'il est retourné.
-func tournee(nom: String, axes: Array) -> Dictionary:
-	var cle := nom + "|" + str(axes)
+func tournee(nom: String, axes: Array, ech := 1.0) -> Dictionary:
+	var cle := "%s|%s|%.3f" % [nom, axes, ech]
 	if tournees.has(cle):
 		return tournees[cle]
-	var b := brique(nom)
+	var b := brique(nom) if absf(ech - 1) < 0.001 else _agrandit(brique(nom), ech)
 	var t: Vector3i = b.taille
 	var nt := Vector3i(t[absi(axes[0]) - 1], t[absi(axes[1]) - 1], t[absi(axes[2]) - 1])
 	var v: PackedByteArray = b.vox
@@ -249,6 +312,8 @@ func couleur(c: String, p: Dictionary, peint: Array) -> String:
 		return _voisine(teinte(refaites.get(REPERES[0], peint[0]), k))
 	if c == REPERES[1]:
 		return refaites.get(c, peint[1])
+	if c == REPERES[2]:
+		return refaites.get(c, peint[2])
 	return refaites.get(c, c)
 
 
@@ -271,8 +336,6 @@ func _voisine(c: String) -> String:
 ## l : [{p, origine}]. Rend de quoi faire un maillage (taille, vox, pal, lum, met) ou un fichier,
 ## plus la grille "qui" : pour chaque case, le rang dans l (+ 1) de la pièce qu'on y voit.
 func assemble(l: Array, peint: Array) -> Dictionary:
-	if peint.is_empty():
-		peint = PEINTURE
 	# 1. taille du modèle, centré sur le pivot
 	var hx := 0
 	var hy := 0
@@ -280,7 +343,7 @@ func assemble(l: Array, peint: Array) -> Dictionary:
 	var morceaux := []
 	for i in l.size():
 		var p: Dictionary = l[i].p
-		var b := tournee(p.brique, p.get("axes", DROIT))
+		var b := forme(p)
 		if b.vox.is_empty():
 			continue
 		var o := origine(p, b.taille)
@@ -442,12 +505,12 @@ func signature(nom: String) -> String:
 	var l := PackedStringArray([str(peinture(nom))])
 	for e: Dictionary in pieces(nom):
 		var p: Dictionary = e.p
-		l.append("%s %s %s %s %s %s" % [p.brique, brique(p.brique).md5, p.pos, p.get("axes", DROIT), p.get("miroir", true), p.get("couleurs", {})])
+		l.append("%s %s %s %s %.3f %s %s" % [p.brique, brique(p.brique).md5, p.pos, p.get("axes", DROIT), p.get("taille", 1.0), p.get("miroir", true), p.get("couleurs", {})])
 	return "\n".join(l).md5_text()
 
 
 ## "ok" : écrit ; "pareil" : déjà à jour ; "retouche" : le modèle final a été modifié à la main, on n'y touche pas ;
-## "vide" : aucune pièce ; "erreur".
+## "vide" : aucune pièce ; "manque" : le fichier d'une brique a disparu, on garde l'ancien modèle ; "erreur".
 func fabrique(nom: String, force := false) -> String:
 	if not est_modele(nom):
 		return "pareil"
@@ -455,6 +518,8 @@ func fabrique(nom: String, force := false) -> String:
 	var j: Array = journal.get(nom, [])
 	var la := FileAccess.file_exists(f)
 	var s := signature(nom)
+	if manquantes(nom).size():
+		return "manque"
 	if la and not force:
 		if j.is_empty() or FileAccess.get_md5(f) != j[1]:
 			return "retouche"

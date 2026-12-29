@@ -1,7 +1,7 @@
 {
-	"parents": ["tourelles/tazo1"],
-	"sans": [145],
+	"parents": ["tourelles/tazo3"],
+	"peinture": [null, null, "#edbc36+met"],
 	"pieces": [
-		{"id": 147, "brique": "canons/canon_azote_or", "pos": [0, -16, 1]}
+
 	]
 }

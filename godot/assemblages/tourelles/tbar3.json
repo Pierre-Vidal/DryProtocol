@@ -1,7 +1,7 @@
 {
 	"parents": ["tourelles/tbar1"],
-	"sans": [140],
+	"sans": [123],
 	"pieces": [
-		{"id": 141, "brique": "munitions/baril_charge_gros", "pos": [0, -8, 5]}
+		{"id": 124, "brique": "chargement/tonneaux/tonneau", "pos": [0, -8, 5], "axes": [1, -3, 2], "taille": 1.2}
 	]
 }

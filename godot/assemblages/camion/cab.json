@@ -1,16 +1,19 @@
 {
 	"pieces": [
-		{"id": 161, "brique": "camion/carrosserie", "pos": [0, 1, 5]},
-		{"id": 162, "brique": "camion/moteur_apparent", "pos": [0, -19, 20]},
-		{"id": 163, "brique": "lumieres/feu_de_toit", "pos": [3, -6, 33]},
-		{"id": 164, "brique": "lumieres/feu_de_toit", "pos": [7, -6, 33]},
-		{"id": 165, "brique": "lumieres/feu_de_toit", "pos": [11, -6, 33]},
-		{"id": 166, "brique": "camion/cheminee_camion", "pos": [13, 17, 15]},
-		{"id": 167, "brique": "roues/grande_roue", "pos": [14, -20, 0]},
-		{"id": 168, "brique": "roues/roue_camion", "pos": [14, 15, 0]},
-		{"id": 169, "brique": "roues/roue_camion", "pos": [14, 29, 0]},
-		{"id": 170, "brique": "camion/pare_buffle", "pos": [0, -36, 3]},
-		{"id": 171, "brique": "pics/corne", "pos": [0, -46, 6]},
-		{"id": 172, "brique": "pics/corne_de_cote", "pos": [13, -41, 6]}
+		{"id": 158, "brique": "vehicules/camion/carrosserie", "pos": [0, 2, 5]},
+		{"id": 159, "brique": "vehicules/camion/moteur_apparent", "pos": [0, -19, 20]},
+		{"id": 160, "brique": "pieces/lumieres/feu_de_toit", "pos": [3, -6, 33]},
+		{"id": 161, "brique": "pieces/lumieres/feu_de_toit", "pos": [7, -6, 33]},
+		{"id": 162, "brique": "pieces/lumieres/feu_de_toit", "pos": [11, -6, 33]},
+		{"id": 163, "brique": "pieces/moteurs/grande_cheminee", "pos": [13, 17, 11]},
+		{"id": 164, "brique": "pieces/details/crane", "pos": [0, 1, 32]},
+		{"id": 165, "brique": "pieces/lumieres/phare", "pos": [9, -33, 15]},
+		{"id": 166, "brique": "pieces/lumieres/feu_rouge", "pos": [10, 35, 11]},
+		{"id": 167, "brique": "pieces/roues/roue_camion", "pos": [14, -20, 0]},
+		{"id": 168, "brique": "pieces/roues/roue_camion", "pos": [14, 15, 0], "taille": 0.875},
+		{"id": 169, "brique": "pieces/roues/roue_camion", "pos": [14, 29, 0], "taille": 0.875},
+		{"id": 170, "brique": "vehicules/camion/pare_buffle", "pos": [0, -36, 3]},
+		{"id": 171, "brique": "pieces/pics/corne", "pos": [0, -46, 5]},
+		{"id": 172, "brique": "pieces/pics/corne", "pos": [13, -41, 5]}
 	]
 }

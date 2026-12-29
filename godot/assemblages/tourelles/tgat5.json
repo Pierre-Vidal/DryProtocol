@@ -1,8 +1,7 @@
 {
-	"parents": ["tourelles/tgat1"],
-	"sans": [104, 105],
+	"parents": ["tourelles/tgat3"],
+	"peinture": [null, null, "#edbc36+met"],
 	"pieces": [
-		{"id": 107, "brique": "blindage/bouclier_de_tir_or", "pos": [0, -6, 1]},
-		{"id": 108, "brique": "canons/canon_mitrailleuse_or", "pos": [4, -16, 4]}
+
 	]
 }

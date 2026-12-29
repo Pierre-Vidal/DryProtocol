@@ -1,13 +1,13 @@
 {
 	"parents": ["boss/_base"],
 	"pieces": [
-		{"id": 186, "brique": "boss/caisson_mortier", "pos": [0, 0, 22]},
-		{"id": 187, "brique": "canons/tube_de_mortier", "pos": [0, 18, 32]},
-		{"id": 188, "brique": "canons/tube_de_mortier", "pos": [0, 0, 32]},
-		{"id": 189, "brique": "canons/tube_de_mortier", "pos": [0, -18, 32]},
-		{"id": 190, "brique": "munitions/obus_leviathan", "pos": [12, 27, 32]},
-		{"id": 191, "brique": "munitions/obus_leviathan", "pos": [12, 9, 32]},
-		{"id": 192, "brique": "munitions/obus_leviathan", "pos": [12, -9, 32]},
-		{"id": 193, "brique": "munitions/obus_leviathan", "pos": [12, -27, 32]}
+		{"id": 148, "brique": "vehicules/leviathan/caisson_mortier", "pos": [0, 0, 22]},
+		{"id": 149, "brique": "armes/canons/tube_de_mortier", "pos": [0, 18, 32]},
+		{"id": 150, "brique": "armes/canons/tube_de_mortier", "pos": [0, 0, 32]},
+		{"id": 151, "brique": "armes/canons/tube_de_mortier", "pos": [0, -18, 32]},
+		{"id": 152, "brique": "armes/munitions/obus", "pos": [13, 27, 32]},
+		{"id": 153, "brique": "armes/munitions/obus", "pos": [13, 9, 32]},
+		{"id": 154, "brique": "armes/munitions/obus", "pos": [13, -9, 32]},
+		{"id": 155, "brique": "armes/munitions/obus", "pos": [13, -27, 32]}
 	]
 }

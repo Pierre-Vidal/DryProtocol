@@ -4,11 +4,15 @@ extends SubViewportContainer
 ## Repère des pièces : x = côté, y = profondeur (négatif = avant), z = hauteur. Un voxel = une unité.
 
 signal pose(pos: Array)              # clic avec une pièce en main
-signal choisie(rang: int)            # clic sur une pièce (-1 : dans le vide)
+signal choisie(rang: int, ajoute: bool)      # clic sur une pièce (-1 : dans le vide) ; ajoute : Ctrl ou Maj
+signal menu(rang: int)               # clic droit sans bouger
+signal survolee(rang: int)
+signal fleche(k: int, pas: int, etat: int)   # etat : 0 on la prend, 1 on tire, 2 on lâche ; k >= 3 : un quart de tour
 signal saisie(rang: int)             # on commence à tirer une pièce
 signal lachee
 signal touche(e: InputEventKey)
 
+const Fleches := preload("fleches.gd")
 const Maillage := preload("res://addons/vox/maillage.gd")
 
 var vue := SubViewport.new()
@@ -17,7 +21,10 @@ var corps := MeshInstance3D.new()
 var ajout := MeshInstance3D.new()                # la tourelle, montrée pour se rendre compte
 var tenue: Array[MeshInstance3D] = [MeshInstance3D.new(), MeshInstance3D.new()]
 var cadre := MeshInstance3D.new()
+var cadre_survol := MeshInstance3D.new()
+var fleches := Fleches.new()
 var repere := Label.new()
+var bulle := Label.new()                         # petit texte à côté de la souris
 var cible := Vector3(0, 12, 0)
 var lacet := 0.7
 var tangage := 0.45
@@ -30,6 +37,11 @@ var _bouton := 0
 var _depart := Vector2.ZERO
 var _bouge := false
 var _sous := -1
+var _vu := -1
+var _poignee := -1
+var _base := 0.0
+var _prise := Vector3.ZERO                       # où étaient les flèches quand on en a pris une
+var _pas := 0
 
 
 func _init() -> void:
@@ -60,12 +72,17 @@ func _init() -> void:
 	s.shadow_enabled = true
 	s.directional_shadow_max_distance = 500
 	vue.add_child(s)
-	for m: Node3D in [corps, ajout, tenue[0], tenue[1], cadre, _sol()]:
+	for m: Node3D in [corps, ajout, tenue[0], tenue[1], cadre, cadre_survol, fleches, _sol()]:
 		vue.add_child(m)
 	repere.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE, Control.PRESET_MODE_MINSIZE, 10)
 	repere.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	repere.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	repere.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bulle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bulle.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.8))
+	bulle.add_theme_constant_override("outline_size", 6)
+	bulle.hide()
+	mouse_exited.connect(func() -> void: _survole(-1))
 	_camera()
 
 
@@ -113,7 +130,25 @@ func _camera() -> void:
 	dist = clampf(dist, 12, 700)
 	var d := Vector3(sin(lacet) * cos(tangage), sin(tangage), -cos(lacet) * cos(tangage))
 	var haut := Vector3.UP if tangage < 1.5 else Vector3(-sin(lacet), 0, cos(lacet))
-	cam.look_at_from_position(cible + d * dist, cible, haut)
+	cam.size = dist * 0.63
+	cam.look_at_from_position(cible + d * (dist if cam.projection == Camera3D.PROJECTION_PERSPECTIVE else 600.0), cible, haut)
+	fleches.regle(cam, dist)
+
+
+## Vue droite (de face, de côté, de dessus) sans perspective, ou vue libre.
+func regarde(l: float, t: float, droite: bool) -> void:
+	lacet = l
+	tangage = t
+	cam.projection = Camera3D.PROJECTION_ORTHOGONAL if droite else Camera3D.PROJECTION_PERSPECTIVE
+	_camera()
+
+
+## Se rapproche d'une boîte [coin bas, coin haut].
+func approche(b: Array) -> void:
+	var m := (Vector3(b[0]) + Vector3(b[1])) * 0.5
+	cible = Vector3(-m.x, m.z, m.y)
+	dist = maxf(45, (Vector3(b[1]) - Vector3(b[0])).length() * 3)
+	_camera()
 
 
 func cadre_tout() -> void:
@@ -126,6 +161,8 @@ func cadre_tout() -> void:
 func montre(r: Dictionary) -> void:
 	plan = r
 	corps.mesh = Maillage.maille(r, 1.0)
+	if _poignee < 0:
+		_survole(-1)
 
 
 # ---------------- pièce tenue, pièce choisie ----------------
@@ -134,6 +171,7 @@ func prend(maillage: Mesh, infos: Dictionary) -> void:
 	for i in 2:
 		tenue[i].mesh = maillage
 		tenue[i].visible = false
+		tenue[i].transform = Transform3D.IDENTITY
 	if maillage:
 		_suit(get_local_mouse_position())
 
@@ -146,11 +184,41 @@ func montre_tenue(pos: Array) -> void:
 		tenue[i].transform = Transform3D(Basis.from_scale(Vector3(s, 1, 1)), Vector3(-pos[0] * s, pos[2], pos[1]))
 
 
+## Pièces qu'on tire avec une flèche : a tel quel, b recopié de l'autre côté.
+func tire(a: Mesh, b: Mesh) -> void:
+	tenue[0].mesh = a
+	tenue[1].mesh = b
+	decale(Vector3i.ZERO)
+
+
+func decale(d: Vector3i) -> void:
+	for i in 2:
+		var s := 1.0 if i == 0 else -1.0
+		tenue[i].visible = true
+		tenue[i].transform = Transform3D(Basis.from_scale(Vector3(s, 1, 1)), Vector3(-d.x * s, d.z, d.y))
+
+
+## Les flèches vont au milieu de cette boîte ; rien : on les cache.
+func poignees(b: Array) -> void:
+	fleches.visible = not b.is_empty()
+	if b.size():
+		var m := (Vector3(b[0]) + Vector3(b[1])) * 0.5
+		fleches.position = Vector3(-m.x, m.z, m.y)
+		fleches.regle(cam, dist)
+
+
 ## boites : [[coin bas, coin haut]] dans le repère des pièces.
 func encadre(boites: Array) -> void:
+	cadre.mesh = _cadres(boites, Color("ffd23c"))
+
+
+func montre_survol(boites: Array) -> void:
+	cadre_survol.mesh = _cadres(boites, Color(1, 1, 1, 0.55))
+
+
+static func _cadres(boites: Array, coul: Color) -> Mesh:
 	if boites.is_empty():
-		cadre.mesh = null
-		return
+		return null
 	var im := ImmediateMesh.new()
 	var m := _trait()
 	m.no_depth_test = true
@@ -166,10 +234,10 @@ func encadre(boites: Array) -> void:
 				var q := p
 				q[ax] = z[ax]
 				for v: Vector3 in [p, q]:
-					im.surface_set_color(Color("ffd23c"))
+					im.surface_set_color(coul)
 					im.surface_add_vertex(Vector3(-v.x, v.z, v.y))
 	im.surface_end()
-	cadre.mesh = im
+	return im
 
 
 # ---------------- souris ----------------
@@ -195,13 +263,29 @@ func _clic(e: InputEventMouseButton) -> void:
 				_depart = e.position
 				_bouge = false
 				if _bouton == MOUSE_BUTTON_LEFT and main_.is_empty():
+					_poignee = fleches.sous(e.position, _point)
+					if _poignee >= 0:
+						_sous = -1
+						_pas = 0
+						_prise = fleches.position
+						_base = _le_long(e.position) if _poignee < 3 else 0.0
+						if _poignee < 3:
+							fleche.emit(_poignee, 0, 0)
+						return
+					var plus: bool = e.ctrl_pressed or e.shift_pressed or e.meta_pressed
 					var t := vise(e.position)
-					_sous = t.qui
-					choisie.emit(_sous)
+					_sous = -1 if plus else t.qui
+					choisie.emit(t.qui, plus)
 		return
 	if e.button_index != _bouton:
 		return
 	_bouton = 0
+	if _poignee >= 0:
+		var k := _poignee
+		_poignee = -1
+		if k < 3 or fleches.sous(e.position, _point) == k:
+			fleche.emit(k, _pas, 2)
+		return
 	if e.button_index == MOUSE_BUTTON_LEFT:
 		if main_.is_empty():
 			return
@@ -211,10 +295,55 @@ func _clic(e: InputEventMouseButton) -> void:
 			_suit(e.position)
 			pose.emit(main_pos)
 	elif e.button_index == MOUSE_BUTTON_RIGHT and not _bouge:
-		choisie.emit(-1)
+		menu.emit(vise(e.position).qui if main_.is_empty() else -1)
+
+
+## Échap pendant qu'on tire une flèche.
+func abandonne() -> void:
+	_poignee = -1
+	_bouton = 0
+
+
+func _le_long(p: Vector2) -> float:
+	var ech := Vector2(vue.size) / size
+	return fleches.avance(_poignee, _prise, cam.project_ray_origin(p * ech), cam.project_ray_normal(p * ech))
+
+
+func _survole(rang: int) -> void:
+	if rang != _vu:
+		_vu = rang
+		survolee.emit(rang)
+
+
+func dit(t: String, p := Vector2.ZERO) -> void:
+	bulle.visible = t != ""
+	bulle.text = t
+	bulle.reset_size()
+	bulle.position = (p + Vector2(18, 14)).clamp(Vector2.ZERO, (size - bulle.size).clamp(Vector2.ZERO, size))
 
 
 func _glisse(e: InputEventMouseMotion) -> void:
+	if _poignee >= 0:
+		if _poignee < 3:
+			var n := roundi(_le_long(e.position) - _base)
+			if n != _pas:
+				_pas = n
+				fleche.emit(_poignee, n, 1)
+			dit("%s %+d" % [Fleches.NOMS[_poignee], n], e.position)
+		return
+	if _bouton == 0 and main_.is_empty():
+		var k := fleches.sous(e.position, _point)
+		if k != fleches.survol:
+			fleches.allume(k)
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if k >= 0 else Control.CURSOR_ARROW
+		_survole(vise(e.position).qui if k < 0 else -1)
+		if k >= 0:
+			dit("Tirer : " + Fleches.NOMS[k].to_lower() if k < 3 else "Un quart de tour", e.position)
+		elif bulle.visible:
+			dit(bulle.text if _vu >= 0 else "", e.position)
+	elif _bouton or not main_.is_empty():
+		_survole(-1)
+		dit("")
 	if _bouton and e.position.distance_to(_depart) > 5:
 		_bouge = true
 	match _bouton:
@@ -222,6 +351,7 @@ func _glisse(e: InputEventMouseMotion) -> void:
 			if _bouge:
 				lacet += e.relative.x * 0.008
 				tangage += e.relative.y * 0.008
+				cam.projection = Camera3D.PROJECTION_PERSPECTIVE
 				_camera()
 		MOUSE_BUTTON_MIDDLE:
 			var k := dist * 0.0009
@@ -309,11 +439,15 @@ func vise(p: Vector2) -> Dictionary:
 			suiv[ax] += absf(1.0 / d[ax])
 	var s := -o.z / d.z if d.z < 0 else 0.0           # le sol
 	if s <= 0 or s > 1500:
-		s = dist
+		s = dist if cam.projection == Camera3D.PROJECTION_PERSPECTIVE else 600.0
 	var h := o + d * s
 	return {"qui": -1, "point": Vector3(clampf(h.x, -100, 100), clampf(h.y, -120, 120), 0), "normale": Vector3i(0, 0, 1)}
 
 
 ## L'inverse de vise : où se trouve ce point à l'écran (sert aux essais).
 func ecran(p: Vector3) -> Vector2:
-	return cam.unproject_position(Vector3(-p.x, p.z, p.y)) * size / Vector2(vue.size)
+	return _point(Vector3(-p.x, p.z, p.y))
+
+
+func _point(p: Vector3) -> Vector2:
+	return cam.unproject_position(p) * size / Vector2(vue.size)

@@ -1,0 +1,7 @@
+{
+	"pieces": [
+		{"id": 335, "brique": "icones/belier", "pos": [0, 1, 0]},
+		{"id": 336, "brique": "pieces/pics/corne", "pos": [0, -12, 5], "taille": 1.2},
+		{"id": 337, "brique": "pieces/pics/corne", "pos": [15, -7, 5], "taille": 1.2}
+	]
+}

@@ -1,0 +1,20 @@
+{
+	"pieces": [
+		{"id": 218, "brique": "vehicules/ennemis/elite", "pos": [0, 0, 8]},
+		{"id": 219, "brique": "vehicules/ennemis/belier_elite", "pos": [0, -42, 3]},
+		{"id": 220, "brique": "pieces/pics/corne", "pos": [0, -55, 8], "taille": 1.2},
+		{"id": 221, "brique": "pieces/pics/corne", "pos": [12, -51, 8], "taille": 1.2},
+		{"id": 222, "brique": "pieces/pics/corne", "pos": [22, -45, 8], "taille": 1.2},
+		{"id": 223, "brique": "pieces/moteurs/grande_cheminee", "pos": [11, 32, 20]},
+		{"id": 224, "brique": "pieces/moteurs/grande_cheminee", "pos": [11, 26, 14]},
+		{"id": 225, "brique": "pieces/details/crane", "pos": [0, 9, 38], "taille": 1.5},
+		{"id": 226, "brique": "pieces/details/grand_drapeau", "pos": [14, 24, 40]},
+		{"id": 227, "brique": "personnages/pilotes/tete_pilote", "pos": [0, 30, 21], "taille": 1.5},
+		{"id": 228, "brique": "pieces/roues/roue_leviathan", "pos": [20, 22, 0]},
+		{"id": 229, "brique": "pieces/roues/roue_leviathan", "pos": [20, -24, 0]},
+		{"id": 230, "brique": "pieces/pics/grand_pic", "pos": [21, 9, 11], "taille": 0.82},
+		{"id": 231, "brique": "pieces/pics/grand_pic", "pos": [21, 1, 11], "taille": 0.82},
+		{"id": 232, "brique": "pieces/pics/grand_pic", "pos": [21, -7, 11], "taille": 0.82},
+		{"id": 233, "brique": "pieces/lumieres/feu_rouge", "pos": [13, 39, 16], "taille": 1.67}
+	]
+}

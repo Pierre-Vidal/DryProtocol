@@ -1,6 +1,7 @@
 {
+	"peinture": [null, null, "#4b4540"],
 	"pieces": [
-		{"id": 148, "brique": "armes/tourelle_acide", "pos": [0, 0, 0]},
-		{"id": 149, "brique": "canons/canon_acide", "pos": [0, -14, 1]}
+		{"id": 128, "brique": "armes/tourelles/tourelle_acide", "pos": [0, 0, 0]},
+		{"id": 129, "brique": "armes/canons/canon_acide", "pos": [0, -14, 1]}
 	]
 }

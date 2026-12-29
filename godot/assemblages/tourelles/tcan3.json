@@ -1,7 +1,7 @@
 {
 	"parents": ["tourelles/tcan1"],
-	"sans": [111],
+	"sans": [106],
 	"pieces": [
-		{"id": 112, "brique": "canons/obusier_gros", "pos": [0, -22, 0]}
+		{"id": 107, "brique": "armes/canons/obusier_gros", "pos": [0, -22, 0]}
 	]
 }

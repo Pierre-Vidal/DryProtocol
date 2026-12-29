@@ -1,11 +1,11 @@
 {
-	"peinture": ["#2f6e6c", "#7ff3ea"],
 	"parents": ["wagons/base"],
+	"peinture": ["#2f6e6c", "#7ff3ea", null],
 	"pieces": [
-		{"id": 66, "brique": "energie/generateur_bouclier", "pos": [0, 0, 7]},
-		{"id": 67, "brique": "energie/pylone", "pos": [8, 19, 13]},
-		{"id": 68, "brique": "energie/cellule", "pos": [0, 19, 13]},
-		{"id": 69, "brique": "energie/pylone", "pos": [8, -19, 13]},
-		{"id": 70, "brique": "energie/cellule", "pos": [0, -19, 13]}
+		{"id": 62, "brique": "chargement/energie/generateur_bouclier", "pos": [0, 0, 7]},
+		{"id": 63, "brique": "chargement/energie/pylone", "pos": [8, 19, 13]},
+		{"id": 64, "brique": "chargement/energie/cellule", "pos": [0, 19, 13]},
+		{"id": 65, "brique": "chargement/energie/pylone", "pos": [8, -19, 13]},
+		{"id": 66, "brique": "chargement/energie/cellule", "pos": [0, -19, 13]}
 	]
 }

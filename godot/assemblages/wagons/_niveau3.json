@@ -1,9 +1,9 @@
 {
 	"sur": "wagons/base",
 	"pieces": [
-		{"id": 9, "brique": "blindage/plaque", "pos": [16, 16, 9]},
-		{"id": 10, "brique": "blindage/plaque", "pos": [16, 0, 9]},
-		{"id": 11, "brique": "blindage/plaque", "pos": [16, -16, 9]},
-		{"id": 12, "brique": "blindage/rail", "pos": [14, 0, 11]}
+		{"id": 9, "brique": "pieces/blindage/plaque", "pos": [16, 16, 9]},
+		{"id": 10, "brique": "pieces/blindage/plaque", "pos": [16, 0, 9]},
+		{"id": 11, "brique": "pieces/blindage/plaque", "pos": [16, -16, 9]},
+		{"id": 12, "brique": "pieces/blindage/rail", "pos": [14, 0, 11]}
 	]
 }

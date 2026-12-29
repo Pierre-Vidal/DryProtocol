@@ -1,11 +1,11 @@
 {
-	"peinture": ["#6f4e2f", "#e2321b"],
 	"parents": ["wagons/base"],
+	"peinture": ["#6f4e2f", "#e2321b", null],
 	"pieces": [
-		{"id": 56, "brique": "chassis/plateau_bois", "pos": [0, 0, 13]},
-		{"id": 57, "brique": "munitions/mine_rangee", "pos": [5, 15, 15]},
-		{"id": 58, "brique": "munitions/mine_rangee", "pos": [5, 0, 15]},
-		{"id": 59, "brique": "munitions/mine_rangee", "pos": [5, -15, 15]},
-		{"id": 60, "brique": "chassis/rampe", "pos": [0, 28, 5]}
+		{"id": 52, "brique": "vehicules/wagon/plateau_bois", "pos": [0, 0, 13]},
+		{"id": 53, "brique": "armes/munitions/mine", "pos": [6, 15, 15], "taille": 0.67},
+		{"id": 54, "brique": "armes/munitions/mine", "pos": [6, 0, 15], "taille": 0.67},
+		{"id": 55, "brique": "armes/munitions/mine", "pos": [6, -15, 15], "taille": 0.67},
+		{"id": 56, "brique": "vehicules/wagon/rampe", "pos": [0, 28, 5]}
 	]
 }

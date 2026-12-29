@@ -1,13 +1,7 @@
 {
-	"parents": ["tourelles/troq1"],
-	"sans": [120, 121, 122, 123, 124],
+	"parents": ["tourelles/troq3"],
+	"peinture": [null, null, "#edbc36+met"],
 	"pieces": [
-		{"id": 132, "brique": "armes/lanceur_or", "pos": [0, 0, 0]},
-		{"id": 133, "brique": "munitions/nez_de_missile_3", "pos": [0, -13, 4]},
-		{"id": 134, "brique": "munitions/nez_de_missile_3", "pos": [0, -13, 9]},
-		{"id": 135, "brique": "munitions/nez_de_missile_3", "pos": [4, -13, 4]},
-		{"id": 136, "brique": "munitions/nez_de_missile_3", "pos": [4, -13, 9]},
-		{"id": 137, "brique": "munitions/nez_de_missile_2", "pos": [8, -13, 4]},
-		{"id": 138, "brique": "munitions/nez_de_missile_2", "pos": [8, -13, 9]}
+
 	]
 }

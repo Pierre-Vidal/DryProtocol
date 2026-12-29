@@ -1,0 +1,6 @@
+{
+	"pieces": [
+		{"id": 258, "brique": "personnages/zombies/gonfle", "pos": [0, 0, 0]},
+		{"id": 259, "brique": "personnages/zombies/tete_zombie", "pos": [0, -9, 21]}
+	]
+}

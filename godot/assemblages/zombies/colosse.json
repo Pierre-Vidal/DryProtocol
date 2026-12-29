@@ -1,0 +1,7 @@
+{
+	"pieces": [
+		{"id": 261, "brique": "personnages/zombies/colosse", "pos": [0, 0, 0]},
+		{"id": 262, "brique": "personnages/zombies/poing_colosse", "pos": [20, -17, 15]},
+		{"id": 263, "brique": "personnages/zombies/tete_zombie", "pos": [0, -13, 28], "taille": 1.6, "couleurs": {"#1d1310": "#ff3b20+lum"}}
+	]
+}

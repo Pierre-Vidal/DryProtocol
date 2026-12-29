@@ -1,0 +1,14 @@
+{
+	"pieces": [
+		{"id": 191, "brique": "vehicules/ennemis/kamikaze", "pos": [0, -1, 5]},
+		{"id": 192, "brique": "pieces/lumieres/phare", "pos": [7, -20, 10], "taille": 0.67},
+		{"id": 193, "brique": "chargement/tonneaux/tonneau", "pos": [5, 5, 12], "taille": 0.88, "couleurs": {"#2a2522": "#c22c18", "#c98b2e": "#edbc36", "#53372a": "#dd4a30", "#b9b2a6+met": "#1d1310"}},
+		{"id": 194, "brique": "pieces/details/meche", "pos": [5, 5, 24]},
+		{"id": 195, "brique": "chargement/tonneaux/tonneau", "pos": [0, 14, 12], "taille": 0.88, "couleurs": {"#2a2522": "#c22c18", "#c98b2e": "#edbc36", "#53372a": "#dd4a30", "#b9b2a6+met": "#1d1310"}},
+		{"id": 196, "brique": "pieces/details/meche", "pos": [0, 14, 24]},
+		{"id": 197, "brique": "personnages/pilotes/pilote_assis", "pos": [0, -4, 12]},
+		{"id": 198, "brique": "personnages/pilotes/tete_pilote", "pos": [0, -4, 17], "taille": 0.85},
+		{"id": 199, "brique": "pieces/roues/roue_ennemi", "pos": [9, 12, 0], "taille": 0.8},
+		{"id": 200, "brique": "pieces/roues/roue_ennemi", "pos": [9, -12, 0], "taille": 0.8}
+	]
+}

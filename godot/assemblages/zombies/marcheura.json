@@ -1,0 +1,7 @@
+{
+	"peinture": ["#4a5560", null, null],
+	"pieces": [
+		{"id": 253, "brique": "personnages/zombies/marcheur", "pos": [0, -3, 0]},
+		{"id": 254, "brique": "personnages/zombies/tete_zombie", "pos": [0, 0, 15]}
+	]
+}

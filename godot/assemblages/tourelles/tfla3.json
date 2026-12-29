@@ -1,6 +1,6 @@
 {
 	"parents": ["tourelles/tfla1"],
 	"pieces": [
-		{"id": 117, "brique": "canons/lance_flammes_arriere", "pos": [0, 15, 2]}
+		{"id": 111, "brique": "armes/canons/lance_flammes", "pos": [0, 15, 1], "axes": [-1, -2, 3]}
 	]
 }

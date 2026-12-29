@@ -1,11 +1,11 @@
 {
-	"peinture": ["#6a5546", "#d98a3a"],
 	"parents": ["wagons/base"],
+	"peinture": ["#6a5546", "#d98a3a", null],
 	"pieces": [
-		{"id": 28, "brique": "caisses/caisse_bois", "pos": [0, 21, 13]},
-		{"id": 29, "brique": "munitions/obus_debout", "pos": [4, 12, 13]},
-		{"id": 30, "brique": "munitions/obus_debout", "pos": [10, 12, 13]},
-		{"id": 31, "brique": "details/sacs_de_sable", "pos": [0, -20, 12]},
-		{"id": 32, "brique": "chassis/socle_tourelle", "pos": [0, -4, 13]}
+		{"id": 24, "brique": "chargement/caisses/caisse_bois", "pos": [0, 21, 13]},
+		{"id": 25, "brique": "armes/munitions/obus", "pos": [4, 12, 13]},
+		{"id": 26, "brique": "armes/munitions/obus", "pos": [10, 12, 13]},
+		{"id": 27, "brique": "pieces/details/sacs_de_sable", "pos": [0, -20, 12]},
+		{"id": 28, "brique": "vehicules/wagon/socle_tourelle", "pos": [0, -4, 13]}
 	]
 }

@@ -1,6 +1,6 @@
 {
 	"parents": ["boss/_base"],
 	"pieces": [
-		{"id": 194, "brique": "boss/citerne", "pos": [0, 0, 22]}
+		{"id": 156, "brique": "vehicules/leviathan/citerne", "pos": [0, 0, 22]}
 	]
 }

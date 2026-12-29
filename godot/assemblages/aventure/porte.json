@@ -1,0 +1,8 @@
+{
+	"pieces": [
+		{"id": 293, "brique": "decor/campement/porte", "pos": [0, 0, 0]},
+		{"id": 294, "brique": "pieces/pics/corne", "pos": [4, -11, 39], "taille": 0.8},
+		{"id": 295, "brique": "pieces/pics/corne", "pos": [12, -11, 39], "taille": 0.8},
+		{"id": 296, "brique": "pieces/pics/corne", "pos": [20, -11, 39], "taille": 0.8}
+	]
+}

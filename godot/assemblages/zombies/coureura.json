@@ -1,0 +1,6 @@
+{
+	"peinture": ["#a8321a", null, null],
+	"pieces": [
+		{"id": 257, "brique": "personnages/zombies/coureur", "pos": [0, -4, 1]}
+	]
+}
