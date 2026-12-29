@@ -306,79 +306,6 @@ func glisse(e: Engin, dt: float) -> void:
 			break
 
 
-# ---------------- harpon ----------------
-func harponne(s: Engin, L: Dictionary, R: float, dt: float) -> void:
-	var pris := P.ens.filter(func(e: Engin): return e.har == s).size()
-	var bon := func(e: Engin): return e.har == null and not e.lourd and (L.has("gros") or e.masse < 3.0)
-	var e := P.armes.cible(s.p, R, bon)
-	if e == null: e = P.armes.cible(s.p, R, func(q): return q.har == null)
-	if e == null: return
-	s.ta = Outil.tourne(s.ta, (e.p - s.p).angle(), 8 * dt)
-	if s.cd > 0.0 or pris >= L.n: return
-	s.cd = L.cd
-	P.son.emit("lance", 1.0)
-	if not bon.call(e):
-		P.cables.append({"s": s, "e": e, "t": 0.2})
-		P.blesse(e, L.d * 2.5, "har", {"choc": true})
-		return
-	P.blesse(e, L.d, "har", {"choc": true})
-	if e.mort: return
-	e.har = s
-	e.har_t = L.dur
-	e.har_l = maxf(84.0, s.p.distance_to(e.p))
-	e.har_v = e.dir() * e.v * 0.5
-	e.ch = 0.0
-	e.pre = 0.0
-
-
-func _lache(e: Engin) -> void:
-	var s := e.har
-	e.har = null
-	e.cd = 0.6
-	e.k = e.har_v
-	if s.st.has("fin") and not e.mort:
-		var p := e.p
-		plus_tard(0.0, func():
-			P.boum(p, 72)
-			P.zone(p, 88, s.st.fin, "har"))
-
-
-## L'ennemi accroché est traîné au bout du câble et percute tout ce qu'il croise.
-func traine(e: Engin, dt: float) -> void:
-	var s := e.har
-	var choc: float = s.st.choc
-	e.har_t -= dt
-	if e.har_t <= 0.0 or s.ko > 0.0 or P.cab.mort:
-		_lache(e)
-		return
-	e.har_l = maxf(84.0, e.har_l - 480 * dt)
-	e.p += e.har_v * dt
-	e.har_v *= 1.0 - 0.9 * dt
-	var d := e.p - s.p
-	var q := maxf(1.0, d.length())
-	if q > e.har_l:
-		var o := d * (q - e.har_l) / q
-		e.p -= o
-		e.har_v -= o / maxf(dt, 0.004) * 0.55
-	e.har_v = e.har_v.limit_length(620)
-	var v := e.har_v.length()
-	e.a += e.cote * v * 0.012 * dt
-	e.v = v
-	if randf() < dt * 24:
-		P.poussiere(e.p, e.har_v.angle(), 1.2)
-	for o in P.ens.duplicate():
-		if o == e or o.mort or o.har or o.boulet > P.rt or o.p.distance_to(e.p) >= o.r + e.r + 4.0: continue
-		o.boulet = P.rt + 0.45
-		P.etincelles((o.p + e.p) / 2.0, 6)
-		P.secoue(3)
-		P.blesse(o, choc * clampf(v / 190.0, 0.6, 1.8), "har", {"choc": true, "k": (o.p - e.p).normalized() * 340.0})
-		P.blesse(e, choc * 0.3, "har", {"choc": true})
-		if e.mort: return
-	for o in P.objets(e.p, e.r):
-		if o.bar and o.p.distance_to(e.p) < o.r + e.r:
-			P.baril(o)
-
-
 # ---------------- évolution des flaques et des nuages ----------------
 func maj(dt: float) -> void:
 	for d in P.retards.duplicate():
@@ -401,9 +328,6 @@ func maj(dt: float) -> void:
 		f.t -= dt
 		f.feu -= dt
 	P.filets = P.filets.filter(func(f): return f.t > 0.0)
-	for c in P.cables:
-		c.t -= dt
-	P.cables = P.cables.filter(func(c): return c.t > 0.0 and not c.e.mort)
 	for n in P.nappes:
 		n.t -= dt
 		n.el -= dt
@@ -516,7 +440,7 @@ func _reactions() -> void:
 				n.fr = -0.5
 				continue
 			for e in P.ens:
-				if not e.mort and not e.lourd and e.har == null and e.p.distance_to(n.p) < n.r + e.r * 0.3:
+				if not e.mort and not e.lourd and e.p.distance_to(n.p) < n.r + e.r * 0.3:
 					if e.glis <= 0.0:
 						e.g = Outil.cap(e.a + randf_range(-0.5, 0.5)) * clampf(e.v, 90, 260) * 1.1
 						e.gs = randf_range(5, 9) * [-1.0, 1.0].pick_random()

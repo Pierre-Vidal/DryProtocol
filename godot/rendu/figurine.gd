@@ -4,12 +4,14 @@ extends Node3D
 
 const VOX := 0.1
 static var _cache := {}
+static var relief := PackedFloat32Array()      # hauteurs du sol autour de la caméra, remplies par Sol
 
 var corps := MeshInstance3D.new()
 var tour: MeshInstance3D
 var lames: Array[MeshInstance3D] = []
 var cle := ""
 var vu := 0
+var pente := Vector2.ZERO
 
 
 static func modele(id: String) -> Mesh:
@@ -30,8 +32,24 @@ static func etage(lv: int) -> String:
 	return "1" if lv < 3 else "3" if lv < 5 else "5"
 
 
+## Hauteur du sol sous ce point, adoucie entre les marches.
+static func sol(p: Vector2) -> float:
+	if relief.is_empty(): return 0.0
+	var x := p.x / Terrain.BLOC - 0.5
+	var y := p.y / Terrain.BLOC - 0.5
+	var i := floori(x)
+	var j := floori(y)
+	var a := i & 255
+	var b := (i + 1) & 255
+	var u := (j & 255) << 8
+	var v := ((j + 1) & 255) << 8
+	x -= i
+	return lerpf(lerpf(relief[a | u], relief[b | u], x), lerpf(relief[a | v], relief[b | v], x), y - j)
+
+
+## Point de la partie -> 3D. z : hauteur au-dessus du sol.
 static func m3(p: Vector2, z := 0.0) -> Vector3:
-	return Vector3(p.x * VOX, z * VOX, p.y * VOX)
+	return Vector3(p.x * VOX, (z + sol(p)) * VOX, p.y * VOX)
 
 
 static func cap3(a: float) -> Basis:
@@ -62,8 +80,16 @@ func habille(c: String, id: String, tourelle := "", avant := 0.0, haut := 0.0, a
 
 
 func place(p: Vector2, z: float, a: float, ta: float) -> void:
-	position = m3(p, z)
-	rotation.y = -a - PI / 2.0
+	# l'engin se penche avec la pente
+	var d := Vector2(cos(a), sin(a))
+	var c := Vector2(-d.y, d.x)
+	var av := sol(p + d * 22.0)
+	var ar := sol(p - d * 22.0)
+	var g := sol(p - c * 13.0)
+	var r := sol(p + c * 13.0)
+	pente = pente.lerp(Vector2(atan2(av - ar, 44.0), atan2(r - g, 26.0)), 0.25)
+	position = Vector3(p.x * VOX, (z + (av + ar + g + r) * 0.25) * VOX, p.y * VOX)
+	rotation = Vector3(pente.x, -a - PI / 2.0, pente.y)
 	if tour:
 		tour.rotation.y = -(ta - a)
 

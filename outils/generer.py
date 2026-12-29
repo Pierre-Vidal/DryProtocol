@@ -11,7 +11,7 @@ import voxel as V
 
 RACINE = Path(__file__).resolve().parent.parent
 SORTIE = RACINE / 'godot' / 'modeles'
-WAGONS = 'gat can fla sci roq tes min rep bou aim bar azo aci gaz har dro'.split()       # l'ordre du convoi
+WAGONS = 'gat can fla sci roq tes min rep bou aim bar azo aci gaz dro'.split()       # l'ordre du convoi
 JOURNAL = Path(__file__).with_name('empreintes.json')     # empreinte de chaque scène générée : sert à repérer tes retouches
 
 empreinte = lambda p: hashlib.sha1(Path(p).read_bytes()).hexdigest()

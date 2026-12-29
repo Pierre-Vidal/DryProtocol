@@ -8,10 +8,16 @@ Un camion de guerre, une file de remorques armées, et tout le désert à tes tr
 
 ## Version Godot
 
-Le mode principal est converti : 16 remorques à 5 niveaux, combos, ennemis, événements, Léviathan, mode sans fin, option physique.
-Pas encore convertis : aventure, zombies, tutoriel, carnet des combos (leurs modèles sont déjà faits).
+Le mode principal est converti : 15 remorques à 5 niveaux, toutes disponibles à chaque partie, combos, ennemis, événements, Léviathan, mode sans fin, option physique.
+Pas encore convertis : zombies, tutoriel, carnet des combos (leurs modèles sont déjà faits).
 
-Commandes : Q et D, flèches ou souris pour tourner, Espace ou clic pour la nitro, S pour freiner, Échap pour la pause, M pour le son, F11 pour le plein écran.
+Commandes : Q et D, flèches ou souris pour tourner, Espace ou clic pour la nitro, S pour freiner, Échap pour la pause, M pour le son, F11 pour le plein écran, Tab pour la carte en aventure.
+
+**Le sol** est en voxel : plat le plus souvent, avec des bosses et des creux. Ils ne changent pas la conduite, sauf les falaises de l'aventure, qui bloquent tout le monde. Les réglages sont dans `godot/jeu/terrain.gd`.
+
+**Le garage.** Chaque ennemi détruit rapporte des pièces, gardées même si on perd. Elles achètent des améliorations du camion qui restent pour toutes les parties. Noms, effets et prix sont dans `LISTE`, en haut de `godot/jeu/garage.gd`.
+
+**L'aventure.** Une carte de 30 cases sur 10 (A1 à J30), refaite au hasard à chaque départ. Des falaises séparent les cases, avec un ou plusieurs passages reliés par des pistes. Une case découverte rapporte 15 pièces, et les ennemis sont plus durs loin du départ. Il n'y a pas encore de lieux spéciaux. Le code est dans `godot/jeu/carte.gd`.
 
 | Dossier | Contenu |
 | --- | --- |
@@ -49,7 +55,7 @@ Tu peux aussi renommer ou déplacer un `.vox` d'un dossier à l'autre pendant qu
 | Dossier | Contenu |
 | --- | --- |
 | `godot/briques/` | les briques, un `.vox` chacune : armes, véhicules, pièces, chargement, personnages, décor, butin, icônes, blocs |
-| `godot/assemblages/` | la liste des pièces de chaque modèle. `_niveau3` et `_niveau5` sont le blindage commun aux 16 wagons |
+| `godot/assemblages/` | la liste des pièces de chaque modèle. `_niveau3` et `_niveau5` sont le blindage commun aux 15 wagons |
 | `godot/atelier/` | l'outil |
 
 Ne retouche pas directement `godot/modeles/` : ces fichiers sont fabriqués par l'atelier. Si tu le fais quand même, l'atelier garde ta version et te demande avant de la remplacer.
@@ -59,4 +65,3 @@ Ne retouche pas directement `godot/modeles/` : ces fichiers sont fabriqués par 
     python outils/generer.py              refait les 3 scènes MagicaVoxel et contrôle la symétrie et la largeur impaire de tous les modèles
     python outils/planche.py              une image avec plusieurs modèles côte à côte
     python outils/sons.py                 tous les sons
-    node outils/donnees_vers_godot.js     reprend les réglages de js/donnees.js

@@ -1,7 +1,0 @@
-{
-	"parents": ["tourelles/thar1"],
-	"sans": [135],
-	"pieces": [
-		{"id": 137, "brique": "armes/tourelles/arc_grand", "pos": [0, -6, 6]}
-	]
-}

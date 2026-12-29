@@ -15,7 +15,7 @@ func _init(partie: Partie) -> void:
 
 func cree(id: String, p: Vector2) -> Engin:
 	var d: Dictionary = Reglages.ENN[id]
-	var k := 1.0 + P.t / 210.0 + P.cycle * 0.7
+	var k := P.durete()
 	var e := Engin.new()
 	e.id = id
 	e.p = p
@@ -39,8 +39,12 @@ func cree(id: String, p: Vector2) -> Engin:
 
 
 func bord(devant := 0.65) -> Vector2:
-	var a := P.cab.a + randf_range(-1.2, 1.2) if randf() < devant else randf() * TAU
-	return P.cab.p + Outil.cap(a) * (P.vue_r + randf_range(50, 130))
+	var p := P.cab.p
+	for i in 12:
+		var a := P.cab.a + randf_range(-1.2, 1.2) if randf() < devant else randf() * TAU
+		p = P.cab.p + Outil.cap(a) * (P.vue_r + randf_range(50, 130))
+		if P.terrain.falaise(p.x, p.y) <= 0.0: break
+	return p
 
 
 # ---------------- vagues ----------------
@@ -74,6 +78,9 @@ func _evenement(i: int) -> void:
 func _vagues(dt: float) -> void:
 	if P.fin or P.mode != "jeu":
 		return
+	if P.aventure:
+		_patrouilles(dt)
+		return
 	var tc := P.t - P.cyc0
 	const QUAND := [2, 60, 115, 155, 195, 232, 240]
 	while evt < QUAND.size() and tc >= QUAND[evt]:
@@ -89,6 +96,20 @@ func _vagues(dt: float) -> void:
 	var id := _tire(poids)
 	var p := bord()
 	for i in (1 + int(randf() * (2 + t / 90.0)) if id == "moto" else 1):
+		cree(id, p + Vector2(i * 34, randf_range(-30, 30)))
+
+
+## Aventure : le désert est calme, avec de temps en temps une petite patrouille, plus dure loin du départ.
+func _patrouilles(dt: float) -> void:
+	for e in P.ens:            # ceux qu'on a semés abandonnent
+		if e.p.distance_to(P.cab.p) > P.vue_r + 700.0: e.mort = true
+	spawn -= dt
+	var g := P.danger()
+	if spawn > 0.0 or P.ens.size() >= mini(26, 6 + g): return
+	spawn = randf_range(7.0, 12.0) / (1.0 + g * 0.04)
+	var id := _tire({"moto": 10.0, "jeep": 5.0 if P.t > 20 or g > 0 else 0.0, "kami": 3.0 if g >= 2 else 0.0, "brute": 2.5 if g >= 4 else 0.0, "mort": 2.5 if g >= 6 else 0.0, "elite": 0.7 if g >= 5 else 0.0})
+	var p := bord(0.5)
+	for i in (randi_range(2, 4) + g / 5 if id == "moto" else 1 + randi() % 2 if id == "jeep" or id == "kami" else 1):
 		cree(id, p + Vector2(i * 34, randf_range(-30, 30)))
 
 
@@ -165,9 +186,6 @@ func _conduit(e: Engin, dt: float) -> void:
 	e.ph += dt
 	if P.elem.etats(e, dt):
 		return
-	if e.har:
-		P.elem.traine(e, dt)
-		return
 	if e.glis > 0.0 and e.glace <= 0.0:
 		P.elem.glisse(e, dt)
 		if not e.mort:
@@ -183,6 +201,11 @@ func _conduit(e: Engin, dt: float) -> void:
 		_pilote(e, D, lent, dt)
 	e.p += (e.dir() * e.v + e.k) * dt
 	e.k *= 1.0 - minf(1.0, 5 * dt)
+	if P.terrain.murs:
+		var paroi := P.terrain.repousse(e)
+		if paroi != Vector2.ZERO and e.dir().dot(paroi) < 0.0:      # il longe la paroi
+			e.a = Outil.tourne(e.a, paroi.angle() + PI / 2.0 * e.cote, 6.0 * dt)
+			e.v *= 1.0 - minf(1.0, 1.5 * dt)
 	for o in P.objets(e.p, e.r):
 		var q := o.p.distance_to(e.p)
 		if o.r <= 0.0 or q >= o.r + e.r * 0.8: continue
@@ -317,7 +340,7 @@ func _contact(e: Engin) -> void:
 
 # ---------------- physique (option) : les véhicules se poussent au lieu de se traverser ----------------
 func _heurte(e: Engin) -> void:
-	if e.mort or e.har or P.cab.mort: return
+	if e.mort or P.cab.mort: return
 	var c := P.cab
 	for s in P.segments():
 		var d := e.p - s.p

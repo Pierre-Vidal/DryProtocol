@@ -162,8 +162,6 @@ func tire(s: Engin, dt: float) -> void:
 				q.perce = 99
 				q.gel = L.gel
 				q.nova = L.has("nova")
-		"har":
-			P.elem.harponne(s, L, R, dt)
 		"dro":
 			_drones(s, L, R, dt)
 

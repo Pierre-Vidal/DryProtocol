@@ -41,5 +41,5 @@ func peint(t: Transform3D, c: Color, k: Color) -> void:
 ## Fin de l'image : on montre ce qui a été posé, autour de la caméra.
 func montre(centre: Vector3) -> void:
 	multimesh.visible_instance_count = n
-	custom_aabb = AABB(centre - Vector3(110, 1, 110), Vector3(220, 24, 220))
+	custom_aabb = AABB(centre - Vector3(115, 14, 115), Vector3(230, 46, 230))
 	n = 0

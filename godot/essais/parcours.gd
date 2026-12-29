@@ -41,15 +41,41 @@ func touche(k: Key, bas: bool) -> void:
 	Input.parse_input_event(e)
 
 
+## Fonce tout droit dans une falaise, sous plusieurs angles : on ne doit jamais la traverser.
+func _parois() -> void:
+	var k: Carte = j.P.terrain
+	var pire := 0.0
+	var c := Engin.new()
+	for i in 40:
+		c.p = Carte.coin(Vector2i(3, 4)) + Vector2(Carte.CASE / 2.0, 500.0 + i * 70.0)
+		c.a = i * TAU / 40.0
+		if k.falaise(c.p.x, c.p.y) > 0: continue
+		for q in 700:
+			c.p += c.dir() * 8.0
+			k.repousse(c)
+			pire = maxf(pire, k.falaise(c.p.x, c.p.y))
+	verifie(pire < 0.35, "les falaises arrêtent les véhicules (enfoncement %.2f)" % pire)
+	var portes := 0
+	for x in Carte.COLS:
+		for y in Carte.LIGNES:
+			var l := k.passages(Vector2i(x, y))
+			if l.is_empty() or l.any(func(q): return k.falaise(q.p.x, q.p.y) > 0.05): portes += 1
+	verifie(portes == 0, "chaque case a au moins un passage, et tous sont ouverts (%d ratés)" % portes)
+
+
 func _ready() -> void:
 	j = load("res://principal.tscn").instantiate()
 	add_child(j)
 	j.essai = true
+	j.garage.garde = false      # ne touche pas à la vraie cagnotte
+	j.garage.argent = 0
+	j.garage.niveaux = {}
 	j.sons.muet = true
 	await images(20)
 	verifie(j.P.mode == "menu", "le menu s'affiche")
 	await clique(bouton("Prendre la route"))
-	verifie(j.P.mode == "choix" and j.ui.cartes.get_child_count() >= 3, "« Prendre la route » propose les premières remorques")
+	verifie(j.P.mode == "choix" and j.ui.cartes.get_child_count() == 12, "« Prendre la route » propose les 12 armes")
+	verifie(not Reglages.REM.has("har"), "le harpon n'existe plus")
 	await get_tree().create_timer(0.4).timeout
 	var c = j.ui.cartes.get_children().filter(func(q): return not q.is_queued_for_deletion())
 	await clique(c[1])
@@ -98,8 +124,38 @@ func _ready() -> void:
 	j.P.encaisse(j.P.cab, 50)
 	await get_tree().create_timer(3.4).timeout
 	verifie(j.P.mode == "fin" and bouton("Repartir") != null, "cabine détruite : écran de fin")
+	verifie(j.garage.argent == int(j.P.argent), "l'argent de la partie va au garage")
 	await clique(bouton("Menu"))
 	verifie(j.P.mode == "menu", "retour au menu")
+	# le garage
+	j.garage.argent = 200
+	await clique(bouton("Garage"))
+	verifie(j.ui.ecrans.garage.visible, "le garage s'ouvre")
+	await clique(j.ui.achats.bli.b)
+	await clique(j.ui.achats.v8.b)
+	verifie(j.garage.niveau("bli") == 1 and j.garage.niveau("v8") == 1 and j.garage.argent == 20, "deux achats payés au bon prix")
+	await clique(j.ui.achats.gun.b)
+	verifie(j.garage.niveau("gun") == 0 and j.garage.argent == 20, "pas assez d'argent : pas d'achat")
+	# l'aventure
+	await clique(j.ui.ecrans.garage.find_children("*", "Button", true, false).filter(func(b): return b.text == "Aventure")[0])
+	verifie(j.P.aventure and j.P.mode == "choix", "« Aventure » propose une première remorque")
+	verifie(j.P.cab.maxi == 135 and j.P.m.spd > 1.03, "le camion part avec ses améliorations")
+	await get_tree().create_timer(0.3).timeout
+	touche(KEY_2, true); touche(KEY_2, false)
+	await images(5)
+	verifie(j.P.mode == "jeu" and j.ui.txt.temps.text == "E1", "on part de la case E1")
+	touche(KEY_TAB, true); touche(KEY_TAB, false)
+	await images(5)
+	verifie(j.P.mode == "pause" and j.ui.ecrans.carte.visible, "Tab ouvre la carte")
+	touche(KEY_TAB, true); touche(KEY_TAB, false)
+	await images(5)
+	verifie(j.P.mode == "jeu" and not j.ui.ecrans.carte.visible, "Tab la referme")
+	_parois()
+	j.P.argent = 57.0
+	touche(KEY_ESCAPE, true); touche(KEY_ESCAPE, false)
+	await images(3)
+	await clique(bouton("Abandonner"))
+	verifie(j.P.mode == "menu" and j.garage.argent == 77, "abandonner garde l'argent gagné")
 	# mémoire : dix parties de suite ne doivent rien laisser derrière elles
 	var avant := 0
 	for i in 10:

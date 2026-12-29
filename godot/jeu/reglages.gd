@@ -1,6 +1,6 @@
 class_name Reglages
 extends RefCounted
-## Valeurs d'équilibrage, recopiées de js/donnees.js par outils/donnees_vers_godot.js.
+## Valeurs d'équilibrage du jeu.
 ## niv : chaque niveau ajoute ou remplace des valeurs du précédent. d = dégâts, cd = délai entre deux tirs, r = portée, n = nombre, z = zone.
 
 const REM := {
@@ -26,8 +26,6 @@ const REM := {
 },
 	"gaz": { "nom": "Fumigène toxique", "tour": "tgaz", "arme": 1, "niv": [ { "d": 13, "cd": 3.2, "r": 400, "z": 84, "tt": 5, "n": 1, "t": "Lance des nuages de gaz qui empoisonnent."}, { "d": 20, "t": "Poison +55 %."}, { "z": 113, "t": "Nuages 35 % plus larges."}, { "cd": 2.2, "t": "Cadence +45 %."}, { "suit": 1, "tt": 8, "t": "Maximum : les nuages durent plus longtemps et poursuivent les ennemis."} ]
 },
-	"har": { "nom": "Harpon", "tour": "thar", "arme": 1, "niv": [ { "d": 30, "cd": 2.6, "r": 320, "n": 1, "dur": 3, "choc": 40, "t": "Accroche un ennemi et le traîne. Il percute tout ce qu’il croise."}, { "choc": 64, "t": "Collisions +60 %."}, { "n": 2, "t": "Deux câbles."}, { "dur": 4.5, "gros": 1, "t": "Câbles renforcés : accroche aussi les gros engins."}, { "fin": 60, "t": "Maximum : la prise explose quand le câble lâche."} ]
-},
 	"dro": { "nom": "Ruche à drones", "arme": 1, "niv": [ { "d": 7, "cd": 0.5, "r": 360, "n": 2, "t": "Deux drones harcèlent les ennemis autour du convoi."}, { "d": 11, "t": "Dégâts +60 %."}, { "n": 4, "t": "Deux drones de plus."}, { "cd": 0.33, "t": "Cadence +50 %."}, { "n": 6, "rec": 1, "t": "Maximum : six drones, qui rapportent aussi la ferraille."} ]
 },
 	"rep": { "nom": "Atelier mobile", "niv": [ { "h": 0.9, "t": "Répare la cabine et les remorques en roulant."}, { "h": 1.5, "t": "Réparation +65 %."}, { "h": 1.5, "fix": 1, "t": "Les remorques en panne repartent deux fois plus vite."}, { "h": 2.4, "t": "Réparation +60 %."}, { "h": 3.4, "sauve": 1, "t": "Maximum : te relève une fois de la mort."} ]
@@ -37,43 +35,6 @@ const REM := {
 	"aim": { "nom": "Grue magnétique", "niv": [ { "m": 90, "x": 0.1, "t": "Attire la ferraille de loin, XP +10 %."}, { "x": 0.2, "t": "XP +20 %."}, { "pul": 1, "t": "Aspire tout le butin visible toutes les 15 s."}, { "m": 160, "x": 0.3, "t": "Portée accrue, XP +30 %."}, { "lent": 1, "x": 0.4, "t": "Maximum : ralentit les engins proches, XP +40 %."} ]
 }
 }
-
-const PAIRES := [
-	[ "bar", "fla"
-	],
-	[ "bar", "tes"
-	],
-	[ "gat", "fla"
-	],
-	[ "gat", "tes"
-	],
-	[ "bar", "can"
-	],
-	[ "sci", "fla"
-	],
-	[ "bou", "tes"
-	],
-	[ "azo", "can"
-	],
-	[ "azo", "roq"
-	],
-	[ "azo", "har"
-	],
-	[ "gaz", "fla"
-	],
-	[ "gaz", "tes"
-	],
-	[ "aci", "gat"
-	],
-	[ "aci", "dro"
-	],
-	[ "dro", "tes"
-	],
-	[ "min", "tes"
-	],
-	[ "bar", "azo"
-	]
-]
 
 const ENN := {
 	"moto": { "nom": "Motard", "hp": 13, "v": 262, "r": 12, "d": 4, "xp": 1, "turn": 3.3
@@ -104,3 +65,7 @@ const RARE := [
 const MAXREM := 12
 
 const TBOSS := 240
+
+## Argent gagné par épave, et par case découverte en aventure.
+const PRIME := {"moto": 1, "jeep": 2, "kami": 2, "mort": 4, "brute": 5, "elite": 25, "bossw": 20, "bosst": 200}
+const PRIME_CASE := 15

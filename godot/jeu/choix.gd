@@ -48,9 +48,9 @@ static func _applique(P: Partie, id: String, k: float) -> void:
 		"gun": m.gun += 0.55 * k
 
 
-static func carte_remorque(P: Partie, id: String) -> Dictionary:
+static func carte_remorque(P: Partie, id: String, lv := 1) -> Dictionary:
 	var R: Dictionary = Reglages.REM[id]
-	return {"rar": 0, "mod": id, "lv": 1, "tag": "Nouvelle remorque, " + ("arme" if R.has("arme") else "soutien"), "nom": R.nom, "tx": R.niv[0].t, "f": func(): P.ajoute(id)}
+	return {"rar": 0, "mod": id, "lv": lv, "tag": "Nouvelle remorque, " + ("arme" if R.has("arme") else "soutien"), "nom": R.nom, "tx": R.niv[0].t, "f": func(): P.ajoute(id, lv)}
 
 
 static func _ameliore(P: Partie, i: int) -> Dictionary:
@@ -69,10 +69,8 @@ static func propose(P: Partie) -> Array[Dictionary]:
 	var vu := {}
 	var n := P.rem.size()
 	if P.depart:
-		var l := P.arsenal.filter(func(i): return Reglages.REM[i].has("arme") and i != "min" and i != "bar")
-		l.shuffle()
-		for i in mini(3, l.size()):
-			out.append(carte_remorque(P, l[i]))
+		for id in Reglages.REM:            # toutes les armes, au choix
+			if Reglages.REM[id].has("arme"): out.append(carte_remorque(P, id, P.m.lv))
 		return out
 	var mini_rar := 1 if P.coffre and not P.attente else 0
 	# une remorque déjà avancée revient plus souvent, pour qu'on puisse la finir
@@ -92,7 +90,7 @@ static func propose(P: Partie) -> Array[Dictionary]:
 		vu["u%d" % sur] = true
 		out.append(_ameliore(P, sur))
 	if n < 5:
-		var l := P.arsenal.filter(func(i): return not P.rem.any(func(r): return r.id == i))
+		var l := Reglages.REM.keys().filter(func(i): return not P.rem.any(func(r): return r.id == i))
 		if not l.is_empty():
 			var id: String = l.pick_random()
 			vu["n" + id] = true
@@ -101,7 +99,7 @@ static func propose(P: Partie) -> Array[Dictionary]:
 		if out.size() >= 3: break
 		match Ennemis._tire({"new": (11.0 if n < 4 else 7.0) if n < Reglages.MAXREM else 0.0, "up": 3 + n * 1.2 if P.rem.any(func(r): return r.lv < 5) else 0.0, "glo": 5.0}):
 			"new":
-				var id: String = P.arsenal.pick_random()
+				var id: String = Reglages.REM.keys().pick_random()
 				var deja := P.rem.filter(func(r): return r.id == id).size()
 				if vu.has("n" + id) or (deja and randf() < 0.55) or (not Reglages.REM[id].has("arme") and deja >= 2): continue
 				vu["n" + id] = true

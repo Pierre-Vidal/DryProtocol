@@ -1,6 +1,6 @@
 extends SceneTree
 ## Joue des parties sans affichage pour repérer les erreurs :
-##   godot --headless --path godot --script res://essais/robot.gd -- graine=1 duree=300 [toutes] [physique]
+##   godot --headless --path godot --script res://essais/robot.gd -- graine=1 duree=300 [toutes] [physique] [aventure]
 
 func _init() -> void:
 	var opt := {"graine": "1", "duree": "300"}
@@ -8,7 +8,7 @@ func _init() -> void:
 		var q := a.split("=")
 		opt[q[0]] = q[1] if q.size() > 1 else "1"
 	seed(int(opt.graine))
-	var P := Partie.new("jeu", opt.has("physique"))
+	var P := Partie.new("jeu", opt.has("physique"), opt.has("aventure"))
 	P.depart = true
 	var etat := {"choix": 0, "ban": []}
 	P.banniere.connect(func(a, _b): etat.ban.append("%s %s" % [Outil.duree(P.t), a]))
@@ -29,20 +29,54 @@ func _init() -> void:
 		P.m.dust = 9.0
 	var debut := Time.get_ticks_msec()
 	var pire := 0
+	var lents := []
 	var pas := 0
 	while P.t < float(opt.duree) and P.mode == "jeu" and Time.get_ticks_msec() - debut < 45000:
+		if opt.has("aventure"): _suit_piste(P)
 		# tourne en grands cercles, fonce de temps en temps, et ne meurt pas
-		P.cmd_tourne = 1.0 if fmod(P.t, 24.0) < 3.0 else 0.25 if fmod(P.t, 7.0) < 4.0 else -0.3
+		else: P.cmd_tourne = 1.0 if fmod(P.t, 24.0) < 3.0 else 0.25 if fmod(P.t, 7.0) < 4.0 else -0.3
 		P.cmd_nitro = fmod(P.t, 9.0) < 1.5
 		if not opt.has("mortel"): P.cab.hp = P.cab.maxi
 		var u := Time.get_ticks_usec()
 		P.maj(1.0 / 30.0)
-		pire = maxi(pire, Time.get_ticks_usec() - u)
+		u = Time.get_ticks_usec() - u
+		if u > 25000: lents.append("%.1f s : %d ms" % [P.t, u / 1000])
+		pire = maxi(pire, u)
 		pas += 1
 	var ms := (Time.get_ticks_msec() - debut) / float(pas)
 	print("graine %s : %s jouées, mode %s, gagné %s, niveau %d, %d remorques, %d épaves, %d choix, %.2f ms par pas (pire %.1f)" % [opt.graine, Outil.duree(P.t), P.mode, P.gagne, P.lvl, P.rem.size(), P.kills, etat.choix, ms, pire / 1000.0])
-	print("   ", ", ".join(etat.ban))
+	if not lents.is_empty(): print("   pas lents : ", ", ".join(lents))
+	print("   ", ", ".join(etat.ban), ", argent ", roundi(P.argent))
+	if P.aventure: print("   cases : ", ", ".join(P.vues.keys().map(func(c): return Carte.nom(c))), ", dans la roche : %d pas, bloqué : %d pas" % [roche, bloque])
 	print("   combos : ", ", ".join(P.connus.keys()))
 	print("   dégâts : ", P.degats_par.keys())
 	P.libere()
 	quit()
+
+
+# ---------------- aventure : va de passage en passage en suivant les pistes ----------------
+var but := []
+var roche := 0
+var bloque := 0
+var avant := Vector2.ZERO
+
+func _suit_piste(P: Partie) -> void:
+	var k: Carte = P.terrain
+	if but.is_empty():
+		var c := P.ici
+		var l := k.passages(c)
+		var neufs := l.filter(func(q): return not P.vues.has(q.vers))
+		var q: Dictionary = (l if neufs.is_empty() else neufs).pick_random()
+		var t := k.trace(c, q, 12)
+		t.reverse()
+		but = Array(t)
+		but.append(q.p - q.n * 200.0)
+		for r in k.passages(q.vers):
+			if r.p.distance_to(q.p) < 1.0:
+				but.append_array(Array(k.trace(q.vers, r, 12)))
+	while not but.is_empty() and P.cab.p.distance_to(but[0]) < 130.0: but.pop_front()
+	P.cmd_tourne = 0.0
+	P.cmd_vise = but[0] if not but.is_empty() else Vector2.INF
+	if k.falaise(P.cab.p.x, P.cab.p.y) > 0.3: roche += 1
+	if P.cab.p.distance_to(avant) < 1.0: bloque += 1
+	avant = P.cab.p

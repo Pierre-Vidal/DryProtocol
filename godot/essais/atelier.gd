@@ -236,7 +236,7 @@ func _essais() -> void:
 	a._refait()
 	a.portee.select(0)
 	a.bouge(0, 3)
-	_ok("changer partout change la base", a.modifie("wagons/base") and f.dependants("wagons/base").size() >= 48)
+	_ok("changer partout change la base", a.modifie("wagons/base") and f.dependants("wagons/base").size() >= 45)
 	await _photo("4_partout")
 	a.defait()
 	_ok("annulé", not a.modifie("wagons/base"))

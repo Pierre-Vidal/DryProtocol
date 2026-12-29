@@ -32,7 +32,9 @@ var icones: Array[Jauge] = []
 var cle_convoi := ""
 var ban := VBoxContainer.new()
 var ban_t := 0.0
-var cartes: HBoxContainer
+var cartes := GridContainer.new()
+var plan := Plan.new()
+var achats := {}               # id -> {b : bouton, crans, l : cadre}
 var t_ouvert := 0
 
 
@@ -62,6 +64,8 @@ func _ready() -> void:
 	_choix()
 	_pause()
 	_fin()
+	_garage()
+	_plan()
 
 
 func _police(p: int) -> Font:
@@ -155,7 +159,7 @@ func _ecran(nom: String, sombre := true) -> VBoxContainer:
 
 func montre(nom: String) -> void:
 	for e in ecrans: ecrans[e].visible = e == nom
-	ath.visible = nom != "menu"
+	ath.visible = not nom in ["menu", "garage", "carte"]
 	t_ouvert = Time.get_ticks_msec()
 	if nom != "": ban.modulate.a = 0.0
 
@@ -205,10 +209,10 @@ func _menu() -> void:
 	bas.add_child(b)
 	txt.phys = bouton("", "physique", Color("3a2a22"))
 	txt.son = bouton("Son : oui", "son", Color("3a2a22"))
-	var r := _rang(b, [bouton("Prendre la route", "jouer", ROUGE, 28), bouton("Aller direct au boss", "boss"), txt.phys, txt.son, bouton("Quitter le jeu", "sortir", Color("3a2a22"))])
+	var r := _rang(b, [bouton("Prendre la route", "jouer", ROUGE, 28), bouton("Aventure", "aventure", Color("177d77"), 28), bouton("Garage", "garage", Color("9a5a1c"), 28), bouton("Direct au boss", "boss"), txt.phys, txt.son, bouton("Quitter", "sortir", Color("3a2a22"))])
 	r.alignment = BoxContainer.ALIGNMENT_BEGIN
-	txt.record = ecrit("", 20, Color("ffb45e"))
-	r.add_child(txt.record)
+	txt.record = ecrit("", 21, Color("ffb45e"), gras)
+	b.add_child(txt.record)
 	var aide := ecrit("%s et %s, flèches ou souris : tourner      Espace ou clic : nitro, pour percuter      %s : freiner      Les armes tirent toutes seules      Boucle ta trace autour des ennemis pour les broyer" % [touche(KEY_A), touche(KEY_D), touche(KEY_S)], 19, Color("e8c99a"))
 	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_child(aide)
@@ -222,7 +226,11 @@ func _choix() -> void:
 	txt.sous_choix = ecrit("", 21, Color("e8c99a"))
 	txt.sous_choix.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(txt.sous_choix)
-	cartes = _rang(v, [], 22)
+	cartes.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	cartes.add_theme_constant_override("h_separation", 22)
+	cartes.add_theme_constant_override("v_separation", 14)
+	cartes.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(cartes)
 	txt.relance = bouton("Relancer", "relancer")
 	_rang(v, [txt.relance])
 
@@ -230,17 +238,19 @@ func _choix() -> void:
 func ouvre_choix(P: Partie, l: Array[Dictionary]) -> void:
 	txt.titre_choix.texte = "Accroche ta première remorque" if P.depart else ("Équipe ton convoi" if P.direct else "Niveau %d" % (P.lvl - P.attente + 1)) if P.attente else "Caisse de butin"
 	txt.titre_choix.bloc = 6.0 if P.depart else 8.0
-	txt.sous_choix.text = "Arsenal de cette route : " + ", ".join(P.arsenal.map(func(i): return Reglages.REM[i].nom)) + "." if P.depart else ("Encore %d améliorations à choisir." % P.attente if P.attente > 1 else "Choisis une amélioration.")
+	txt.sous_choix.text = "Toutes les armes sont là. Tu en gagneras d'autres en montant de niveau." if P.depart else ("Encore %d améliorations à choisir." % P.attente if P.attente > 1 else "Choisis une amélioration.")
 	txt.relance.visible = not P.depart and P.relances > 0
 	txt.relance.text = "Relancer (%d)" % P.relances
 	for c in cartes.get_children(): c.queue_free()
-	for i in l.size(): cartes.add_child(_carte(l[i], i))
+	cartes.columns = 6 if P.depart else 3
+	for i in l.size(): cartes.add_child(_carte(l[i], i, P.depart))
 	montre("choix")
+	if P.depart: ath.visible = false
 
 
-func _carte(c: Dictionary, i: int) -> Button:
+func _carte(c: Dictionary, i: int, petite := false) -> Button:
 	var b := Button.new()
-	b.custom_minimum_size = Vector2(420, 440)
+	b.custom_minimum_size = Vector2(238, 300) if petite else Vector2(420, 440)
 	for e in [["normal", 0.0], ["hover", 0.10], ["pressed", 0.05], ["focus", 0.0]]:
 		var s := boite(Color("43251a").lightened(e[1]), BORD[c.rar], 0, 8)
 		s.set_border_width_all(5)
@@ -251,22 +261,23 @@ func _carte(c: Dictionary, i: int) -> Button:
 	b.pressed.connect(func(): carte_prise.emit(i))
 	var v := VBoxContainer.new()
 	v.set_anchors_preset(Control.PRESET_FULL_RECT)
-	v.offset_left = 22
-	v.offset_right = -22
+	v.offset_left = 14 if petite else 22
+	v.offset_right = -14 if petite else -22
 	v.offset_top = 14
 	v.offset_bottom = -24
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_theme_constant_override("separation", 6)
 	b.add_child(v)
-	v.add_child(Portrait.neuf(c.mod, c.lv, Vector2i(376, 250)))
-	v.add_child(ecrit(c.tag, 19, BORD[c.rar].lightened(0.25)))
-	v.add_child(ecrit(c.nom, 33, OS_, gras))
-	var t := ecrit(c.tx, 21, Color("e8c99a"))
+	v.add_child(Portrait.neuf(c.mod, c.lv, Vector2i(210, 138) if petite else Vector2i(376, 250)))
+	if not petite: v.add_child(ecrit(c.tag, 19, BORD[c.rar].lightened(0.25)))
+	v.add_child(ecrit(c.nom, 21 if petite else 33, OS_, gras))
+	var t := ecrit(c.tx, 17 if petite else 21, Color("e8c99a"))
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
-	var k := ecrit(str(i + 1), 22, ENCRE, gras)
+	if i > 8: return b
+	var k := ecrit(str(i + 1), 16 if petite else 22, ENCRE, gras)
 	k.add_theme_stylebox_override("normal", boite(OS_, Color("a98a62"), 1, 4))
-	k.position = Vector2(18, 16)
+	k.position = Vector2(12, 12) if petite else Vector2(18, 16)
 	b.add_child(k)
 	return b
 
@@ -291,14 +302,14 @@ func _fin() -> void:
 	txt.degats.add_theme_constant_override("separation", 9)
 	v.add_child(txt.degats)
 	txt.suite = bouton("Continuer sans fin", "suite", Color("177d77"))
-	_rang(v, [bouton("Repartir", "jouer", ROUGE, 26), txt.suite, bouton("Menu", "menu")])
+	_rang(v, [bouton("Repartir", "repartir", ROUGE, 26), txt.suite, bouton("Garage", "garage", Color("9a5a1c")), bouton("Menu", "menu")])
 
 
-func ouvre_fin(P: Partie, nouveau_record: bool) -> void:
+func ouvre_fin(P: Partie, nouveau_record: bool, bourse := 0) -> void:
 	txt.titre_fin.texte = "Léviathan abattu" if P.gagne else "Convoi détruit"
-	txt.sous_fin.text = ("La route est à toi." if P.gagne else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "")
+	txt.sous_fin.text = ("La route est à toi." if P.gagne else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "") + ("\n+%d pièces, tu en as %d à dépenser au garage." % [int(P.argent), bourse] if P.paye else "\nL'accès direct au boss ne rapporte pas d'argent.")
 	for c in txt.stats.get_children() + txt.degats.get_children(): c.queue_free()
-	for q in [[Outil.duree(P.t), "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]]:
+	for q in [[Outil.duree(P.t), "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]] + ([[str(P.vues.size()), "cases visitées"]] if P.aventure else []):
 		var b := VBoxContainer.new()
 		for l in [ecrit(q[0], 46, OS_, gras), ecrit(q[1], 20, Color("e8c99a"))]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -318,6 +329,76 @@ func ouvre_fin(P: Partie, nouveau_record: bool) -> void:
 		_rang(txt.degats, [n, j, c])
 	txt.suite.visible = P.gagne
 	montre("fin")
+
+
+# ---------------- garage ----------------
+func _garage() -> void:
+	var v := _ecran("garage")
+	v.add_child(titre("Garage", 9))
+	txt.bourse = ecrit("", 27, Color("ffd84a"), gras)
+	txt.bourse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(txt.bourse)
+	var g := GridContainer.new()
+	g.columns = 5
+	g.add_theme_constant_override("h_separation", 14)
+	g.add_theme_constant_override("v_separation", 14)
+	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var gauche := PanelContainer.new()
+	gauche.add_theme_stylebox_override("panel", boite(Color("43251a"), Color("2a160d"), 0, 8))
+	gauche.add_child(Portrait.neuf("cab", 0, Vector2i(330, 330)))
+	_rang(v, [gauche, g], 18)
+	for id in Garage.LISTE:
+		var q: Array = Garage.LISTE[id]
+		var p := PanelContainer.new()
+		p.custom_minimum_size = Vector2(212, 0)
+		p.add_theme_stylebox_override("panel", boite(Color("43251a"), Color("2a160d"), 6, 6))
+		var c := VBoxContainer.new()
+		c.add_theme_constant_override("separation", 5)
+		p.add_child(c)
+		var im := Portrait.neuf(q[2], 1, Vector2i(120, 84), false)
+		im.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		c.add_child(im)
+		c.add_child(ecrit(q[0], 21, OS_, gras))
+		var t := ecrit(q[1], 16, Color("e8c99a"))
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size = Vector2(180, 42)
+		c.add_child(t)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 4)
+		for i in q[3]:
+			var k := ColorRect.new()
+			k.custom_minimum_size = Vector2(16, 10)
+			h.add_child(k)
+		c.add_child(h)
+		var b := bouton("", "achat_" + id, Color("177d77"), 18)
+		c.add_child(b)
+		achats[id] = {"b": b, "crans": h}
+		g.add_child(p)
+	_rang(v, [bouton("Prendre la route", "jouer", ROUGE, 24), bouton("Aventure", "aventure", Color("177d77"), 24), bouton("Menu", "menu")])
+
+
+func remplit_garage(G: Garage) -> void:
+	txt.bourse.text = "%d pièces. Les améliorations restent pour toutes les parties." % G.argent
+	for id in achats:
+		var p := G.prix(id)
+		var b: Button = achats[id].b
+		b.text = "Au maximum" if p < 0 else "%d pièces" % p
+		b.disabled = p < 0 or p > G.argent
+		b.modulate.a = 0.55 if b.disabled else 1.0
+		var l: Array = achats[id].crans.get_children()
+		for i in l.size(): l[i].color = Color("ffb02e") if i < G.niveau(id) else ENCRE
+
+
+# ---------------- carte de l'aventure ----------------
+func _plan() -> void:
+	var v := _ecran("carte")
+	v.add_child(titre("La carte", 7))
+	plan.police = gras
+	plan.custom_minimum_size = Vector2(1500, 560)
+	plan.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	plan.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	v.add_child(plan)
+	_rang(v, [bouton("Reprendre la route", "reprendre", ROUGE, 24)])
 
 
 # ---------------- tableau de bord ----------------
@@ -343,6 +424,8 @@ func _ath() -> void:
 	_coin(txt.niveau, Control.PRESET_TOP_LEFT, Rect2(20, 24, 300, 36))
 	txt.epaves = _ombre(ecrit("", 21))
 	_coin(txt.epaves, Control.PRESET_TOP_LEFT, Rect2(20, 60, 300, 30))
+	txt.argent = _ombre(ecrit("", 21, Color("ffd84a"), gras))
+	_coin(txt.argent, Control.PRESET_TOP_LEFT, Rect2(20, 88, 300, 30))
 	txt.temps = _ombre(ecrit("", 44, OS_, gras))
 	txt.but = _ombre(ecrit("", 21, Color("ffd9a0")))
 	for q in [[txt.temps, 18, 52], [txt.but, 68, 30]]:
@@ -350,10 +433,12 @@ func _ath() -> void:
 		_coin(q[0], Control.PRESET_CENTER_TOP, Rect2(-250, q[1], 500, q[2]))
 	var hd := HBoxContainer.new()
 	hd.alignment = BoxContainer.ALIGNMENT_END
+	txt.b_carte = bouton("Carte (Tab)", "carte", Color("177d77"), 18)
+	hd.add_child(txt.b_carte)
 	hd.add_child(bouton("Son", "son", Color("2c1810"), 18))
 	hd.add_child(bouton("Pause", "pause", Color("2c1810"), 18))
 	for b: Button in hd.get_children(): b.focus_mode = Control.FOCUS_NONE
-	_coin(hd, Control.PRESET_TOP_RIGHT, Rect2(-320, 26, 300, 50))
+	_coin(hd, Control.PRESET_TOP_RIGHT, Rect2(-460, 26, 440, 50))
 	# cabine et nitro, en bas à gauche
 	var g := VBoxContainer.new()
 	g.add_theme_constant_override("separation", 7)
@@ -401,9 +486,13 @@ func maj(P: Partie, dt: float) -> void:
 	j_xp.part = P.xp / P.besoin_xp()
 	txt.niveau.text = "Niveau %d" % P.lvl
 	txt.epaves.text = "%d épave%s" % [P.kills, "s" if P.kills > 1 else ""]
-	txt.temps.text = Outil.duree(P.t)
+	txt.argent.text = "%d pièces" % int(P.argent)
+	txt.argent.visible = P.paye
+	txt.b_carte.visible = P.aventure
+	txt.temps.text = Carte.nom(P.ici) if P.aventure else Outil.duree(P.t)
 	txt.but.visible = P.boss.is_empty()
 	txt.but.text = "Boss dans " + Outil.duree(maxf(0, Reglages.TBOSS - tc)) if tc < Reglages.TBOSS else ""
+	if P.aventure: txt.but.text = "%d case%s visitée%s sur 300" % [P.vues.size(), "s" if P.vues.size() > 1 else "", "s" if P.vues.size() > 1 else ""]
 	txt.pv.text = "Cabine  %d / %d" % [ceili(P.cab.hp), P.cab.maxi]
 	j_vie.part = P.cab.hp / P.cab.maxi
 	j_vie.part2 = P.sh / P.sh_max if P.sh_max > 0 else 0.0

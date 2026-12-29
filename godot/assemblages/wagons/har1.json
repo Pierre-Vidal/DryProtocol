@@ -1,9 +1,0 @@
-{
-	"parents": ["wagons/base"],
-	"peinture": ["#64524b", "#f3e2c2", null],
-	"pieces": [
-		{"id": 94, "brique": "chargement/grues/treuil", "pos": [0, 16, 12]},
-		{"id": 95, "brique": "armes/munitions/lot_de_harpons", "pos": [7, -20, 13]},
-		{"id": 96, "brique": "vehicules/wagon/socle_tourelle", "pos": [0, -4, 13]}
-	]
-}

@@ -4,6 +4,7 @@ extends Node3D
 
 const FOV := 30.0
 const V := 0.1
+const RAYON := 1130.0         # jusqu'où le sol est fabriqué autour de la caméra
 const SABLE := ["d99a58", "cf8b49", "e2a868", "c47f42"]
 const FEU := ["fff6cf", "ffd45a", "ff9a2e", "f0561a", "a8280f"]
 const FUMEE := ["6b574b", "57463d", "806a5b"]
@@ -30,10 +31,11 @@ var traces: Lot
 var brulures: Lot
 var cubes: Lot                # particules
 var voiles: Lot               # gaz, bouclier
-var traits: Lot               # éclairs, câbles, attelages
+var traits: Lot               # éclairs, attelages
 var i_tr := 0
 var i_br := 0
-var sol := MeshInstance3D.new()
+var sol := Sol.new()
+var cam_h := 0.0
 var c_sable: Array[Color] = []
 var c_feu: Array[Color] = []
 var c_fum: Array[Color] = []
@@ -92,20 +94,16 @@ func _ready() -> void:
 		s.spot_attenuation = 0.8
 		add_child(s)
 		phares.append(s)
-	var plan := PlaneMesh.new()
-	plan.size = Vector2(420, 420)
-	sol.mesh = plan
-	sol.material_override = _shader("sol")
-	sol.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sol.matiere = _shader("sol")
 	add_child(sol)
-	var carre := PlaneMesh.new()
-	carre.size = Vector2.ONE
 	var cube := BoxMesh.new()
-	traces = Lot.neuf(self, carre, 3000, _shader("marques", -3), true)
+	traces = Lot.neuf(self, cube, 3000, _shader("marques", -3), true)
 	traces.material_override.set_shader_parameter("duree", 11.0)
-	brulures = Lot.neuf(self, carre, 80, _shader("marques", -2), true)
+	brulures = Lot.neuf(self, cube, 80, _shader("marques", -2), true)
 	brulures.material_override.set_shader_parameter("duree", 40.0)
-	marques = Lot.neuf(self, carre, 2600, _shader("marques", -1), true)
+	marques = Lot.neuf(self, cube, 2600, _shader("marques", -1), true)
+	for m: ShaderMaterial in [sol.matiere, traces.material_override, brulures.material_override, marques.material_override]:
+		m.set_shader_parameter("relief", sol.texture)
 	cubes = Lot.neuf(self, cube, 3600, _shader("cubes"), true)
 	voiles = Lot.neuf(self, cube, 700, _shader("voile", 2), true)
 	traits = Lot.neuf(self, cube, 900, _shader("cubes"), true)
@@ -133,6 +131,9 @@ func branche(partie: Partie) -> void:
 	i_tr = 0
 	i_br = 0
 	zoom = _zoom_voulu()
+	sol.matiere.set_shader_parameter("grande_route", not P.aventure)
+	sol.change(P.terrain, P.cam, RAYON)
+	cam_h = Figurine.sol(P.cam) * V
 
 
 func _zoom_voulu() -> float:
@@ -170,11 +171,12 @@ func _camera(dt: float) -> void:
 	var d := 123.0 / zoom * maxf(1.0, 1.35 / ratio)
 	var i := deg_to_rad(incline)
 	var s := P.shake * V * 0.9
-	var but := Figurine.m3(P.cam) + Vector3(randf_range(-s, s), 0, randf_range(-s, s)) + (Vector3(-1, 0, -5.5) if menu else Vector3.ZERO)
+	cam_h += (Figurine.sol(P.cam) * V - cam_h) * minf(1.0, 2.0 * dt)
+	var but := Vector3(P.cam.x * V, cam_h, P.cam.y * V) + Vector3(randf_range(-s, s), 0, randf_range(-s, s)) + (Vector3(-1, 0, -5.5) if menu else Vector3.ZERO)
 	cam.position = but + Vector3(sin(lacet) * cos(i), sin(i), cos(lacet) * cos(i)) * d
 	cam.look_at(but, Vector3.UP)
 	soleil.directional_shadow_max_distance = d * 1.75
-	sol.position = Vector3(snappedf(but.x, 6), 0, snappedf(but.z, 6))
+	sol.suit(P.cam, RAYON)
 	# rayon de sol visible autour du camion : c'est au-delà que les ennemis arrivent
 	var t := get_viewport().get_visible_rect().size
 	var loin := 0.0
@@ -191,7 +193,9 @@ func au_sol(ecran: Vector2) -> Vector2:
 	var n := cam.project_ray_normal(ecran)
 	if n.y > -0.01:
 		return Vector2.INF
-	var q := o - n * (o.y / n.y)
+	var q := o - n * ((o.y - cam_h) / n.y)
+	for i in 3:                # on corrige avec la hauteur du sol trouvé
+		q = o - n * ((o.y - Figurine.sol(Vector2(q.x, q.z) / V) * V) / n.y)
 	return Vector2(q.x, q.z) / V
 
 
@@ -202,6 +206,7 @@ func a_l_ecran(p: Vector2, z := 0.0) -> Vector2:
 func _lumiere() -> void:
 	jour = 0.42 if P.mode == "menu" else clampf((P.t - P.cyc0) / Reglages.TBOSS, 0, 1)
 	if P.cycle > 0: jour = 1.0
+	if P.aventure: jour = 0.5 - 0.5 * cos(P.t / 130.0)      # le jour et la nuit se suivent
 	var a := clampf(jour / 0.55, 0, 1)
 	var b := clampf((jour - 0.55) / 0.45, 0, 1)
 	soleil.light_color = Color("fff1d8").lerp(Color("ffc98a"), a).lerp(Color("ff9d6e"), b)
@@ -248,7 +253,7 @@ func _vehicules() -> void:
 		var f := _fig(c)
 		f.habille("cab", "cab", "tgun", -9, 34)
 		f.place(c.p, c.lift + absf(sin(P.rt * 17.0)) * 0.7, c.a, c.a if menu else c.ta)
-		f.rotation.z = -c.vr * 0.018
+		f.rotation.z += -c.vr * 0.018
 		f.etat(Color(0, 0, 0, 0), 1.0 if c.fl > 0 else 0.0)
 	var av := null if c.mort else c
 	for s in P.rem:
@@ -310,7 +315,10 @@ func _decor() -> void:
 		if m == null:
 			m = MeshInstance3D.new()
 			m.mesh = Figurine.modele(o.id)
-			m.position = Figurine.m3(o.p)
+			var h := P.terrain.marche(o.p)
+			if o.r > 0:                # on pose au plus bas, pour que rien ne flotte
+				for k in 4: h = minf(h, P.terrain.marche(o.p + Outil.cap(k * PI / 2.0) * o.r * 0.8))
+			m.position = Vector3(o.p.x, h, o.p.y) * V
 			m.rotation.y = -o.a - PI / 2.0 if o.a != 0.0 else 0.0
 			add_child(m)
 			decor[o] = m
@@ -323,15 +331,20 @@ func _decor() -> void:
 
 
 # ---------------- au sol ----------------
-func _rond(p: Vector2, r: float, c: Color, forme := 0, regl := 0.0, lum := 0.0, y := 0.03) -> void:
-	marques.peint(Transform3D(Basis.from_scale(Vector3(r * 2 * V, 1, r * 2 * V)), Vector3(p.x * V, y, p.y * V)), c, Color(forme, regl, lum, 0))
+func _rond(p: Vector2, r: float, c: Color, forme := 0, regl := 0.0, lum := 0.0) -> void:
+	marques.peint(_boite_ronde(p, r), c, Color(forme, regl, lum, 0))
+
+
+## Boîte assez haute pour attraper le sol, même en pente.
+func _boite_ronde(p: Vector2, r: float) -> Transform3D:
+	return Transform3D(Basis.from_scale(Vector3(r * 2, 12 + r * 0.7, r * 2) * V), Figurine.m3(p))
 
 
 func _bande(l: Lot, i: int, a: Vector2, b: Vector2, w: float, c: Color, lum := 0.0) -> void:
 	var d := b - a
 	if d.length_squared() < 0.01: return
 	var n := Vector2(-d.y, d.x).normalized() * w
-	var t := Transform3D(Basis(Vector3(d.x * V, 0, d.y * V), Vector3.UP, Vector3(n.x * V, 0, n.y * V)), Figurine.m3((a + b) / 2.0, 0.25))
+	var t := Transform3D(Basis(Vector3(d.x * V, 0, d.y * V), Vector3.UP * (12 + d.length() * 0.35) * V, Vector3(n.x * V, 0, n.y * V)), Figurine.m3((a + b) / 2.0))
 	if i < 0:
 		l.peint(t, c, Color(2, 0, lum, 0))
 	else:
@@ -353,7 +366,7 @@ func _au_sol() -> void:
 			i_tr = (i_tr + 1) % traces.cap
 	P.trk.clear()
 	for q in P.scor:
-		brulures.multimesh.set_instance_transform(i_br, Transform3D(Basis.from_scale(Vector3(q.r * 2.2 * V, 1, q.r * 2.2 * V)), Vector3(q.p.x * V, 0.02, q.p.y * V)))
+		brulures.multimesh.set_instance_transform(i_br, _boite_ronde(q.p, q.r * 1.1))
 		brulures.multimesh.set_instance_color(i_br, Color(0.13, 0.07, 0.04, 0.62))
 		brulures.multimesh.set_instance_custom_data(i_br, Color(3, q.a, 0, P.rt))
 		i_br = (i_br + 1) % brulures.cap
@@ -408,14 +421,14 @@ func _au_sol() -> void:
 		_ligne(h.p + h.dir() * 40.0, h.p + h.dir() * 800.0, 100, Color(0.9, 0.12, 0.05, 0.22 + 0.26 * (sin(P.rt * 34) * 0.5 + 0.5)), 0.4)
 	for q in P.ring:
 		var f: float = q.t / q.m
-		_rond(q.p, maxf(1.0, lerpf(q.r, q.R, sqrt(f))), Color(q.c, 1.0 - f), 1, 0.10, 1.4, 0.5)
+		_rond(q.p, maxf(1.0, lerpf(q.r, q.R, sqrt(f))), Color(q.c, 1.0 - f), 1, 0.10, 1.4)
 	if P.sh > 0 and not c.mort and not menu:
 		var al := P.sh / P.sh_max
 		for s in P.segments():
 			if s.ko <= 0:
 				var r := 46.0 if s.cab else 38.0
 				_rond(s.p, r, Color(0.45, 0.95, 0.90, 0.10 + 0.10 * al), 0, 0, 0.5)
-				_rond(s.p, r, Color(0.50, 0.98, 0.93, 0.35 + 0.5 * al), 1, 0.08, 1.2, 0.4)
+				_rond(s.p, r, Color(0.50, 0.98, 0.93, 0.35 + 0.5 * al), 1, 0.08, 1.2)
 	for q in P.gems:
 		if q.k != "xp":
 			_rond(q.p, 30 + 4 * sin(P.rt * 5), Color(1.0, 0.86, 0.45, 0.8), 1, 0.12, 1.6)
@@ -545,7 +558,7 @@ func _particules() -> void:
 			voiles.peint(Transform3D(Basis(Vector3.UP, i * 0.7).scaled(Vector3(t, t * 0.6, t) * V), Figurine.m3(n.p + Outil.cap(a) * q, (34 if o else 16) + (i * 7) % 17)), Color(c.lightened(0.1 * (i % 3)), minf(1.0, n.t) * (0.42 if o else 0.30)), Color(1.6 if ec else 0.15, 0, 0, 0))
 
 
-# ---------------- éclairs, câbles ----------------
+# ---------------- éclairs ----------------
 func _trait(a: Vector3, b: Vector3, w: float, c: Color, lum := 0.0) -> void:
 	var d := b - a
 	var l := d.length()
@@ -570,7 +583,7 @@ func _eclairs() -> void:
 		for i in range(1, a.pts.size()):
 			var u: Vector3 = a.pts[i - 1]
 			var v: Vector3 = a.pts[i]
-			_zigzag(Vector3(u.x, u.z, u.y) * V, Vector3(v.x, v.z, v.y) * V)
+			_zigzag(Figurine.m3(Vector2(u.x, u.y), u.z), Figurine.m3(Vector2(v.x, v.y), v.z))
 	for s in P.rem:
 		if s.id == "dro":
 			for f in P.elem.filets_drones(s):
@@ -579,11 +592,3 @@ func _eclairs() -> void:
 		for n in P.mines:
 			var a := randf() * TAU
 			_trait(Figurine.m3(n.p + Outil.cap(a) * 13.0, 7), Figurine.m3(n.p + Outil.cap(a + 1.6) * 13.0, 7), 2.4, Color("c9fbff"), 3.0)
-	for e in P.ens:
-		if e.har and not e.mort: _cable(e.har, e)
-	for k in P.cables:
-		_cable(k.s, k.e)
-
-
-func _cable(s: Engin, e: Engin) -> void:
-	_trait(Figurine.m3(s.p + Outil.cap(s.ta) * 16.0, 21), Figurine.m3(e.p, 10), 3.2, Color("d8c7a5"))

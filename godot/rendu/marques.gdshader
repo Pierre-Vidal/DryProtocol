@@ -1,7 +1,10 @@
 shader_type spatial;
-render_mode depth_draw_never, specular_disabled, shadows_disabled, cull_disabled;
-// Marques au sol, dessinées en pixels calés sur la grille du monde.
+render_mode depth_draw_never, depth_test_disabled, specular_disabled, shadows_disabled, cull_front;
+// Marques au sol, dessinées en pixels calés sur la grille du monde. Chaque marque est une boîte : on retrouve le point du sol
+// derrière chaque pixel, pour que la marque suive les marches. Les véhicules, plus hauts que le sol, ne sont pas peints.
 // INSTANCE_CUSTOM : x = forme (0 disque, 1 anneau, 2 rectangle, 3 flaque), y = réglage, z = lumière, w = instant de création (traces)
+uniform sampler2D profondeur : hint_depth_texture, filter_nearest;
+uniform sampler2D relief : filter_nearest, repeat_enable;
 uniform float grain = 2.5;
 uniform float temps = 0.0;
 uniform float duree = 0.0;      // 0 : pas d'effacement
@@ -9,20 +12,22 @@ varying flat vec2 centre;
 varying flat vec2 ax;
 varying flat vec2 az;
 varying flat vec4 regl;
-varying vec3 monde;
 
-float h1(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+float sol(vec2 p) { return texelFetch(relief, ivec2(mod(floor(p / 12.0), 256.0)), 0).r; }
 
 void vertex() {
 	centre = MODEL_MATRIX[3].xz * 10.0;
 	ax = MODEL_MATRIX[0].xz * 10.0;
 	az = MODEL_MATRIX[2].xz * 10.0;
 	regl = INSTANCE_CUSTOM;
-	monde = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz * 10.0;
 	COLOR.rgb = mix(COLOR.rgb / 12.92, pow((COLOR.rgb + 0.055) / 1.055, vec3(2.4)), step(0.04045, COLOR.rgb));
 }
 
 void fragment() {
+	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, texture(profondeur, SCREEN_UV).r, 1.0);
+	vec3 monde = (INV_VIEW_MATRIX * vec4(v.xyz / v.w, 1.0)).xyz * 10.0;
+	if (monde.y > max(sol(monde.xz + 0.7), sol(monde.xz - 0.7)) + 1.4) discard;
+	NORMAL = normalize((VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
 	vec2 p = (floor(monde.xz / grain) + 0.5) * grain;
 	vec2 d = p - centre;
 	vec2 uv = vec2(dot(d, ax) / dot(ax, ax), dot(d, az) / dot(az, az)) * 2.0;

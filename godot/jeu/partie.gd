@@ -16,6 +16,13 @@ const TUILE := 540.0
 
 var mode := "menu"             # menu, jeu, choix, pause, fin
 var physique := false
+var aventure := false          # grande carte, sans boss ni compte à rebours
+var terrain: Terrain
+var ici := Vector2i(-1, -1)    # case de la carte (aventure)
+var vues := {}                 # cases déjà visitées
+var argent := 0.0              # gagné pendant cette partie
+var paye := true
+var mur_t := 0.0
 var armes: Armes
 var elem: Elements
 var hostiles: Ennemis
@@ -54,7 +61,6 @@ var nappes: Array[Dictionary] = []
 var filets: Array[Dictionary] = []
 var nuages: Array[Dictionary] = []
 var lobs: Array[Dictionary] = []
-var cables: Array[Dictionary] = []
 var retards: Array[Dictionary] = []
 var connus := {}
 var monde := {}
@@ -73,7 +79,6 @@ var bcd := 0.0
 var combo := 0
 var combo_t := 0.0
 var degats_par := {}
-var arsenal: Array[String] = []
 var boss := {}
 var tempete := 0.0
 var temp_v := 0.0
@@ -88,7 +93,7 @@ var pous_t := 0.0
 var rouge := 0.0
 var chaine := 0.0
 var bot := false
-var m := {"spd": 1.0, "turn": 1.0, "rate": 1.0, "dmg": 1.0, "range": 1.0, "ram": 1.0, "ramRes": 0.0, "nitro": 1.0, "crit": 0.05, "loop": 1.0, "loopL": 1.0, "dust": 0.0, "gun": 1.0, "hpr": 1.0}
+var m := {"spd": 1.0, "turn": 1.0, "rate": 1.0, "dmg": 1.0, "range": 1.0, "ram": 1.0, "ramRes": 0.0, "nitro": 1.0, "crit": 0.05, "loop": 1.0, "loopL": 1.0, "dust": 0.0, "gun": 1.0, "hpr": 1.0, "soin": 0.0, "mag": 0.0, "gain": 1.0, "lv": 1}
 var eff := {"mag": 0.0, "xp": 1.0, "heal": 0.0, "fix": 1.0, "vit": 1.0, "lent": false, "pul": false, "cage": false, "volt": 0}
 
 # commandes, remplies par l'écran principal
@@ -98,8 +103,11 @@ var cmd_nitro := false
 var cmd_frein := false
 
 
-func _init(nouveau_mode := "menu", avec_physique := false) -> void:
+func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false) -> void:
 	mode = nouveau_mode
+	aventure = en_aventure
+	var g := 7 if mode == "menu" else randi() % 100000
+	terrain = Carte.new(g) if aventure else Terrain.new(g)
 	physique = avec_physique and mode != "menu"
 	bot = mode == "menu"
 	armes = Armes.new(self)
@@ -113,11 +121,17 @@ func _init(nouveau_mode := "menu", avec_physique := false) -> void:
 	cab.r = 21.0
 	cab.hp = 120.0
 	cab.maxi = 120.0
-	cab.p = Vector2(0, route_y(0))
+	cab.p = Vector2(0, Terrain.route_y(0))
+	if aventure:
+		var k: Carte = terrain
+		cab.p = k.noeuds[Carte.DEPART]
+		cab.a = (k.passages(Carte.DEPART)[0].p - cab.p).angle()
+		cab.ta = cab.a
+		ici = Carte.DEPART
+		vues[ici] = true
 	cam = cab.p
 	for i in range(420, 0, -1):
 		path.append(cab.p - cab.dir() * i * PAS)
-	arsenal = _tire_arsenal()
 	if mode == "menu":
 		var l := ["gat", "fla", "can", "tes", "roq", "bou"]
 		for i in l.size():
@@ -130,42 +144,13 @@ func libere() -> void:
 	elem.P = null
 	hostiles.P = null
 	for e in ens:
-		e.har = null
 		e.cible = null
 		e.proie = null
 	for b in bal:
 		b.vus.clear()
 		b.c = null
 	retards.clear()
-	cables.clear()
 	boss.clear()
-
-
-static func route_y(x: float) -> float:
-	return 420.0 * sin(x / 1300.0) + 160.0 * sin(x / 470.0)
-
-
-func _tire_arsenal() -> Array[String]:
-	# huit remorques par partie, dont toujours deux paires qui se combinent
-	var a: Array[String] = []
-	var paires: Array = Reglages.PAIRES.duplicate()
-	paires.shuffle()
-	for i in 2:
-		for id in paires[i]:
-			if not a.has(id):
-				a.append(id)
-	var aide := Reglages.REM.keys().filter(func(i): return not Reglages.REM[i].has("arme"))
-	var arme := Reglages.REM.keys().filter(func(i): return Reglages.REM[i].has("arme") and not a.has(i))
-	if not aide.any(func(i): return a.has(i)):
-		a.append(aide.pick_random())
-	if randf() < 0.5:
-		var i: String = aide.pick_random()
-		if not a.has(i):
-			a.append(i)
-	arme.shuffle()
-	while a.size() < 8:
-		a.append(arme.pop_back())
-	return a
 
 
 # ---------------- monde infini, par tuiles ----------------
@@ -175,18 +160,19 @@ func tuile(c: Vector2i) -> Array:
 	var l: Array[Objet] = []
 	monde[c] = l
 	var al := RandomNumberGenerator.new()
-	al.seed = hash(c) + 11
+	al.seed = hash(c) + 11 + terrain.graine
+	if aventure: return _seme(c, l, al)
 	for q in int(al.randf() * 3.4) + 1:
 		var p := (Vector2(c) + Vector2(al.randf(), al.randf())) * TUILE
 		var u := al.randf()
 		var a := al.randf() * TAU
-		if p.distance_to(Vector2(0, route_y(0))) < 330.0:
+		if p.distance_to(Vector2(0, Terrain.route_y(0))) < 330.0:
 			continue
-		if absf(p.y - route_y(p.x)) < 95.0:
+		if terrain.ecart_route(p) < 95.0:
 			if u < 0.3:
-				_pose(l, "epave", Vector2(p.x, route_y(p.x) + (-60.0 if al.randf() < 0.5 else 60.0)), a, 22, 1)
+				_pose(l, "epave", Vector2(p.x, Terrain.route_y(p.x) + (-60.0 if al.randf() < 0.5 else 60.0)), a, 22, 1)
 			elif u < 0.36:
-				_pose(l, "panneau", Vector2(p.x, route_y(p.x) + 88.0), 0.0, 0, 0)
+				_pose(l, "panneau", Vector2(p.x, Terrain.route_y(p.x) + 88.0), 0.0, 0, 0)
 			continue
 		if u < 0.34:
 			var k := al.randi() % 9
@@ -205,6 +191,27 @@ func tuile(c: Vector2i) -> Array:
 			_pose(l, "epave", p, a, 22, 1)
 		elif u < 0.95:
 			_pose(l, "derrick", p, 0.0, 30, 2)
+	return l
+
+
+## Le décor de la grande carte : clairsemé, jamais sur une piste ni dans une falaise.
+func _seme(c: Vector2i, l: Array[Objet], al: RandomNumberGenerator) -> Array:
+	for q in int(al.randf() * 2.6):
+		var p := (Vector2(c) + Vector2(al.randf(), al.randf())) * TUILE
+		var u := al.randf()
+		var a := al.randf() * TAU
+		if terrain.ecart_route(p) < 130.0 or p.distance_to(cab.p) < 260.0: continue
+		if u < 0.40:
+			var k := al.randi() % 9
+			_pose(l, "roc%d" % k, p, 0.0, [22, 35, 55][k % 3], 2)
+		elif u < 0.56: _pose(l, "arbre", p, a, 0, 0)
+		elif u < 0.74:
+			for b in 1 + al.randi() % 3:
+				_pose(l, "cactus", p + Vector2(al.randf(), al.randf()) * 90.0, al.randf() * TAU, 0, 0)
+		elif u < 0.86: _pose(l, "os", p, a, 0, 0)
+		elif u < 0.95: _pose(l, "epave", p, a, 22, 1)
+		else:
+			for b in 2: _pose(l, "baril", p + Vector2(al.randf(), al.randf()) * 44.0, a, 11, 0).bar = true
 	return l
 
 
@@ -440,6 +447,7 @@ func tue(e: Engin) -> void:
 		return
 	e.mort = true
 	kills += 1
+	gagne_argent(Reglages.PRIME.get(e.id, 1))
 	combo += 1
 	combo_t = 2.2
 	var R: float = {"moto": 34, "jeep": 52, "kami": 74, "brute": 80, "mort": 60, "elite": 130, "bossw": 120, "bosst": 220}.get(e.id, 50)
@@ -465,6 +473,33 @@ func tue(e: Engin) -> void:
 		banniere.emit("Remorque détruite", "La cabine du Léviathan est à nu !" if hostiles.wagons_boss().is_empty() else "")
 	if e.id == "bosst":
 		victoire()
+
+
+func gagne_argent(v: float) -> void:
+	if paye: argent += v * m.gain
+
+
+## 0 au départ, puis 1 de plus par case parcourue : les ennemis durcissent avec la distance.
+func danger() -> int:
+	var d := (ici - Carte.DEPART).abs()
+	return maxi(d.x, d.y)
+
+
+func durete() -> float:
+	if aventure: return 1.0 + danger() * 0.12 + t / 900.0
+	return 1.0 + t / 210.0 + cycle * 0.7
+
+
+func _explore() -> void:
+	(terrain as Carte).anticipe(ici)
+	var c := Carte.case_de(cab.p)
+	if c == ici or not Carte.dedans(c): return
+	ici = c
+	if vues.has(c): return
+	vues[c] = true
+	gagne_argent(Reglages.PRIME_CASE)
+	texte(cab.p, "Case %s : +%d pièces" % [Carte.nom(c), roundi(Reglages.PRIME_CASE * m.gain)] if paye else "Case " + Carte.nom(c), "ffd84a", 24, 1.8)
+	son.emit("choix", 1.0)
 
 
 func butin(p: Vector2, k: String) -> void:
@@ -650,11 +685,12 @@ func maj(dt0: float) -> void:
 	shake *= 1.0 - minf(1.0, 6.0 * dt0)
 	if not cab.mort:
 		_conduit(dt)
+		if aventure: _explore()
 	_file(dt, dt0)
 	cab.fl -= dt
 	if not cab.mort and mode == "jeu":
 		armes.toit(dt)
-		cab.hp = minf(cab.maxi, cab.hp + eff.heal * dt)
+		cab.hp = minf(cab.maxi, cab.hp + (eff.heal + m.soin) * dt)
 		sh_t -= dt
 		if sh_t <= 0.0:
 			sh = minf(sh_max, sh + sh_max * 0.3 * eff.vit * dt)
@@ -697,7 +733,7 @@ func _conduit(dt: float) -> void:
 	var tour: float = 2.75 * m.turn * (0.85 if sur_nitro else 1.25 if frein else 1.0)
 	if bot:
 		var x := c.p.x + 260.0
-		c.a = Outil.tourne(c.a, atan2(route_y(x) + sin(rt * 0.5) * 130.0 - c.p.y, 260.0), tour * dt)
+		c.a = Outil.tourne(c.a, atan2(Terrain.route_y(x) + sin(rt * 0.5) * 130.0 - c.p.y, 260.0), tour * dt)
 	else:
 		if cmd_tourne != 0.0:
 			c.vr = lerpf(c.vr, cmd_tourne * tour, minf(1.0, 14.0 * dt))
@@ -741,6 +777,18 @@ func _conduit(dt: float) -> void:
 					encaisse(c, 5)
 					etincelles(c.p - nn * 18.0, 10)
 					c.v *= 0.5
+	var paroi := terrain.repousse(c)
+	if paroi != Vector2.ZERO:
+		var face := -c.dir().dot(paroi)
+		if face > 0.0:
+			var t1 := paroi.angle() + PI / 2.0
+			var t2 := paroi.angle() - PI / 2.0
+			c.a = Outil.tourne(c.a, t1 if absf(Outil.ecart(c.a, t1)) < absf(Outil.ecart(c.a, t2)) else t2, 5.0 * dt)
+			if mur_t < rt and face > 0.5 and c.v > 120.0:
+				mur_t = rt + 0.8
+				encaisse(c, 5)
+				etincelles(c.p - paroi * 18.0, 10)
+				c.v *= 0.5
 	var l := path[path.size() - 1]
 	while true:
 		var q := l.distance_to(c.p)
@@ -896,7 +944,7 @@ func _dangers(dt: float) -> void:
 
 
 func _ramasse(dt: float) -> void:
-	var mag: float = 105.0 + eff.mag
+	var mag: float = 105.0 + eff.mag + m.mag
 	for g in gems:
 		g.t += dt
 		g.p += g.v * dt
