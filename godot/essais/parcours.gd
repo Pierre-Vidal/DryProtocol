@@ -47,7 +47,7 @@ func _parois() -> void:
 	var pire := 0.0
 	var c := Engin.new()
 	for i in 40:
-		c.p = Carte.coin(Vector2i(3, 4)) + Vector2(Carte.CASE / 2.0, 500.0 + i * 70.0)
+		c.p = Carte.coin(Vector2i(3, 4)) + Vector2(Carte.CASE / 2.0, 300.0 + i * 50.0)
 		c.a = i * TAU / 40.0
 		if k.falaise(c.p.x, c.p.y) > 0: continue
 		for q in 700:
@@ -61,6 +61,42 @@ func _parois() -> void:
 			var l := k.passages(Vector2i(x, y))
 			if l.is_empty() or l.any(func(q): return k.falaise(q.p.x, q.p.y) > 0.05): portes += 1
 	verifie(portes == 0, "chaque case a au moins un passage, et tous sont ouverts (%d ratés)" % portes)
+
+
+## Le camion est d'un côté d'une falaise, l'ennemi juste de l'autre : il doit trouver le passage.
+func _contourne() -> void:
+	var arrives := 0
+	var pire := 0.0
+	var total := 0
+	for x in [2, 8, 14, 20, 26]:
+		var Q := Partie.new("jeu", false, true)
+		var k: Carte = Q.terrain
+		var c := Vector2i(x, 5)
+		var q: Dictionary
+		var ici := Vector2.ZERO
+		var la := Vector2.ZERO
+		for essai in 400:              # deux endroits libres, face à face, que la falaise sépare
+			q = k.passages(c).pick_random()
+			var t: Vector2 = q.n.orthogonal() * randf_range(-900.0, 900.0)
+			ici = q.p + q.n * 560.0 + t
+			la = q.p - q.n * 560.0 + t
+			var w := Chemin.new(k, ici) if k.falaise(ici.x, ici.y) == 0.0 and k.falaise(la.x, la.y) == 0.0 else null
+			if w and not w.voit(ici, la) and w.loin(la) < 60.0: break
+		Q.cab.p = ici
+		Q.hostiles.chemin = Chemin.new(k, Q.cab.p)
+		for id in ["moto", "jeep", "kami", "brute", "mort"]:
+			total += 1
+			var e: Engin = Q.hostiles.cree(id, la)
+			var s := 0.0
+			while s < 30.0 and (e.p.distance_to(Q.cab.p) > 420.0 or not Q.hostiles.chemin.voit(e.p, Q.cab.p)):
+				e.pre = 0.0
+				Q.hostiles.chemin.maj(Q.cab.p)
+				Q.hostiles._conduit(e, 1.0 / 30.0)
+				s += 1.0 / 30.0
+			if s < 30.0: arrives += 1
+			pire = maxf(pire, s)
+		Q.libere()
+	verifie(arrives == total, "les ennemis contournent les falaises : %d sur %d arrivent, le plus lent en %.0f s" % [arrives, total, pire])
 
 
 func _ready() -> void:
@@ -151,6 +187,7 @@ func _ready() -> void:
 	await images(5)
 	verifie(j.P.mode == "jeu" and not j.ui.ecrans.carte.visible, "Tab la referme")
 	_parois()
+	_contourne()
 	j.P.argent = 57.0
 	touche(KEY_ESCAPE, true); touche(KEY_ESCAPE, false)
 	await images(3)

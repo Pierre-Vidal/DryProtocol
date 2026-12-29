@@ -13,11 +13,13 @@ Pas encore convertis : zombies, tutoriel, carnet des combos (leurs modèles sont
 
 Commandes : Q et D, flèches ou souris pour tourner, Espace ou clic pour la nitro, S pour freiner, Échap pour la pause, M pour le son, F11 pour le plein écran, Tab pour la carte en aventure.
 
-**Le sol** est en voxel : plat le plus souvent, avec des bosses et des creux. Ils ne changent pas la conduite, sauf les falaises de l'aventure, qui bloquent tout le monde. Les réglages sont dans `godot/jeu/terrain.gd`.
+**Le sol** est en voxel : plat presque partout, avec de petites bosses et de petits creux. Ils ne changent pas la conduite, sauf les falaises de l'aventure, qui bloquent tout le monde. Les réglages sont dans `godot/jeu/terrain.gd`.
 
 **Le garage.** Chaque ennemi détruit rapporte des pièces, gardées même si on perd. Elles achètent des améliorations du camion qui restent pour toutes les parties. Noms, effets et prix sont dans `LISTE`, en haut de `godot/jeu/garage.gd`.
 
-**L'aventure.** Une carte de 30 cases sur 10 (A1 à J30), refaite au hasard à chaque départ. Des falaises séparent les cases, avec un ou plusieurs passages reliés par des pistes. Une case découverte rapporte 15 pièces, et les ennemis sont plus durs loin du départ. Il n'y a pas encore de lieux spéciaux. Le code est dans `godot/jeu/carte.gd`.
+**L'aventure.** Une carte de 30 cases sur 10 (A1 à J30), refaite au hasard à chaque départ. Des falaises séparent les cases, avec un ou plusieurs passages. Une seule piste traverse la carte, du départ jusqu'au bord droit. La ferraille (XP) vient toute seule, donc la grue magnétique n'y est pas proposée. Une case découverte rapporte 15 pièces, et les ennemis sont plus durs loin du départ. Il n'y a pas encore de lieux spéciaux. Le code est dans `godot/jeu/carte.gd`. La taille d'une case est `CASE`, en haut du fichier.
+
+**Les ennemis** contournent les falaises et les rochers (`godot/jeu/chemin.gd`). Leur nombre en aventure se règle dans `_patrouilles`, dans `godot/jeu/ennemis.gd`.
 
 | Dossier | Contenu |
 | --- | --- |

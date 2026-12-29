@@ -53,6 +53,11 @@ static func carte_remorque(P: Partie, id: String, lv := 1) -> Dictionary:
 	return {"rar": 0, "mod": id, "lv": lv, "tag": "Nouvelle remorque, " + ("arme" if R.has("arme") else "soutien"), "nom": R.nom, "tx": R.niv[0].t, "f": func(): P.ajoute(id, lv)}
 
 
+## Les remorques qu'on peut trouver. En aventure l'XP vient toute seule : la grue magnétique ne sert à rien.
+static func remorques(P: Partie) -> Array:
+	return Reglages.REM.keys().filter(func(i): return i != "aim" or not P.aventure)
+
+
 static func _ameliore(P: Partie, i: int) -> Dictionary:
 	var r := P.rem[i]
 	var R: Dictionary = Reglages.REM[r.id]
@@ -90,7 +95,7 @@ static func propose(P: Partie) -> Array[Dictionary]:
 		vu["u%d" % sur] = true
 		out.append(_ameliore(P, sur))
 	if n < 5:
-		var l := Reglages.REM.keys().filter(func(i): return not P.rem.any(func(r): return r.id == i))
+		var l := remorques(P).filter(func(i): return not P.rem.any(func(r): return r.id == i))
 		if not l.is_empty():
 			var id: String = l.pick_random()
 			vu["n" + id] = true
@@ -99,7 +104,7 @@ static func propose(P: Partie) -> Array[Dictionary]:
 		if out.size() >= 3: break
 		match Ennemis._tire({"new": (11.0 if n < 4 else 7.0) if n < Reglages.MAXREM else 0.0, "up": 3 + n * 1.2 if P.rem.any(func(r): return r.lv < 5) else 0.0, "glo": 5.0}):
 			"new":
-				var id: String = Reglages.REM.keys().pick_random()
+				var id: String = remorques(P).pick_random()
 				var deja := P.rem.filter(func(r): return r.id == id).size()
 				if vu.has("n" + id) or (deja and randf() < 0.55) or (not Reglages.REM[id].has("arme") and deja >= 2): continue
 				vu["n" + id] = true

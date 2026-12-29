@@ -27,10 +27,10 @@ static func route_y(x: float) -> float:
 ## Bosse ou creux à cet endroit, en voxels. Zéro sur les grandes zones plates.
 func bosse(x: float, y: float) -> float:
 	var n := bosses.get_noise_2d(x, y)
-	if n > 0.31:
-		return minf(48.0, (n - 0.31) * 170.0)
-	if n < -0.34:
-		return maxf(-30.0, (n + 0.34) * 130.0)
+	if n > 0.40:
+		return minf(24.0, (n - 0.40) * 110.0)
+	if n < -0.44:
+		return maxf(-18.0, (n + 0.44) * 90.0)
 	return 0.0
 
 
@@ -56,6 +56,11 @@ func falaise(_x: float, _y: float) -> float:
 ## Prépare ce qu'il faut pour cette zone, avant de la calculer dans un autre fil.
 func prepare(_zone: Rect2) -> void:
 	pass
+
+
+## Peut-on déjà interroger cet endroit sans rien calculer de long ?
+func pret(_p: Vector2) -> bool:
+	return true
 
 
 ## Distance à la route ou à la piste, pour ne rien poser dessus.

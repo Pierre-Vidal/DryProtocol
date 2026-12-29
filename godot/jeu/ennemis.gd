@@ -7,10 +7,12 @@ const POIDS := {"cab": 6.0, "rem": 3.5, "boss": 60.0}
 var P: Partie
 var evt := 0
 var spawn := 1.5
+var chemin: Chemin
 
 
 func _init(partie: Partie) -> void:
 	P = partie
+	if P.terrain.murs: chemin = Chemin.new(P.terrain, (P.terrain as Carte).noeuds[Carte.DEPART])
 
 
 func cree(id: String, p: Vector2) -> Engin:
@@ -40,10 +42,12 @@ func cree(id: String, p: Vector2) -> Engin:
 
 func bord(devant := 0.65) -> Vector2:
 	var p := P.cab.p
-	for i in 12:
+	for i in 24:
 		var a := P.cab.a + randf_range(-1.2, 1.2) if randf() < devant else randf() * TAU
 		p = P.cab.p + Outil.cap(a) * (P.vue_r + randf_range(50, 130))
-		if P.terrain.falaise(p.x, p.y) <= 0.0: break
+		if chemin == null: break
+		# un endroit d'où l'on peut vraiment venir, sans trop long détour
+		if chemin.loin(p) * Chemin.PAS < P.cab.p.distance_to(p) * (1.7 if i < 14 else 4.0): break
 	return p
 
 
@@ -99,15 +103,15 @@ func _vagues(dt: float) -> void:
 		cree(id, p + Vector2(i * 34, randf_range(-30, 30)))
 
 
-## Aventure : le désert est calme, avec de temps en temps une petite patrouille, plus dure loin du départ.
+## Aventure : des bandes arrivent sans arrêt, plus nombreuses et plus dures loin du départ.
 func _patrouilles(dt: float) -> void:
 	for e in P.ens:            # ceux qu'on a semés abandonnent
 		if e.p.distance_to(P.cab.p) > P.vue_r + 700.0: e.mort = true
 	spawn -= dt
 	var g := P.danger()
-	if spawn > 0.0 or P.ens.size() >= mini(26, 6 + g): return
-	spawn = randf_range(7.0, 12.0) / (1.0 + g * 0.04)
-	var id := _tire({"moto": 10.0, "jeep": 5.0 if P.t > 20 or g > 0 else 0.0, "kami": 3.0 if g >= 2 else 0.0, "brute": 2.5 if g >= 4 else 0.0, "mort": 2.5 if g >= 6 else 0.0, "elite": 0.7 if g >= 5 else 0.0})
+	if spawn > 0.0 or P.ens.size() >= mini(40, mini(20, 6 + int(P.t / 5.0)) + g * 2): return
+	spawn = randf_range(0.8, 1.6) / (1.0 + g * 0.06)
+	var id := _tire({"moto": 10.0, "jeep": 5.0 if P.t > 20 or g > 0 else 0.0, "kami": 3.0 if g >= 1 else 0.0, "brute": 2.0 if g >= 3 else 0.0, "mort": 2.0 if g >= 4 else 0.0, "elite": 0.4 if g >= 6 else 0.0})
 	var p := bord(0.5)
 	for i in (randi_range(2, 4) + g / 5 if id == "moto" else 1 + randi() % 2 if id == "jeep" or id == "kami" else 1):
 		cree(id, p + Vector2(i * 34, randf_range(-30, 30)))
@@ -132,6 +136,7 @@ func mortier(p: Vector2, r: float, d: float, delai := 1.2) -> void:
 
 # ---------------- boucle ----------------
 func maj(dt: float) -> void:
+	if chemin: chemin.maj(P.cab.p)
 	_vagues(dt)
 	for e in P.ens.duplicate():
 		if not e.mort and not e.lourd:
@@ -204,8 +209,12 @@ func _conduit(e: Engin, dt: float) -> void:
 	if P.terrain.murs:
 		var paroi := P.terrain.repousse(e)
 		if paroi != Vector2.ZERO and e.dir().dot(paroi) < 0.0:      # il longe la paroi
-			e.a = Outil.tourne(e.a, paroi.angle() + PI / 2.0 * e.cote, 6.0 * dt)
+			var but := e.via if e.via != Vector2.INF else P.cab.p
+			var sens := 1.0 if paroi.orthogonal().dot(but - e.p) < 0.0 else -1.0      # du côté où il veut aller
+			e.a = Outil.tourne(e.a, paroi.angle() + PI / 2.0 * sens, 6.0 * dt)
 			e.v *= 1.0 - minf(1.0, 1.5 * dt)
+			e.ch = 0.0
+			e.pense = 0.0
 	for o in P.objets(e.p, e.r):
 		var q := o.p.distance_to(e.p)
 		if o.r <= 0.0 or q >= o.r + e.r * 0.8: continue
@@ -223,6 +232,36 @@ func _conduit(e: Engin, dt: float) -> void:
 	_contact(e)
 	if P.physique:
 		_heurte(e)
+
+
+## Regarde où passer : tout droit si la voie est libre, sinon par le chemin qui contourne les falaises.
+func _oriente(e: Engin, but: Vector2) -> void:
+	e.pense = randf_range(0.09, 0.15)
+	e.via = Vector2.INF
+	e.voit = true
+	if chemin:
+		e.voit = chemin.voit(e.p, P.cab.p)
+		if not chemin.voit(e.p, but):
+			e.via = P.cab.p if e.voit and e.fuite <= 0.0 else chemin.etape(e.p)
+	if e.via != Vector2.INF: but = e.via
+	# un rocher ou une paroi juste devant ? on prend l'angle libre le plus proche
+	var L := minf(e.r + 45.0 + e.v * 0.4, e.p.distance_to(but))
+	var a := (but - e.p).angle()
+	var gene := P.objets(e.p, L + 60.0).filter(func(o: Objet): return o.dur == 2 and o.r > 0.0)
+	var c := signf(e.devie) if e.devie != 0.0 else e.cote
+	e.devie = 0.0
+	for q in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
+		if _libre(e, e.p + Outil.cap(a + q * c) * L, gene):
+			e.devie = q * c
+			return
+
+
+func _libre(e: Engin, p: Vector2, gene: Array[Objet]) -> bool:
+	if chemin and not chemin.voit(e.p, p): return false
+	for o in gene:
+		var R := o.r + e.r * 0.8 + 6.0
+		if o.p.distance_squared_to(Geometry2D.get_closest_point_to_segment(o.p, e.p, p)) < R * R: return false
+	return true
 
 
 func _pilote(e: Engin, D: float, lent: float, dt: float) -> void:
@@ -244,7 +283,7 @@ func _pilote(e: Engin, D: float, lent: float, dt: float) -> void:
 					but = s.p + s.dir() * 40.0
 					vm = e.vm * 1.45
 			e.ta = Outil.tourne(e.ta, (c.p - e.p).angle(), 5 * dt)
-			if e.tir <= 0.0 and D < 430.0 and not c.mort:
+			if e.tir <= 0.0 and D < 430.0 and not c.mort and (e.voit or not j):
 				if j:
 					e.raf += 1
 					var s: Engin = c if randf() < 0.6 else P.segments().pick_random()
@@ -270,7 +309,7 @@ func _pilote(e: Engin, D: float, lent: float, dt: float) -> void:
 				if e.pre <= 0.0:
 					e.ch = 0.95
 					e.a = (c.p + c.dir() * c.v * 0.4 - e.p).angle()
-			elif e.tir <= 0.0 and D < 380.0:
+			elif e.tir <= 0.0 and D < 380.0 and e.voit:
 				e.pre = 0.65
 				e.tir = randf_range(3.2, 4.6)
 			if e.id == "elite":
@@ -289,8 +328,16 @@ func _pilote(e: Engin, D: float, lent: float, dt: float) -> void:
 				but = e.p * 2.0 - c.p + c.dir() * 200.0
 	if e.pre > 0.0:
 		e.a = Outil.tourne(e.a, (c.p - e.p).angle(), 4 * dt)
+	elif e.ch > 0.0:
+		e.a = Outil.tourne(e.a, (but - e.p).angle(), e.turn * 0.1 * dt)
 	else:
-		e.a = Outil.tourne(e.a, (but - e.p).angle(), e.turn * (0.1 if e.ch > 0.0 else 1.0) * dt)
+		e.pense -= dt
+		if e.pense <= 0.0: _oriente(e, but)
+		if e.via != Vector2.INF: but = e.via
+		var cap := (but - e.p).angle() + e.devie
+		e.a = Outil.tourne(e.a, cap, e.turn * (1.35 if e.via != Vector2.INF or e.devie != 0.0 else 1.0) * dt)
+		if e.via != Vector2.INF or e.devie != 0.0:         # il lève le pied dans les virages serrés
+			vm *= 1.0 - 0.5 * clampf(absf(Outil.ecart(e.a, cap)) - 0.4, 0.0, 1.0)
 	if D > P.vue_r * 0.9:
 		vm *= 1.25
 	e.v += (vm * lent - e.v) * minf(1.0, 3.2 * dt)

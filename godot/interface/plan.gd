@@ -41,7 +41,7 @@ func _draw() -> void:
 			draw_rect(Rect2(o + Vector2(q) * c, Vector2(c, c)), SABLE if vue else CACHE)
 			draw_rect(Rect2(o + Vector2(q) * c, Vector2(c, c)), Color(ENCRE, 0.22), false, 1.0)
 	for q: Vector2i in P.vues:
-		for s in k.passages(q):
+		for s in k.sur_route(q):
 			var l := k.trace(q, s, 10)
 			for i in l.size(): l[i] = o + (l[i] - Carte.ORIGINE) * e
 			draw_polyline(l, PISTE, 3.0)

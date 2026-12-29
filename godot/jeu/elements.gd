@@ -393,8 +393,20 @@ func _reactions() -> void:
 	for f in P.filets:
 		if f.feu > 0.0:
 			meche.append([f.p, 12.0])
+	# les flammes rangées par carrés de 40 : une traînée ne regarde que celles de son carré
+	var carres := {}
+	if not P.filets.is_empty():
+		for q in meche:
+			var R: float = q[1] + 13.0
+			for x in range(floori((q[0].x - R) / 40.0), floori((q[0].x + R) / 40.0) + 1):
+				for y in range(floori((q[0].y - R) / 40.0), floori((q[0].y + R) / 40.0) + 1):
+					var c := Vector2i(x, y)
+					if carres.has(c): carres[c].append(q)
+					else: carres[c] = [q]
 	for f in P.filets:
-		if f.feu <= 0.0 and meche.any(func(q): return q[0].distance_to(f.p) < q[1] + 13.0):
+		if f.feu > 0.0: continue
+		var pres = carres.get(Vector2i((f.p / 40.0).floor()))
+		if pres and pres.any(func(q): return q[0].distance_to(f.p) < q[1] + 13.0):
 			f.feu = 0.7
 			f.t = 0.7
 			decouvre("Traînée de poudre", f.p)

@@ -1,22 +1,23 @@
 class_name Carte
 extends Terrain
 ## La grande carte du mode aventure : 30 cases sur 10, de A1 à J30, séparées par des falaises.
-## Chaque case a un ou plusieurs passages vers ses voisines, tirés au sort à chaque départ. Une piste relie les passages.
+## Chaque case a un ou plusieurs passages vers ses voisines, tirés au sort à chaque départ. Une seule piste traverse la carte ; ailleurs, c'est le sable.
 
 const COLS := 30
 const LIGNES := 10
-const CASE := 3840.0
+const CASE := 2640.0
 const ORIGINE := Vector2(-COLS, -LIGNES) * CASE / 2.0
 const DEPART := Vector2i(0, 4)         # E1
 const LARGEUR := 250.0                 # demi-largeur d'un passage
 const PAS_GRILLE := 60.0
-const NG := 65                         # points par côté dans la grille des pistes d'une case
+const NG := 45                         # points par côté dans la grille des pistes d'une case
 const LOIN := 300.0
 
 var est := {}                  # case -> places des passages vers la case de droite
 var sud := {}                  # case -> places des passages vers la case du dessous
-var noeuds := {}               # case -> carrefour des pistes
-var pistes := []               # par case : distance à la piste la plus proche, sur une grille
+var noeuds := {}               # case -> milieu, où se rejoignent les chemins
+var route := {}                # case -> les cases voisines que la piste relie
+var pistes := []               # par case : [distance au chemin libre le plus proche, distance à la piste], sur une grille
 var avance := {}               # case en cours de préparation
 var courbe := FastNoiseLite.new()
 var rochers := FastNoiseLite.new()
@@ -31,6 +32,7 @@ func _init(g := 0) -> void:
 		q[0].fractal_octaves = 2
 	pistes.resize(COLS * LIGNES)
 	_tire_passages()
+	_tire_route()
 
 
 # ---------------- les cases ----------------
@@ -73,7 +75,7 @@ func _tire_passages() -> void:
 		var d: Vector2i = l[al.randi() % l.size()]
 		vues[d] = true
 		pile.append(d)
-		_cote(c, d).append(al.randf_range(0.2, 0.8) * CASE)
+		_cote(c, d).append(al.randf_range(0.27, 0.73) * CASE)
 	# puis d'autres passages au hasard, pour avoir le choix
 	for x in COLS:
 		for y in LIGNES:
@@ -82,8 +84,33 @@ func _tire_passages() -> void:
 				if not dedans(c + v): continue
 				var l := _cote(c, c + v)
 				if al.randf() < (0.5 if l.is_empty() else 0.2):
-					var q := al.randf_range(0.2, 0.8) * CASE
+					var q := al.randf_range(0.27, 0.73) * CASE
 					if l.is_empty() or absf(l[0] - q) > LARGEUR * 4.0: l.append(q)
+
+
+## La piste : le chemin le plus court du départ jusqu'à la dernière colonne.
+func _tire_route() -> void:
+	var de := {DEPART: DEPART}
+	var f := [DEPART]
+	while not f.is_empty():
+		var c: Vector2i = f.pop_front()
+		if c.x == COLS - 1:
+			while c != DEPART:
+				var a: Vector2i = de[c]
+				for q in [[a, c], [c, a]]:
+					if not route.has(q[0]): route[q[0]] = []
+					route[q[0]].append(q[1])
+				c = a
+			return
+		for q in passages(c):
+			if not de.has(q.vers):
+				de[q.vers] = c
+				f.append(q.vers)
+
+
+## Les passages de cette case où passe la piste.
+func sur_route(c: Vector2i) -> Array:
+	return route.get(c, []).map(func(v): return passages(c).filter(func(q): return q.vers == v)[0])
 
 
 func _cote(a: Vector2i, b: Vector2i) -> Array:
@@ -104,21 +131,21 @@ func passages(c: Vector2i) -> Array[Dictionary]:
 	return l
 
 
-## La piste d'un passage jusqu'au carrefour de la case.
+## Le chemin d'un passage jusqu'au milieu de la case, toujours libre de roche.
 func trace(c: Vector2i, q: Dictionary, n: int) -> PackedVector2Array:
 	var l := PackedVector2Array()
 	var fin: Vector2 = noeuds[c]
 	for i in n + 1:
 		var f := i / float(n)
-		l.append((q.p as Vector2).bezier_interpolate(q.p + q.n * 900.0, fin + (q.p - fin) * 0.35, fin, f))
+		l.append((q.p as Vector2).bezier_interpolate(q.p + q.n * 620.0, fin + (q.p - fin) * 0.35, fin, f))
 	return l
 
 
-func _grille() -> PackedFloat32Array:
+func _grille() -> Array:
 	var g := PackedFloat32Array()
 	g.resize(NG * NG)
 	g.fill(LOIN)
-	return g
+	return [g, g.duplicate()]
 
 
 ## Prépare d'avance les cases voisines, un petit bout de piste par image, pour ne jamais faire attendre le jeu.
@@ -132,24 +159,28 @@ func anticipe(c: Vector2i) -> void:
 					return
 		return
 	if not avance.l.is_empty():
-		avance.g = _dessine_pistes(avance.c, avance.l.slice(-2), avance.g)
-		avance.l.resize(maxi(0, avance.l.size() - 2))
+		avance.g = _dessine_pistes(avance.c, avance.l.slice(-4), avance.g)
+		avance.l.resize(maxi(0, avance.l.size() - 4))
 	if avance.l.is_empty():
 		var n: int = avance.c.x + avance.c.y * COLS
 		if pistes[n] == null: pistes[n] = avance.g
 		avance = {}
 
 
-## Tous les bouts de piste d'une case : [début, fin].
+## Tous les bouts de chemin d'une case : [début, fin, est-ce la piste ?].
 func _traits(c: Vector2i) -> Array:
 	var out := []
+	var r := sur_route(c)
 	for q in passages(c):
-		var l := trace(c, q, 36)
-		for i in range(1, l.size()): out.append([l[i - 1], l[i]])
+		var l := trace(c, q, 26)
+		var piste := r.has(q)
+		for i in range(1, l.size()): out.append([l[i - 1], l[i], piste])
 	return out
 
 
-func _dessine_pistes(c: Vector2i, traits: Array, g: PackedFloat32Array) -> PackedFloat32Array:
+func _dessine_pistes(c: Vector2i, traits: Array, deux: Array) -> Array:
+	var g: PackedFloat32Array = deux[0]
+	var g2: PackedFloat32Array = deux[1]
 	var o := coin(c)
 	const R := int(LOIN / PAS_GRILLE)
 	for s in traits:
@@ -161,7 +192,8 @@ func _dessine_pistes(c: Vector2i, traits: Array, g: PackedFloat32Array) -> Packe
 				var p := Vector2(x, y) * PAS_GRILLE
 				var d := p.distance_to(Geometry2D.get_closest_point_to_segment(p, a, b))
 				if d < g[x + y * NG]: g[x + y * NG] = d
-	return g
+				if s[2] and d < g2[x + y * NG]: g2[x + y * NG] = d
+	return [g, g2]
 
 
 func prepare(zone: Rect2) -> void:
@@ -173,14 +205,20 @@ func prepare(zone: Rect2) -> void:
 				pistes[x + y * COLS] = _dessine_pistes(Vector2i(x, y), _traits(Vector2i(x, y)), _grille())
 
 
-func _piste(x: float, y: float) -> float:
+func pret(p: Vector2) -> bool:
+	var c := case_de(p)
+	return not dedans(c) or pistes[c.x + c.y * COLS] != null
+
+
+## Distance au chemin libre le plus proche (quoi = 0) ou à la piste (quoi = 1).
+func _piste(x: float, y: float, quoi: int) -> float:
 	var u := (x - ORIGINE.x) / CASE
 	var v := (y - ORIGINE.y) / CASE
 	var cx := floori(u)
 	var cy := floori(v)
 	if cx < 0 or cy < 0 or cx >= COLS or cy >= LIGNES: return LOIN
 	if pistes[cx + cy * COLS] == null: prepare(Rect2(x, y, 0, 0))
-	var g: PackedFloat32Array = pistes[cx + cy * COLS]
+	var g: PackedFloat32Array = pistes[cx + cy * COLS][quoi]
 	u = (u - cx) * (NG - 1)
 	v = (v - cy) * (NG - 1)
 	var i := int(u)
@@ -190,7 +228,7 @@ func _piste(x: float, y: float) -> float:
 
 
 func ecart_route(p: Vector2) -> float:
-	return 0.0 if falaise(p.x, p.y) > 0.0 else _piste(p.x, p.y)
+	return 0.0 if falaise(p.x, p.y) > 0.0 else _piste(p.x, p.y, 1)
 
 
 # ---------------- le relief ----------------
@@ -224,7 +262,7 @@ func falaise(x: float, y: float) -> float:
 	if f < 1.0:                # quelques plateaux de roche, loin des pistes
 		var n := rochers.get_noise_2d(x, y)
 		if n > 0.36:
-			f = maxf(f, clampf((n - 0.36) / 0.07, 0.0, 1.0) * smoothstep(200.0, 290.0, _piste(x + ORIGINE.x, y + ORIGINE.y)))
+			f = maxf(f, clampf((n - 0.36) / 0.07, 0.0, 1.0) * smoothstep(200.0, 290.0, _piste(x + ORIGINE.x, y + ORIGINE.y, 0)))
 	return f
 
 
@@ -235,5 +273,5 @@ func sol(x: float, y: float) -> Vector2:
 		# deux gradins : un petit au pied, puis la grande paroi
 		var haut := 24.0 * smoothstep(0.05, 0.22, f) + 54.0 * smoothstep(0.52, 0.74, f)
 		return Vector2(h * (1.0 - f * 0.6) + haut, 2.0 if f > 0.06 else 0.0)
-	var d := _piste(x, y)
+	var d := _piste(x, y, 1)
 	return Vector2(h * lerpf(0.55, 1.0, smoothstep(60.0, 260.0, d)), 1.0 - smoothstep(26.0, 74.0, d))

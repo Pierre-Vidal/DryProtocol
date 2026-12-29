@@ -486,7 +486,7 @@ func danger() -> int:
 
 
 func durete() -> float:
-	if aventure: return 1.0 + danger() * 0.12 + t / 900.0
+	if aventure: return 1.0 + danger() * 0.12 + t / 420.0
 	return 1.0 + t / 210.0 + cycle * 0.7
 
 
@@ -512,7 +512,7 @@ func gemme(p: Vector2, val: int) -> void:
 			if g.k == "xp":
 				g.val += val
 				return
-	gems.append({"p": p, "k": "xp", "val": val, "t": randf() * 9.0, "v": Outil.cap(randf() * TAU) * 60.0, "tire": false, "w": 120.0, "pris": false})
+	gems.append({"p": p, "k": "xp", "val": val, "t": randf() * 9.0, "v": Outil.cap(randf() * TAU) * 60.0, "tire": aventure, "w": 120.0, "pris": false})
 
 
 func encaisse(s: Engin, d: float) -> void:

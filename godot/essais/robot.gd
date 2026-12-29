@@ -31,6 +31,9 @@ func _init() -> void:
 	var pire := 0
 	var lents := []
 	var pas := 0
+	var vus := 0                    # ennemis en vie, additionnés à chaque pas
+	var nez := 0                    # dont le nez contre une falaise
+	var pres := 0                   # dont près du camion
 	while P.t < float(opt.duree) and P.mode == "jeu" and Time.get_ticks_msec() - debut < 45000:
 		if opt.has("aventure"): _suit_piste(P)
 		# tourne en grands cercles, fonce de temps en temps, et ne meurt pas
@@ -43,11 +46,18 @@ func _init() -> void:
 		if u > 25000: lents.append("%.1f s : %d ms" % [P.t, u / 1000])
 		pire = maxi(pire, u)
 		pas += 1
+		if P.aventure:
+			for e in P.ens:
+				var q := e.p + e.dir() * (e.r + 6.0)
+				vus += 1
+				if P.terrain.falaise(q.x, q.y) > 0.06: nez += 1
+				if e.p.distance_to(P.cab.p) < 350.0: pres += 1
 	var ms := (Time.get_ticks_msec() - debut) / float(pas)
 	print("graine %s : %s jouées, mode %s, gagné %s, niveau %d, %d remorques, %d épaves, %d choix, %.2f ms par pas (pire %.1f)" % [opt.graine, Outil.duree(P.t), P.mode, P.gagne, P.lvl, P.rem.size(), P.kills, etat.choix, ms, pire / 1000.0])
 	if not lents.is_empty(): print("   pas lents : ", ", ".join(lents))
 	print("   ", ", ".join(etat.ban), ", argent ", roundi(P.argent))
 	if P.aventure: print("   cases : ", ", ".join(P.vues.keys().map(func(c): return Carte.nom(c))), ", dans la roche : %d pas, bloqué : %d pas" % [roche, bloque])
+	if vus: print("   ennemis : %.1f en moyenne, nez contre une falaise %.1f %% du temps, près du camion %.0f %%" % [vus / float(pas), 100.0 * nez / vus, 100.0 * pres / vus])
 	print("   combos : ", ", ".join(P.connus.keys()))
 	print("   dégâts : ", P.degats_par.keys())
 	P.libere()
