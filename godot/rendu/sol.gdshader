@@ -1,14 +1,13 @@
 shader_type spatial;
 render_mode specular_disabled;
-// Sable en blocs, roche des falaises, piste de l'aventure et route du mode principal. 1 unité de jeu = 0,1 m.
+// Sable en blocs, roche des falaises, et route de goudron. 1 unité de jeu = 0,1 m.
 uniform vec3 sable1 : source_color = vec3(0.835, 0.525, 0.275);
 uniform vec3 sable2 : source_color = vec3(0.790, 0.480, 0.245);
 uniform vec3 sable3 : source_color = vec3(0.875, 0.580, 0.320);
 uniform vec3 roche1 : source_color = vec3(0.530, 0.235, 0.130);
 uniform vec3 roche2 : source_color = vec3(0.430, 0.175, 0.100);
 uniform vec3 roche3 : source_color = vec3(0.635, 0.315, 0.175);
-uniform vec3 terre : source_color = vec3(0.655, 0.405, 0.225);
-uniform vec3 asphalte : source_color = vec3(0.420, 0.290, 0.205);
+uniform vec3 asphalte : source_color = vec3(0.125, 0.112, 0.110);
 uniform vec3 bande : source_color = vec3(0.900, 0.760, 0.520);
 uniform sampler2D relief : filter_nearest, repeat_enable;
 uniform float bloc = 6.0;
@@ -45,16 +44,18 @@ void fragment() {
 	float couche = mod(floor(q.y / 6.0) + floor(bruit(c * 0.05) * 2.0), 5.0);
 	vec3 r3 = couche < 1.0 ? roche2 : (couche < 3.0 ? roche1 : (couche < 4.0 ? roche3 : roche1 * 0.9));
 	col = mix(col, mix(r3, mix(roche1, roche3, 0.35 + 0.65 * step(0.45, bruit(c * 0.11))), haut * 0.8), step(1.5, sorte));
-	// la piste
+	// le goudron, usé et un peu ensablé
 	float usure = bruit(c * 0.09 + 90.0);
-	float piste = sorte > 1.5 ? 0.0 : step(0.25 + 0.5 * bruit(c * 0.35), sorte);
-	col = mix(col, terre * (0.94 + 0.12 * usure), piste * 0.9);
+	float dessus = mix(0.80, 0.97, step(0.24, usure));
+	float r2 = sorte > 1.5 ? 0.0 : step(0.25 + 0.5 * bruit(c * 0.35), sorte);
+	col = mix(col, asphalte * (0.92 + 0.16 * bruit(c * 0.4 + 11.0)), r2 * dessus);
+	col = mix(col, bande, step(1.2, sorte) * step(sorte, 1.5) * step(0.36, usure) * 0.8);
 	col *= 0.965 + 0.07 * g;
 	col *= g > 0.9945 ? 0.62 : 1.0;               // cailloux
 	if (grande_route) {
 		float e = abs(c.y * bloc - route(c.x * bloc)) + (bruit(c * 0.16) - 0.5) * 22.0;
 		float r = e < 60.0 ? 1.0 : (e < 74.0 ? 0.45 : 0.0);
-		col = mix(col, asphalte * (0.92 + 0.16 * g), r * mix(0.62, 0.95, step(0.36, usure)));
+		col = mix(col, asphalte * (0.92 + 0.16 * g), r * dessus);
 		float m = abs(monde.z - route(c.x * bloc));
 		col = mix(col, bande, step(m, 4.0) * step(mod(c.x * bloc, 78.0), 36.0) * step(0.42, usure) * 0.75);
 	}

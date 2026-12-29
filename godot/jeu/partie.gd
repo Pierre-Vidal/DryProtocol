@@ -125,7 +125,7 @@ func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false)
 	if aventure:
 		var k: Carte = terrain
 		cab.p = k.noeuds[Carte.DEPART]
-		cab.a = (k.passages(Carte.DEPART)[0].p - cab.p).angle()
+		cab.a = k.cap_depart
 		cab.ta = cab.a
 		ici = Carte.DEPART
 		vues[ici] = true

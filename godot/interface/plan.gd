@@ -5,7 +5,7 @@ extends Control
 const SABLE := Color("d9a866")
 const CACHE := Color("a97b49")
 const ROCHE := Color("6e3a22")
-const PISTE := Color("9a6a3c")
+const ROUTE := Color("3b3431")
 const PAPIER := Color("ecd9b0")
 const ENCRE := Color("2a160d")
 
@@ -41,10 +41,10 @@ func _draw() -> void:
 			draw_rect(Rect2(o + Vector2(q) * c, Vector2(c, c)), SABLE if vue else CACHE)
 			draw_rect(Rect2(o + Vector2(q) * c, Vector2(c, c)), Color(ENCRE, 0.22), false, 1.0)
 	for q: Vector2i in P.vues:
-		for s in k.sur_route(q):
-			var l := k.trace(q, s, 10)
-			for i in l.size(): l[i] = o + (l[i] - Carte.ORIGINE) * e
-			draw_polyline(l, PISTE, 3.0)
+		if not k.route.has(q): continue
+		var l: PackedVector2Array = k.route[q].duplicate()
+		for i in l.size(): l[i] = o + (l[i] - Carte.ORIGINE) * e
+		draw_polyline(l, ROUTE, 5.0)
 	for q: Vector2i in P.vues:
 		for v: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
 			_paroi(k, q, v, o, c, e)

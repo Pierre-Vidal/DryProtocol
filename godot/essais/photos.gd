@@ -42,15 +42,12 @@ func _ready() -> void:
 		for q in [2, 60, 115, 155, 195, 232]: if P.t > q: P.hostiles.evt += 1
 	if o.scene == "tempete": P.tempete = 99
 	var route := []
-	if P.aventure:             # roule sur la piste, vers le premier passage
+	if P.aventure:             # roule sur la route
 		P.bot = false
 		var k: Carte = P.terrain
-		var q: Dictionary = k.passages(P.ici)[0]
-		var l := k.trace(P.ici, q, 12)
-		l.reverse()
-		route = Array(l) + [q.p - q.n * 500.0]
-		P.cab.p = k.trace(P.ici, q, 40)[int(o.get("de", "30"))]
-		while route.size() > 1 and route[0].distance_to(q.p) > P.cab.p.distance_to(q.p) - 60.0: route.pop_front()
+		for c in k.route.keys().slice(0, 6): route.append_array(Array(k.route[c]))
+		route = route.slice(int(o.get("de", "16")))
+		P.cab.p = route.pop_front()
 		P.cab.a = (route[0] - P.cab.p).angle()
 		P.path.clear()
 		for i in range(420, 0, -1): P.path.append(P.cab.p - P.cab.dir() * i * P.PAS)

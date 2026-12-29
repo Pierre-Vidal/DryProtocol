@@ -1,7 +1,7 @@
 class_name Carte
 extends Terrain
 ## La grande carte du mode aventure : 30 cases sur 10, de A1 à J30, séparées par des falaises.
-## Chaque case a un ou plusieurs passages vers ses voisines, tirés au sort à chaque départ. Une seule piste traverse la carte ; ailleurs, c'est le sable.
+## Chaque case a un ou plusieurs passages vers ses voisines, tirés au sort à chaque départ. Une route de goudron traverse la carte ; ailleurs, c'est le sable.
 
 const COLS := 30
 const LIGNES := 10
@@ -16,8 +16,10 @@ const LOIN := 300.0
 var est := {}                  # case -> places des passages vers la case de droite
 var sud := {}                  # case -> places des passages vers la case du dessous
 var noeuds := {}               # case -> milieu, où se rejoignent les chemins
-var route := {}                # case -> les cases voisines que la piste relie
-var pistes := []               # par case : [distance au chemin libre le plus proche, distance à la piste], sur une grille
+var route := {}                # case -> le tracé de la route de goudron, là où elle passe
+var debut := {}                # case -> longueur de route avant cette case
+var cap_depart := 0.0
+var pistes := []               # par case : [distance au chemin libre le plus proche, distance à la route], sur une grille
 var avance := {}               # case en cours de préparation
 var courbe := FastNoiseLite.new()
 var rochers := FastNoiseLite.new()
@@ -88,29 +90,58 @@ func _tire_passages() -> void:
 					if l.is_empty() or absf(l[0] - q) > LARGEUR * 4.0: l.append(q)
 
 
-## La piste : le chemin le plus court du départ jusqu'à la dernière colonne.
+## La route de goudron : elle entre par la gauche, passe au départ et va jusqu'au bord droit, par le chemin le plus court.
 func _tire_route() -> void:
 	var de := {DEPART: DEPART}
 	var f := [DEPART]
-	while not f.is_empty():
+	var l: Array[Vector2i] = []
+	while not f.is_empty() and l.is_empty():
 		var c: Vector2i = f.pop_front()
 		if c.x == COLS - 1:
 			while c != DEPART:
-				var a: Vector2i = de[c]
-				for q in [[a, c], [c, a]]:
-					if not route.has(q[0]): route[q[0]] = []
-					route[q[0]].append(q[1])
-				c = a
-			return
+				l.append(c)
+				c = de[c]
+			l.append(DEPART)
+			break
 		for q in passages(c):
 			if not de.has(q.vers):
 				de[q.vers] = c
 				f.append(q.vers)
+	l.reverse()
+	var s := 0.0
+	for i in l.size():
+		var c := l[i]
+		# d'un passage à l'autre en une seule courbe, bien droite dans les passages
+		var a := {"p": coin(c) + Vector2(0, 0.5) * CASE, "n": Vector2.RIGHT}
+		var b := {"p": coin(c) + Vector2(1, 0.5) * CASE, "n": Vector2.LEFT}
+		if i > 0: a = passages(c).filter(func(q): return q.vers == l[i - 1])[0]
+		if i < l.size() - 1: b = passages(c).filter(func(q): return q.vers == l[i + 1])[0]
+		var r := PackedVector2Array()
+		for k in 41:
+			r.append((a.p as Vector2).bezier_interpolate(a.p + a.n * 950.0, b.p + b.n * 950.0, b.p, k / 40.0))
+		route[c] = r
+		debut[c] = s
+		for k in 40: s += r[k].distance_to(r[k + 1])
+	var r: PackedVector2Array = route[DEPART]
+	var k := 1
+	while k < 24 and r[k].x < coin(DEPART).x + 850.0: k += 1
+	noeuds[DEPART] = r[k]
+	cap_depart = (r[k + 1] - r[k - 1]).angle()
 
 
-## Les passages de cette case où passe la piste.
-func sur_route(c: Vector2i) -> Array:
-	return route.get(c, []).map(func(v): return passages(c).filter(func(q): return q.vers == v)[0])
+## Au ras de la route : x, distance à son milieu ; y, longueur depuis le début (pour les bandes).
+func _goudron(p: Vector2) -> Vector2:
+	var c := case_de(p)
+	if not route.has(c): return Vector2(LOIN, 0)
+	var r: PackedVector2Array = route[c]
+	var s: float = debut[c]
+	var out := Vector2(LOIN, 0)
+	for i in r.size() - 1:
+		var q := Geometry2D.get_closest_point_to_segment(p, r[i], r[i + 1])
+		var d := p.distance_to(q)
+		if d < out.x: out = Vector2(d, s + q.distance_to(r[i]))
+		s += r[i].distance_to(r[i + 1])
+	return out
 
 
 func _cote(a: Vector2i, b: Vector2i) -> Array:
@@ -167,14 +198,14 @@ func anticipe(c: Vector2i) -> void:
 		avance = {}
 
 
-## Tous les bouts de chemin d'une case : [début, fin, est-ce la piste ?].
+## Tous les bouts de chemin d'une case : [début, fin, est-ce la route ?].
 func _traits(c: Vector2i) -> Array:
 	var out := []
-	var r := sur_route(c)
 	for q in passages(c):
 		var l := trace(c, q, 26)
-		var piste := r.has(q)
-		for i in range(1, l.size()): out.append([l[i - 1], l[i], piste])
+		for i in range(1, l.size()): out.append([l[i - 1], l[i], false])
+	var r: PackedVector2Array = route.get(c, PackedVector2Array())
+	for i in range(1, r.size()): out.append([r[i - 1], r[i], true])
 	return out
 
 
@@ -210,7 +241,7 @@ func pret(p: Vector2) -> bool:
 	return not dedans(c) or pistes[c.x + c.y * COLS] != null
 
 
-## Distance au chemin libre le plus proche (quoi = 0) ou à la piste (quoi = 1).
+## Distance au chemin libre le plus proche (quoi = 0) ou à la route (quoi = 1).
 func _piste(x: float, y: float, quoi: int) -> float:
 	var u := (x - ORIGINE.x) / CASE
 	var v := (y - ORIGINE.y) / CASE
@@ -274,4 +305,9 @@ func sol(x: float, y: float) -> Vector2:
 		var haut := 24.0 * smoothstep(0.05, 0.22, f) + 54.0 * smoothstep(0.52, 0.74, f)
 		return Vector2(h * (1.0 - f * 0.6) + haut, 2.0 if f > 0.06 else 0.0)
 	var d := _piste(x, y, 1)
-	return Vector2(h * lerpf(0.55, 1.0, smoothstep(60.0, 260.0, d)), 1.0 - smoothstep(26.0, 74.0, d))
+	var sorte := 0.0
+	if d < 130.0:
+		var g := _goudron(Vector2(x, y))
+		d = g.x
+		sorte = 1.4 if d < 6.5 and fmod(g.y, 84.0) < 42.0 else 1.0 - smoothstep(56.0, 80.0, d)      # 1.4 : la bande du milieu
+	return Vector2(h * lerpf(0.45, 1.0, smoothstep(70.0, 260.0, d)), sorte)

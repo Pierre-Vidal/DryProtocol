@@ -34,7 +34,7 @@ func bosse(x: float, y: float) -> float:
 	return 0.0
 
 
-## x : hauteur, y : sorte de sol (0 sable, jusqu'à 1 piste, 2 roche).
+## x : hauteur, y : sorte de sol (0 sable, jusqu'à 1 goudron, 1.4 bande peinte, 2 roche).
 func sol(x: float, y: float) -> Vector2:
 	var r := route_y(x)
 	var d := absf(y - r)
