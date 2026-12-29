@@ -3,6 +3,6 @@
 	"pieces": [
 		{"id": 108, "brique": "armes/tourelles/tourelle_feu", "pos": [0, 0, 0]},
 		{"id": 109, "brique": "armes/canons/lance_flammes", "pos": [0, -15, 2]},
-		{"id": 110, "brique": "pieces/details/boitier_feu", "pos": [6, 0, 4]}
+		{"id": 110, "brique": "pieces/details/boitier_feu", "pos": [7, 0, 4]}
 	]
 }

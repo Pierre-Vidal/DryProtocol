@@ -219,7 +219,7 @@ func _panneau_vue() -> Control:
 		var b := ColorPickerButton.new()
 		b.custom_minimum_size = Vector2(40, 26)
 		b.edit_alpha = false
-		b.tooltip_text = ["Couleur du modèle : remplace le violet des briques", "Liseré : remplace le vert des briques", "Finition (l'or du niveau 5) : remplace le rose des briques"][i]
+		b.tooltip_text = ["Couleur du modèle", "Liseré du modèle", "Finition du modèle : l'or du niveau 5"][i]
 		b.picker_created.connect(func() -> void: b.get_popup().about_to_popup.connect(_retient))
 		b.color_changed.connect(func(c: Color) -> void: _peint(i, c))
 		b.popup_closed.connect(_fin_couleur)
@@ -757,8 +757,8 @@ func _boites(p: Dictionary) -> Array:
 		return []
 	var o := Fabrique.origine(p, b.taille)
 	var r := [[o + b.bas, o + b.haut]]
-	if p.get("miroir", true) and o.x + b.bas.x != -(o.x + b.haut.x):
-		r.append([Vector3i(-(o.x + b.haut.x), o.y + b.bas.y, o.z + b.bas.z), Vector3i(-(o.x + b.bas.x), o.y + b.haut.y, o.z + b.haut.z)])
+	if p.get("miroir", true) and o.x + b.bas.x != 1 - (o.x + b.haut.x):    # la case 0 est au milieu : son reflet est elle-même
+		r.append([Vector3i(1 - (o.x + b.haut.x), o.y + b.bas.y, o.z + b.bas.z), Vector3i(1 - (o.x + b.bas.x), o.y + b.haut.y, o.z + b.haut.z)])
 	return r
 
 
@@ -808,7 +808,7 @@ func _remplit_droite() -> void:
 		_bouton(parents, titre(q), ouvre.bind(q), "Ouvrir ce modèle : ce qu'on y change change aussi ici")
 	var c := f.peinture(nom)
 	for i in 3:
-		peint[i].color = Color(c[i].get_slice("+", 0))
+		peint[i].color = Color((c[i] if c[i] else Fabrique.PEINTURE[i]).get_slice("+", 0))
 	b_peint.visible = r.has("peinture") and r.get("parents", []).size() > 0
 	arbre.clear()
 	var racine := arbre.create_item()
@@ -911,15 +911,15 @@ func _remplit_fiche() -> void:
 	var b := f.brique(p.brique)
 	var pc := f.peinture(nom)
 	for c: String in b.noms.values():
-		var cle: String = Fabrique.REPERES[0] if Fabrique.NUANCES.has(c) else c
+		var cle := f.cle(c)
 		if vues.has(cle):
 			continue
 		vues[cle] = true
 		var q := ColorPickerButton.new()
 		q.custom_minimum_size = Vector2(30, 26)
 		q.edit_alpha = false
-		q.color = Color(f.couleur(cle, p, pc).get_slice("+", 0))
-		q.tooltip_text = "Changer cette couleur, sur cette pièce seulement" + (" (suit la couleur du modèle)" if cle in Fabrique.REPERES else "")
+		q.color = Color(f.couleur(c, p, pc).get_slice("+", 0))
+		q.tooltip_text = "Changer cette couleur, sur cette pièce seulement" + (" (suit la couleur du modèle)" if cle in Fabrique.PEINTURES else "")
 		q.picker_created.connect(func() -> void: q.get_popup().about_to_popup.connect(_retient))
 		q.color_changed.connect(func(x: Color) -> void: _recolore(cle, x))
 		q.popup_closed.connect(_fin_couleur)
@@ -1244,7 +1244,7 @@ func _peint(i: int, c: Color) -> void:
 	if not _etape_couleur() and passe.is_empty():
 		_retient_etape()
 	var q: Array = f.rec[nom].get("peinture", [null, null, null]).duplicate()
-	var avant: String = f.peinture(nom)[i]
+	var avant: String = f.peinture(nom)[i] if f.peinture(nom)[i] else Fabrique.PEINTURE[i]
 	q[i] = "#" + c.to_html(false) + avant.substr(avant.get_slice("+", 0).length())
 	f.rec[nom].peinture = q
 	_refait(true)

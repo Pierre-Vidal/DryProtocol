@@ -3,9 +3,9 @@
 	"peinture": ["#77726b", "#e2321b", null],
 	"pieces": [
 		{"id": 34, "brique": "pieces/moteurs/moteur_scies", "pos": [0, 0, 13]},
-		{"id": 35, "brique": "pieces/moteurs/cheminee", "pos": [8, 20, 13]},
+		{"id": 35, "brique": "pieces/cheminees/cheminee", "pos": [8, 20, 13]},
 		{"id": 36, "brique": "chargement/caisses/coffre_gris", "pos": [0, 20, 13]},
-		{"id": 37, "brique": "pieces/moteurs/cheminee", "pos": [8, -20, 13]},
+		{"id": 37, "brique": "pieces/cheminees/cheminee", "pos": [8, -20, 13]},
 		{"id": 38, "brique": "chargement/caisses/coffre_gris", "pos": [0, -20, 13]}
 	]
 }

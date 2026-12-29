@@ -2,12 +2,12 @@
 	"parents": ["wagons/base"],
 	"peinture": ["#5f7f92", "#dceef5", null],
 	"pieces": [
-		{"id": 77, "brique": "chargement/reservoirs/reservoir_azote", "pos": [7, 15, 13]},
-		{"id": 78, "brique": "pieces/details/cale_azote", "pos": [0, 14, 13]},
-		{"id": 79, "brique": "pieces/details/barre_azote", "pos": [0, 15, 25]},
-		{"id": 80, "brique": "pieces/details/stalactite", "pos": [12, 22, 12]},
-		{"id": 81, "brique": "pieces/details/stalactite", "pos": [12, 14, 12]},
-		{"id": 82, "brique": "pieces/details/stalactite", "pos": [12, 8, 12]},
+		{"id": 77, "brique": "chargement/reservoirs/reservoir_azote", "pos": [7, 16, 13]},
+		{"id": 78, "brique": "pieces/details/cale_azote", "pos": [0, 15, 13]},
+		{"id": 79, "brique": "pieces/details/barre_azote", "pos": [0, 16, 25]},
+		{"id": 80, "brique": "pieces/details/stalactite", "pos": [13, 23, 12]},
+		{"id": 81, "brique": "pieces/details/stalactite", "pos": [13, 15, 12]},
+		{"id": 82, "brique": "pieces/details/stalactite", "pos": [13, 9, 12]},
 		{"id": 83, "brique": "chargement/reservoirs/bouteille_azote", "pos": [6, -20, 13]},
 		{"id": 84, "brique": "vehicules/wagon/socle_tourelle", "pos": [0, -4, 13]}
 	]

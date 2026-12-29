@@ -2,9 +2,9 @@
 	"parents": ["wagons/base"],
 	"peinture": ["#9a3218", "#ffb13a", null],
 	"pieces": [
-		{"id": 29, "brique": "chargement/reservoirs/reservoir_essence", "pos": [6, 16, 13]},
+		{"id": 29, "brique": "chargement/reservoirs/reservoir_essence", "pos": [7, 16, 13]},
 		{"id": 30, "brique": "pieces/details/cale_reservoir", "pos": [0, 15, 13]},
-		{"id": 31, "brique": "pieces/details/tuyau_cuivre", "pos": [6, 4, 14]},
+		{"id": 31, "brique": "pieces/details/tuyau_cuivre", "pos": [6, 5, 14]},
 		{"id": 32, "brique": "pieces/lumieres/borne_ambre", "pos": [7, -20, 13]},
 		{"id": 33, "brique": "vehicules/wagon/socle_tourelle", "pos": [0, -4, 13]}
 	]

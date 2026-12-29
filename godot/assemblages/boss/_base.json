@@ -3,9 +3,9 @@
 		{"id": 138, "brique": "vehicules/leviathan/base_wagon", "pos": [0, -4, 9]},
 		{"id": 139, "brique": "pieces/roues/roue_leviathan", "pos": [24, 24, 0]},
 		{"id": 140, "brique": "pieces/roues/roue_leviathan", "pos": [24, -24, 0]},
-		{"id": 141, "brique": "pieces/lumieres/feu_rouge", "pos": [16, 41, 15], "taille": 1.67},
-		{"id": 142, "brique": "pieces/pics/grand_pic", "pos": [26, 8, 13]},
-		{"id": 143, "brique": "pieces/pics/grand_pic", "pos": [26, 0, 13]},
-		{"id": 144, "brique": "pieces/pics/grand_pic", "pos": [26, -8, 13]}
+		{"id": 141, "brique": "pieces/lumieres/feu_rouge", "pos": [17, 41, 15], "taille": 1.67},
+		{"id": 142, "brique": "pieces/pics/grand_pic", "pos": [27, 8, 13]},
+		{"id": 143, "brique": "pieces/pics/grand_pic", "pos": [27, 0, 13]},
+		{"id": 144, "brique": "pieces/pics/grand_pic", "pos": [27, -8, 13]}
 	]
 }

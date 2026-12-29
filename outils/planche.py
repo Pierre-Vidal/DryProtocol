@@ -8,15 +8,16 @@ import voxel as V
 MODELES = Path(__file__).resolve().parent.parent / 'godot' / 'modeles'
 
 
-def rendu(g, zoom=3, dos=False):
+def rendu(modele, zoom=3, dos=False):
     """Vue isométrique 3/4 avant : trois faces par voxel, ombrées, avec une occlusion simple."""
+    g, noms = modele
     if dos:
         g = g[:, ::-1]
     pal = np.zeros((256, 3))
     lum = np.zeros(256, bool)
-    for k, (rgb, mat) in enumerate(V.PAL.liste):
-        pal[255 - k] = rgb
-        lum[255 - k] = mat == 'lum'
+    for k, c in noms.items():
+        pal[k] = [int(c[i:i + 2], 16) for i in (1, 3, 5)]
+        lum[k] = c.endswith('lum')
     p = np.pad(g, 1)
     x, y, z = np.nonzero(p)
     vis = (p[x, y, z + 1] == 0) | (p[x + 1, y, z] == 0) | (p[x, y - 1, z] == 0)
@@ -45,7 +46,7 @@ def rendu(g, zoom=3, dos=False):
 
 
 def planche(noms, chemin, zoom=3, cols=4):
-    ims = [(n, rendu(V.lit_commun(MODELES / (n.rstrip('!') + '.vox')), zoom, n.endswith('!'))) for n in noms]
+    ims = [(n, rendu(V.lit(MODELES / (n.rstrip('!') + '.vox')), zoom, n.endswith('!'))) for n in noms]
     w, h = max(i.width for _, i in ims) + 8, max(i.height for _, i in ims) + 22
     out = Image.new('RGB', (w * cols, h * -(-len(ims) // cols)), (214, 150, 92))
     d = ImageDraw.Draw(out)

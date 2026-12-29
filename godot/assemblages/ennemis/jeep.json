@@ -1,12 +1,12 @@
 {
 	"pieces": [
-		{"id": 180, "brique": "vehicules/ennemis/jeep", "pos": [0, 0, 5]},
+		{"id": 180, "brique": "vehicules/ennemis/jeep", "pos": [0, 1, 5]},
 		{"id": 181, "brique": "pieces/roues/roue_ennemi", "pos": [11, 13, 0], "taille": 0.86},
 		{"id": 182, "brique": "pieces/roues/roue_ennemi", "pos": [11, -14, 0], "taille": 0.86},
 		{"id": 183, "brique": "personnages/pilotes/pilote_assis", "pos": [4, 2, 12]},
 		{"id": 184, "brique": "personnages/pilotes/tete_pilote", "pos": [4, 2, 17], "taille": 0.75},
-		{"id": 185, "brique": "pieces/lumieres/phare", "pos": [8, -24, 11]},
-		{"id": 186, "brique": "pieces/lumieres/feu_rouge", "pos": [8, 23, 10]},
+		{"id": 185, "brique": "pieces/lumieres/phare", "pos": [9, -24, 11]},
+		{"id": 186, "brique": "pieces/lumieres/feu_rouge", "pos": [9, 24, 10]},
 		{"id": 187, "brique": "pieces/pics/pic_os", "pos": [12, 4, 9], "taille": 0.67},
 		{"id": 188, "brique": "pieces/pics/pic_os", "pos": [12, -1, 9], "taille": 0.67},
 		{"id": 189, "brique": "pieces/pics/pic_os", "pos": [12, -5, 9], "taille": 0.67}

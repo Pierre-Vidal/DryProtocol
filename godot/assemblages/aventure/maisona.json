@@ -4,7 +4,7 @@
 		{"id": 280, "brique": "decor/campement/maison", "pos": [0, 0, 0]},
 		{"id": 281, "brique": "decor/campement/porte_maison", "pos": [0, -29, 0]},
 		{"id": 282, "brique": "decor/campement/fenetre", "pos": [21, -29, 10]},
-		{"id": 283, "brique": "decor/campement/fenetre", "pos": [21, 28, 10]},
+		{"id": 283, "brique": "decor/campement/fenetre", "pos": [21, 29, 10]},
 		{"id": 284, "brique": "decor/campement/auvent", "pos": [22, -34, 0]},
 		{"id": 285, "brique": "decor/campement/citerne_de_toit", "pos": [20, 14, 29]}
 	]

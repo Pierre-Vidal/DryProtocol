@@ -14,13 +14,13 @@ const RECETTES := "res://assemblages/"
 const MODELES := "res://modeles/"
 const JOURNAL := RECETTES + "empreintes.json"
 const DROIT := [1, 2, 3]
-const REPERES := ["#c86bd6", "#37e06e", "#ff5ad2"]                   # couleurs des briques remplacées par celles du modèle
-const NUANCES := {"#c86bd6": 1.0, "#d48cdf": 1.22, "#ac5cb8": 0.86, "#904d9a": 0.72, "#84478d": 0.66}
+const PEINTURES := ["couleur", "lisere", "finition"]          # ce que chaque modèle peut repeindre
 const PEINTURE := ["#9a9086", "#e0b040", "#b9b2a6+met"]
 const MAT := {"lum": 0.8, "met": 0.55, "ver": 0.8}
 
 var fond: Array = []                                       # palette de départ (256 couleurs)
-var communes: Array = []                                   # couleurs du jeu, rangées de 255 vers le bas
+var communes: Array = []                                   # couleurs du jeu, de la case 255 à la case 1 (null : case vide)
+var reperes := {}                                          # couleurs de brique que le modèle repeint -> [laquelle, nuance]
 var rang := {}                                             # couleur -> case de la palette commune
 var rec := {}
 var journal := {}
@@ -30,10 +30,12 @@ var tournees := {}
 
 func _init() -> void:
 	var p: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(BRIQUES + "palette.json"))
-	fond = p.fond
+	fond.resize(256)
+	fond.fill(p.vide)
 	communes = p.couleurs
+	reperes = p.peintures
 	for i in communes.size():
-		if not rang.has(communes[i]):
+		if communes[i] and not rang.has(communes[i]):
 			rang[communes[i]] = 255 - i
 	charge()
 
@@ -122,23 +124,15 @@ func pieces(nom: String, prof := 0) -> Array:
 	return out
 
 
-## [couleur, liseré, finition] : ce que dit le modèle, sinon ses parents, sinon les couleurs de base.
-func peinture(nom: String) -> Array:
-	var c := _peinture(nom)
-	for i in 3:
-		if c[i] == null:
-			c[i] = PEINTURE[i]
-	return c
-
-
-func _peinture(nom: String, prof := 0) -> Array:
+## [couleur, liseré, finition] : ce que dit le modèle, sinon ses parents, sinon null (les briques gardent leurs couleurs).
+func peinture(nom: String, prof := 0) -> Array:
 	var r: Dictionary = rec.get(nom, {})
 	var c := [null, null, null]
 	var ici: Array = r.get("peinture", [])
 	for i in ici.size():
 		c[i] = ici[i]
 	for q: String in r.get("parents", []) if prof < 12 else []:
-		var d := _peinture(q, prof + 1)
+		var d := peinture(q, prof + 1)
 		for i in 3:
 			if c[i] == null:
 				c[i] = d[i]
@@ -228,10 +222,8 @@ static func _matiere(m: String, v: float) -> String:
 	return "+" + m + ("" if absf(v - MAT[m]) < 0.01 else ":%.2f" % v)
 
 
-## Taille d'une brique agrandie : une largeur paire reste paire, pour que le milieu ne bouge pas.
+## Taille d'une brique agrandie : une largeur impaire reste impaire, pour que le milieu ne bouge pas.
 static func agrandie(n: int, k: float) -> int:
-	if n == 1:
-		return maxi(1, int(k + 0.5))
 	return maxi(2, 2 * int(n * k / 2 + 0.5)) if n % 2 == 0 else maxi(1, 2 * int((n * k - 1) / 2 + 0.5) + 1)
 
 
@@ -246,7 +238,7 @@ static func _echelle(n: int, m: int) -> PackedInt32Array:
 
 func _agrandit(b: Dictionary, k: float) -> Dictionary:
 	var t: Vector3i = b.taille
-	var n := Vector3i(agrandie(t.x, k), agrandie(t.y, k), agrandie(t.z, k))
+	var n := Vector3i(agrandie(t.x, k), agrandie(t.y, k), agrandie(t.z, k) if t.z > 1 else maxi(1, int(k + 0.5)))
 	var ex := _echelle(t.x, n.x)
 	var ey := _echelle(t.y, n.y)
 	var ez := _echelle(t.z, n.z)
@@ -307,14 +299,19 @@ static func teinte(c: String, k: float) -> String:
 ## Couleur finale d'une couleur de brique, pour cette pièce et cette peinture.
 func couleur(c: String, p: Dictionary, peint: Array) -> String:
 	var refaites: Dictionary = p.get("couleurs", {})
-	var k: float = NUANCES.get(c, 0.0)
-	if k > 0:
-		return _voisine(teinte(refaites.get(REPERES[0], peint[0]), k))
-	if c == REPERES[1]:
-		return refaites.get(c, peint[1])
-	if c == REPERES[2]:
-		return refaites.get(c, peint[2])
-	return refaites.get(c, c)
+	var q := cle(c)
+	var i := PEINTURES.find(q)
+	if i < 0:
+		return refaites.get(c, c)
+	var v: Variant = refaites.get(q, peint[i])
+	if v == null:                                          # le modèle ne repeint pas : la brique garde sa couleur
+		return c if reperes.has(c) else PEINTURE[i]
+	return v if i > 0 else _voisine(teinte(v, reperes[c][1] if reperes.has(c) else 1.0))
+
+
+## "couleur", "lisere" ou "finition" si le modèle repeint cette couleur de brique, sinon la couleur elle-même.
+func cle(c: String) -> String:
+	return PEINTURES[reperes[c][0]] if reperes.has(c) else c
 
 
 ## Une nuance presque identique existe déjà dans la palette du jeu : on la reprend.
@@ -323,7 +320,7 @@ func _voisine(c: String) -> String:
 		return c
 	var h := c.get_slice("+", 0)
 	var q := Color(h)
-	for d: String in communes:
+	for d: String in rang:
 		var e := d.get_slice("+", 0)
 		if d.length() - e.length() == c.length() - h.length() and d.substr(e.length()) == c.substr(h.length()):
 			var f := Color(e)
@@ -336,7 +333,7 @@ func _voisine(c: String) -> String:
 ## l : [{p, origine}]. Rend de quoi faire un maillage (taille, vox, pal, lum, met) ou un fichier,
 ## plus la grille "qui" : pour chaque case, le rang dans l (+ 1) de la pièce qu'on y voit.
 func assemble(l: Array, peint: Array) -> Dictionary:
-	# 1. taille du modèle, centré sur le pivot
+	# 1. taille du modèle : impaire, le pivot est au milieu de la case centrale
 	var hx := 0
 	var hy := 0
 	var hz := 0
@@ -347,12 +344,12 @@ func assemble(l: Array, peint: Array) -> Dictionary:
 		if b.vox.is_empty():
 			continue
 		var o := origine(p, b.taille)
-		hx = maxi(hx, maxi(-(o.x + b.bas.x), o.x + b.haut.x))
-		hy = maxi(hy, maxi(-(o.y + b.bas.y), o.y + b.haut.y))
+		hx = maxi(hx, maxi(-(o.x + b.bas.x), o.x + b.haut.x - 1))
+		hy = maxi(hy, maxi(-(o.y + b.bas.y), o.y + b.haut.y - 1))
 		hz = maxi(hz, o.z + b.haut.z)
 		morceaux.append([i, p, b, o])
-	hx = mini(hx, 128)
-	hy = mini(hy, 128)
+	hx = mini(hx, 127)
+	hy = mini(hy, 127)
 	hz = mini(hz, 256)
 	# 2. couleurs : d'abord celles du jeu à leur place, puis les nouvelles dans les cases libres
 	var case_ := {}
@@ -372,19 +369,20 @@ func assemble(l: Array, peint: Array) -> Dictionary:
 	var prises := {}
 	for n: String in case_:
 		prises[case_[n]] = true
-	var libre := 255 - communes.size()
+	var libre := 255
 	for n: String in neuves:
-		while libre > 0 and prises.has(libre):
+		while libre > 0 and (prises.has(libre) or communes[255 - libre]):
 			libre -= 1
-		if libre == 0:                                     # plus de place en bas : on prend les cases du haut non utilisées
+		if libre == 0:                                     # plus de case vide : on prend celles du jeu non utilisées
 			libre = 255
 			while libre > 0 and prises.has(libre):
 				libre -= 1
 		case_[n] = maxi(libre, 1)
 		prises[case_[n]] = true
 	# 3. les voxels
-	var nx := hx * 2
-	var nxy := nx * hy * 2
+	var nx := hx * 2 + 1
+	var ny := hy * 2 + 1
+	var nxy := nx * ny
 	var g := PackedByteArray()
 	var qui := PackedInt32Array()
 	g.resize(nxy * hz)
@@ -402,7 +400,7 @@ func assemble(l: Array, peint: Array) -> Dictionary:
 			var x := o.x + v[i] + hx
 			var y := o.y + v[i + 1] + hy
 			var z := o.z + v[i + 2]
-			if z < 0 or z >= hz or x < 0 or x >= nx or y < 0 or y >= hy * 2:
+			if z < 0 or z >= hz or x < 0 or x >= nx or y < 0 or y >= ny:
 				continue
 			var c := conv[v[i + 3]]
 			var k := x + y * nx + z * nxy
@@ -416,7 +414,7 @@ func assemble(l: Array, peint: Array) -> Dictionary:
 	var n := 0
 	vox.resize(g.size() * 4)
 	for x in nx:
-		for y in hy * 2:
+		for y in ny:
 			for k in range(x + y * nx, g.size(), nxy):
 				if g[k]:
 					vox[n] = x
@@ -425,17 +423,18 @@ func assemble(l: Array, peint: Array) -> Dictionary:
 					vox[n + 3] = g[k]
 					n += 4
 	vox.resize(n)
-	var r := {"taille": Vector3i(nx, hy * 2, hz), "vox": vox, "pal": PackedColorArray(), "lum": {}, "met": {}, "mat": {}, "qui": qui}
+	var r := {"taille": Vector3i(nx, ny, hz), "vox": vox, "pal": PackedColorArray(), "lum": {}, "met": {}, "mat": {}, "qui": qui}
 	for c: String in fond:
 		r.pal.append(Color(c))
 	for i in communes.size():
-		_teint(r, 255 - i, communes[i])
+		if communes[i]:
+			_teint(r, 255 - i, communes[i])
 	for c: String in case_:
 		_teint(r, case_[c], c)
 	return r
 
 
-## Coin (côté, profondeur, hauteur) d'une pièce.
+## Coin (côté, profondeur, hauteur) d'une pièce. La case 0 est celle du milieu.
 static func origine(p: Dictionary, t: Vector3i) -> Vector3i:
 	return Vector3i(int(p.pos[0]) - t.x / 2, int(p.pos[1]) - t.y / 2, int(p.pos[2]))
 

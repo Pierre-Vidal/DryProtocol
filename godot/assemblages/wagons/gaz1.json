@@ -5,7 +5,7 @@
 		{"id": 89, "brique": "chargement/reservoirs/bouteille_gaz", "pos": [6, 20, 13]},
 		{"id": 90, "brique": "chargement/reservoirs/bouteille_gaz", "pos": [6, 10, 13]},
 		{"id": 91, "brique": "pieces/blindage/arceau", "pos": [12, 15, 13]},
-		{"id": 92, "brique": "chargement/caisses/caisse_chimique", "pos": [6, -20, 13]},
+		{"id": 92, "brique": "chargement/caisses/caisse_chimique", "pos": [7, -20, 13]},
 		{"id": 93, "brique": "vehicules/wagon/socle_tourelle", "pos": [0, -4, 13]}
 	]
 }

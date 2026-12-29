@@ -11,7 +11,7 @@ const NOMS := {"base": "Base de tous les wagons", "_niveau3": "Blindage niveau 3
 	"os": "Ossements", "fut": "Tonneau qui roule", "baril": "Tonneau explosif", "xp1": "Écrou", "xp5": "Gros écrou", "balle_e": "Balle ennemie",
 	"i_v8": "Moteur V8", "i_bli": "Blindage", "i_cad": "Explosif", "i_deg": "Obus", "i_por": "Longue-vue", "i_buf": "Bélier", "i_nit": "Nitro", "i_cri": "Cible", "i_las": "Lasso",
 	"i_pou": "Poussière", "i_gun": "Mitrailleuse", "i_rep": "Soins"}
-const ACCENTS := {"a": "à", "chassis": "châssis", "reservoir": "réservoir", "reservoirs": "réservoirs", "cheminee": "cheminée", "lateral": "latéral", "vehicules": "véhicules", "pieces": "pièces",
+const ACCENTS := {"a": "à", "chassis": "châssis", "reservoir": "réservoir", "reservoirs": "réservoirs", "cheminee": "cheminée", "cheminees": "cheminées", "lateral": "latéral", "vehicules": "véhicules", "pieces": "pièces",
 	"leviathan": "Léviathan", "affut": "affût", "arbalete": "arbalète", "generateur": "générateur", "electronique": "électronique", "energie": "énergie", "desert": "désert", "icones": "icônes",
 	"lumieres": "lumières", "details": "détails", "crane": "crâne", "chaine": "chaîne", "pylone": "pylône", "arriere": "arrière", "decor": "décor", "ecrou": "écrou", "epave": "épave",
 	"doree": "dorée", "cable": "câble", "tete": "tête", "belier": "bélier", "blindee": "blindée", "elite": "élite", "poussiere": "poussière", "meche": "mèche", "gonfle": "gonflé", "tire": "tiré", "crete": "crête"}

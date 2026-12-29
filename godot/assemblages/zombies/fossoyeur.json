@@ -1,13 +1,13 @@
 {
 	"pieces": [
 		{"id": 264, "brique": "personnages/zombies/fossoyeur", "pos": [0, 0, 0]},
-		{"id": 265, "brique": "pieces/details/crane", "pos": [0, 6, 54], "taille": 2},
-		{"id": 266, "brique": "personnages/zombies/masse_fossoyeur", "pos": [35, -28, 24]},
-		{"id": 267, "brique": "personnages/zombies/pierre_tombale", "pos": [0, 20, 44]},
-		{"id": 268, "brique": "personnages/zombies/pierre_tombale", "pos": [18, 18, 32]},
-		{"id": 269, "brique": "pieces/pics/grand_pic", "pos": [35, 12, 33]},
-		{"id": 270, "brique": "pieces/pics/grand_pic", "pos": [35, 2, 33]},
-		{"id": 271, "brique": "pieces/pics/grand_pic", "pos": [35, -8, 33]},
-		{"id": 272, "brique": "personnages/zombies/tete_zombie", "pos": [0, -27, 46], "taille": 3, "couleurs": {"#1d1310": "#ff3b20+lum"}}
+		{"id": 265, "brique": "pieces/details/crane", "pos": [0, 5, 54], "taille": 2},
+		{"id": 266, "brique": "personnages/zombies/masse_fossoyeur", "pos": [36, -28, 24]},
+		{"id": 267, "brique": "personnages/zombies/pierre_tombale", "pos": [0, 21, 44]},
+		{"id": 268, "brique": "personnages/zombies/pierre_tombale", "pos": [18, 19, 32]},
+		{"id": 269, "brique": "pieces/pics/grand_pic", "pos": [36, 12, 33]},
+		{"id": 270, "brique": "pieces/pics/grand_pic", "pos": [36, 2, 33]},
+		{"id": 271, "brique": "pieces/pics/grand_pic", "pos": [36, -8, 33]},
+		{"id": 272, "brique": "personnages/zombies/tete_zombie", "pos": [0, -26, 46], "taille": 3, "couleurs": {"#1d1310": "#ff3b20+lum"}}
 	]
 }

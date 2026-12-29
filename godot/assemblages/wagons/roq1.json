@@ -3,10 +3,10 @@
 	"peinture": ["#55633f", "#c22c18", null],
 	"pieces": [
 		{"id": 39, "brique": "armes/tourelles/rack_a_missiles", "pos": [0, 17, 13]},
-		{"id": 40, "brique": "armes/munitions/roquette", "pos": [3, 16, 14], "taille": 0.86, "couleurs": {"#ffa62e+lum": "#4b4540"}},
-		{"id": 41, "brique": "armes/munitions/roquette", "pos": [8, 16, 14], "taille": 0.86, "couleurs": {"#ffa62e+lum": "#4b4540"}},
-		{"id": 42, "brique": "armes/munitions/roquette", "pos": [3, 16, 19], "taille": 0.86, "couleurs": {"#ffa62e+lum": "#4b4540"}},
-		{"id": 43, "brique": "armes/munitions/roquette", "pos": [8, 16, 19], "taille": 0.86, "couleurs": {"#ffa62e+lum": "#4b4540"}},
+		{"id": 40, "brique": "armes/munitions/roquette", "pos": [3, 17, 14], "taille": 0.86, "couleurs": {"#ffa62e+lum": "#4b4540"}},
+		{"id": 41, "brique": "armes/munitions/roquette", "pos": [8, 17, 14], "taille": 0.86, "couleurs": {"#ffa62e+lum": "#4b4540"}},
+		{"id": 42, "brique": "armes/munitions/roquette", "pos": [3, 17, 19], "taille": 0.86, "couleurs": {"#ffa62e+lum": "#4b4540"}},
+		{"id": 43, "brique": "armes/munitions/roquette", "pos": [8, 17, 19], "taille": 0.86, "couleurs": {"#ffa62e+lum": "#4b4540"}},
 		{"id": 44, "brique": "chargement/electronique/radio", "pos": [0, -21, 13]},
 		{"id": 45, "brique": "chargement/electronique/radar", "pos": [0, -20, 18]},
 		{"id": 46, "brique": "vehicules/wagon/socle_tourelle", "pos": [0, -4, 13]}

@@ -40,9 +40,11 @@ Dans Godot, l'onglet **Atelier** est en haut, à côté de 2D, 3D et Script. Tou
 Le bouton **Relier à MagicaVoxel** crée une fois pour toutes un raccourci : dans MagicaVoxel, à droite, Project > DryProtocol montre les briques du projet. Ce sont les vrais fichiers, pas des copies.
 Ouvre une brique, change-la, enregistre : tous les modèles qui s'en servent sont refaits (Godot doit être ouvert). Si tu agrandis la boîte, garde la pièce au milieu.
 
+**Tailles impaires.** Chaque brique a une largeur et une profondeur impaires (9, 11, 35…) : il y a donc toujours une rangée de cubes pile au milieu. Fais pareil pour tes nouvelles briques. La hauteur est libre.
+
 Tu peux aussi renommer ou déplacer un `.vox` d'un dossier à l'autre pendant que Godot est ouvert : les modèles suivent. Un `.vox` ajouté dans un dossier devient une nouvelle brique.
 
-Trois couleurs sont spéciales : le violet, le vert vif et le rose vif prennent la couleur, le liseré et la finition du modèle (la finition devient dorée au niveau 5).
+**Couleurs.** Toutes les briques ont la même palette, rangée par familles : gris, bruns, rouges, jaunes, verts, bleus, puis métaux et lumières. Les trois lignes du haut sont les couleurs de peinture : elles ont l'air normales, mais chaque modèle peut les changer (la tôle d'un wagon, son liseré, la finition dorée du niveau 5). Pour une partie qui ne doit jamais changer, prends une couleur plus bas. La liste est dans `godot/briques/palette.json`.
 
 | Dossier | Contenu |
 | --- | --- |
@@ -54,8 +56,7 @@ Ne retouche pas directement `godot/modeles/` : ces fichiers sont fabriqués par 
 
     godot --headless --path godot --script res://atelier/assembler.gd     refait tout sans ouvrir l'éditeur
     godot --path godot res://essais/atelier.tscn                          essai automatique de l'atelier
-    python outils/generer.py              refait les 3 scènes MagicaVoxel et contrôle la symétrie de tous les modèles
-    python outils/briques.py              recrée les briques et assemblages qui manquent, sans toucher aux autres
+    python outils/generer.py              refait les 3 scènes MagicaVoxel et contrôle la symétrie et la largeur impaire de tous les modèles
     python outils/planche.py              une image avec plusieurs modèles côte à côte
     python outils/sons.py                 tous les sons
     node outils/donnees_vers_godot.js     reprend les réglages de js/donnees.js

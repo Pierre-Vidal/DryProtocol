@@ -52,7 +52,7 @@ func _process(_dt: float) -> void:
 	if file.is_empty() or DisplayServer.get_name() == "headless" or not (get_parent() as Control).is_visible_in_tree():
 		return
 	var n: String = file.pop_front()
-	var r: Dictionary = f.modele(n.substr(2)) if n.begins_with("m:") else f.assemble([{"p": {"id": 0, "brique": n, "pos": [0, 0, 0], "miroir": false}, "origine": ""}], f.PEINTURE)
+	var r: Dictionary = f.modele(n.substr(2)) if n.begins_with("m:") else f.assemble([{"p": {"id": 0, "brique": n, "pos": [0, 0, 0], "miroir": false}, "origine": ""}], [null, null, null])
 	_m.mesh = Maillage.maille(r, 1.0)
 	if _m.mesh == null:
 		return

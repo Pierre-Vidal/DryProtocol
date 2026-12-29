@@ -1,6 +1,6 @@
 {
 	"pieces": [
-		{"id": 250, "brique": "armes/tourelles/tourelle_leviathan", "pos": [0, 0, 0]},
+		{"id": 250, "brique": "armes/tourelles/tourelle_leviathan", "pos": [0, 1, 0]},
 		{"id": 251, "brique": "pieces/details/crane", "pos": [0, 1, 12]},
 		{"id": 252, "brique": "armes/canons/canon_leviathan", "pos": [5, -23, 3]}
 	]

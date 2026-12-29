@@ -146,7 +146,7 @@ func regarde(l: float, t: float, droite: bool) -> void:
 ## Se rapproche d'une boîte [coin bas, coin haut].
 func approche(b: Array) -> void:
 	var m := (Vector3(b[0]) + Vector3(b[1])) * 0.5
-	cible = Vector3(-m.x, m.z, m.y)
+	cible = place_godot(m)
 	dist = maxf(45, (Vector3(b[1]) - Vector3(b[0])).length() * 3)
 	_camera()
 
@@ -203,7 +203,7 @@ func poignees(b: Array) -> void:
 	fleches.visible = not b.is_empty()
 	if b.size():
 		var m := (Vector3(b[0]) + Vector3(b[1])) * 0.5
-		fleches.position = Vector3(-m.x, m.z, m.y)
+		fleches.position = place_godot(m)
 		fleches.regle(cam, dist)
 
 
@@ -235,7 +235,7 @@ static func _cadres(boites: Array, coul: Color) -> Mesh:
 				q[ax] = z[ax]
 				for v: Vector3 in [p, q]:
 					im.surface_set_color(coul)
-					im.surface_add_vertex(Vector3(-v.x, v.z, v.y))
+					im.surface_add_vertex(place_godot(v))
 	im.surface_end()
 	return im
 
@@ -394,12 +394,17 @@ func place(t: Dictionary) -> Array:
 	return r
 
 
+## Repère des pièces -> Godot. Le voxel 0 va de 0 à 1 : son milieu est sur l'axe.
+static func place_godot(p: Vector3) -> Vector3:
+	return Vector3(0.5 - p.x, p.z, p.y - 0.5)
+
+
 ## Suit le regard dans la grille : première case pleine, sinon le sol.
 func vise(p: Vector2) -> Dictionary:
 	var ech := Vector2(vue.size) / size if size.x > 0 else Vector2.ONE
 	var a := cam.project_ray_origin(p * ech)
 	var v := cam.project_ray_normal(p * ech)
-	var o := Vector3(-a.x, a.z, a.y)
+	var o := Vector3(0.5 - a.x, a.z + 0.5, a.y)             # l'inverse de place_godot
 	var d := Vector3(-v.x, v.z, v.y)
 	for k in 3:
 		if absf(d[k]) < 0.00001:
@@ -446,7 +451,7 @@ func vise(p: Vector2) -> Dictionary:
 
 ## L'inverse de vise : où se trouve ce point à l'écran (sert aux essais).
 func ecran(p: Vector3) -> Vector2:
-	return _point(Vector3(-p.x, p.z, p.y))
+	return _point(place_godot(p))
 
 
 func _point(p: Vector3) -> Vector2:
