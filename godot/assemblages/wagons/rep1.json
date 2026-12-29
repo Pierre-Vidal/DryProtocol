@@ -1,0 +1,11 @@
+{
+	"peinture": ["#a48f6c", "#e2321b"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 61, "brique": "caisses/cabine_de_soins", "pos": [0, 5, 13]},
+		{"id": 62, "brique": "lumieres/gyrophare", "pos": [11, 19, 28]},
+		{"id": 63, "brique": "lumieres/gyrophare", "pos": [11, -8, 28]},
+		{"id": 64, "brique": "grues/petite_grue", "pos": [0, -20, 13]},
+		{"id": 65, "brique": "caisses/caisse_a_outils", "pos": [8, -19, 13]}
+	]
+}

@@ -1,0 +1,7 @@
+{
+	"parents": ["tourelles/tbar1"],
+	"sans": [140],
+	"pieces": [
+		{"id": 141, "brique": "munitions/baril_charge_gros", "pos": [0, -8, 5]}
+	]
+}

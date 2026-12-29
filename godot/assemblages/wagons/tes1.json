@@ -1,0 +1,11 @@
+{
+	"peinture": ["#456065", "#58d8cd"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 51, "brique": "energie/bobine_tesla", "pos": [0, 0, 13]},
+		{"id": 52, "brique": "energie/batterie", "pos": [0, 19, 13]},
+		{"id": 53, "brique": "energie/isolateur", "pos": [9, 19, 13]},
+		{"id": 54, "brique": "energie/batterie", "pos": [0, -19, 13]},
+		{"id": 55, "brique": "energie/isolateur", "pos": [9, -19, 13]}
+	]
+}

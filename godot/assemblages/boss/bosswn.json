@@ -1,0 +1,6 @@
+{
+	"parents": ["boss/_base"],
+	"pieces": [
+		{"id": 195, "brique": "boss/hangar_a_motos", "pos": [0, 0, 22]}
+	]
+}

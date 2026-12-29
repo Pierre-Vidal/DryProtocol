@@ -1,4 +1,5 @@
-"""Génère tous les .vox, puis les relit pour vérifier la symétrie et la base commune des wagons.
+"""Génère les .vox qui ne sont pas faits de briques (ennemis, zombies, décor, icônes), puis relit tout pour vérifier la symétrie.
+Les modèles faits de briques (camion, wagons, tourelles, boss) appartiennent à l'atelier : godot/assemblages.
 
     py outils/generer.py                  tout
     py outils/generer.py cab gat bosst    seulement certains modèles
@@ -43,7 +44,8 @@ def main():
     force = '--force' in args
     copie = Path(args[args.index('--copie') + 1]) if '--copie' in args else None
     choix = [a for a in args if not a.startswith('--') and (not copie or Path(a) != copie)]
-    g = {n: f().grille() for cat in M.CATALOGUE.values() for n, f in cat.items()}    # tout : la palette est commune
+    atelier = {(cat, n) for cat, l in M.CATALOGUE.items() for n in l if (RACINE / 'godot' / 'assemblages' / cat / f'{n}.json').exists()}
+    g = {n: V.lit_commun(SORTIE / cat / f'{n}.vox') if (cat, n) in atelier else f().grille() for cat, l in M.CATALOGUE.items() for n, f in l.items()}
     anciennes = json.loads(JOURNAL.read_text()) if JOURNAL.exists() else {}
     faits, gardes = [], []
 
@@ -59,7 +61,7 @@ def main():
 
     for cat, l in M.CATALOGUE.items():
         for n in l:
-            if not choix or n in choix:
+            if (cat, n) not in atelier and (not choix or n in choix):
                 pose(SORTIE / cat / f'{n}.vox', lambda p, n=n: V.ecrit(p, g[n]))
     for n, o in scenes(g).items():
         if not choix or n in choix:
@@ -67,20 +69,17 @@ def main():
     JOURNAL.write_text(json.dumps(anciennes, indent=0, sort_keys=True))
 
     # --- vérification, sur les fichiers relus ---
-    fautes = []
+    fautes, voulues = [], []
     for cat, l in M.CATALOGUE.items():
         for n in l:
             a = V.lit(SORTIE / cat / f'{n}.vox')
             if not np.array_equal(a, a[::-1]):
-                fautes.append(n)
-    ref = V.lit(SORTIE / 'wagons' / 'base.vox')
-    b0 = M.base('#8c6a2f', '#e0b040').g > 0
-    ecarts = [i for i, (c, c2, _) in M.REMORQUES.items() if not np.array_equal(M.base(c, c2).g > 0, b0)]
-    bas = [i for i in M.REMORQUES if not np.array_equal(_bas(V.lit(SORTIE / 'wagons' / f'{i}1.vox'), ref.shape), _bas(ref, ref.shape))]
+                (voulues if (cat, n) in atelier else fautes).append(n)
     total = sum(len(l) for l in M.CATALOGUE.values())
     print(f'{len(faits)} fichiers écrits, {total} modèles relus, {len(V.PAL.liste)} couleurs')
     print('symétrie gauche/droite :', 'parfaite sur tous les modèles' if not fautes else f'FAUTE sur {fautes}')
-    print('base des 16 wagons :', 'identique au voxel près' if not ecarts and not bas else f'DIFFÉRENTE : {ecarts} {bas}')
+    if voulues:
+        print("pas symétriques, choisi dans l'atelier :", ', '.join(voulues))
     if gardes:
         print('retouchés à la main, donc laissés tels quels :', ', '.join(gardes))
     if copie:
@@ -97,16 +96,7 @@ def main():
             n += 1
         JOURNAL.write_text(json.dumps(anciennes, indent=0, sort_keys=True))
         print(f'{n} fichiers copiés dans {copie}')
-    return 1 if fautes or ecarts or bas else 0
-
-
-def _bas(a, forme):
-    """Châssis et roues (sous le plateau), recentrés pour comparer deux wagons de longueurs différentes."""
-    d, w = (a.shape[1] - forme[1]) // 2, (a.shape[0] - forme[0]) // 2
-    a = a[w:w + forme[0], d:d + forme[1], :10] if d >= 0 else a[w:w + forme[0], :, :10]
-    a = a > 0
-    a[:, forme[1] // 2 + 26:] = False      # la rampe du poseur de mines descend derrière le wagon
-    return a
+    return 1 if fautes else 0
 
 
 if __name__ == '__main__':

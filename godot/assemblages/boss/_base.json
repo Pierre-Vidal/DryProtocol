@@ -1,0 +1,10 @@
+{
+	"pieces": [
+		{"id": 177, "brique": "chassis/base_leviathan", "pos": [0, -4, 9]},
+		{"id": 178, "brique": "roues/roue_leviathan", "pos": [24, 24, 0]},
+		{"id": 179, "brique": "roues/roue_leviathan", "pos": [24, -24, 0]},
+		{"id": 180, "brique": "pics/grand_pic", "pos": [26, 8, 13]},
+		{"id": 181, "brique": "pics/grand_pic", "pos": [26, 0, 13]},
+		{"id": 182, "brique": "pics/grand_pic", "pos": [26, -8, 13]}
+	]
+}

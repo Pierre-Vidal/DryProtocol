@@ -1,0 +1,7 @@
+{
+	"parents": ["tourelles/thar1"],
+	"sans": [157],
+	"pieces": [
+		{"id": 160, "brique": "armes/arc_or", "pos": [0, -6, 6]}
+	]
+}

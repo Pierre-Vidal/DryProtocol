@@ -1,0 +1,11 @@
+{
+	"peinture": ["#9a3218", "#ffb13a"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 33, "brique": "reservoirs/reservoir_essence", "pos": [6, 16, 13]},
+		{"id": 34, "brique": "details/cale_reservoir", "pos": [0, 15, 13]},
+		{"id": 35, "brique": "details/tuyau_cuivre", "pos": [6, 4, 14]},
+		{"id": 36, "brique": "lumieres/borne_ambre", "pos": [7, -20, 13]},
+		{"id": 37, "brique": "chassis/socle_tourelle", "pos": [0, -4, 13]}
+	]
+}

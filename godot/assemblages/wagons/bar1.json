@@ -1,0 +1,12 @@
+{
+	"peinture": ["#4a3e2c", "#c98b2e"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 75, "brique": "munitions/baril", "pos": [6, 20, 13]},
+		{"id": 76, "brique": "munitions/baril", "pos": [6, 9, 13]},
+		{"id": 77, "brique": "chassis/planche_large", "pos": [0, 20, 13]},
+		{"id": 78, "brique": "chassis/planche", "pos": [6, -19, 13]},
+		{"id": 79, "brique": "munitions/baril_couche", "pos": [6, -19, 13]},
+		{"id": 80, "brique": "chassis/socle_tourelle", "pos": [0, -4, 13]}
+	]
+}

@@ -5,7 +5,9 @@ Axes de travail (ceux du jeu)      : x vers l'avant, y du centre vers le côté 
 Axes dans le fichier MagicaVoxel   : x = gauche/droite, y = profondeur (l'avant regarde l'écran), z = haut.
 Le pivot est le centre de la boîte, au sol. Un voxel = une unité du jeu.
 """
+import json
 import struct
+from pathlib import Path
 import numpy as np
 
 AX, AY, AZ = 128, 64, 128          # demi-longueur, demi-largeur, hauteur de l'atelier
@@ -24,6 +26,17 @@ class Palette:
 
     def __init__(self):
         self.cles, self.liste = {}, []
+        # l'ordre des couleurs est figé (partagé avec l'atelier Godot) : les anciens fichiers restent valables
+        f = Path(__file__).resolve().parent.parent / 'godot' / 'briques' / 'palette.json'
+        for spec in json.loads(f.read_text())['couleurs'] if f.exists() else []:
+            self.ajoute(spec)
+
+    def ajoute(self, spec):
+        """Range une couleur dans la première case libre, sans chercher de nuance voisine."""
+        h, _, mat = spec.partition('+')
+        self.liste.append((tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)), mat))
+        self.cles[spec] = 256 - len(self.liste)
+        return self.cles[spec]
 
     def __call__(self, spec):
         """'#rrggbb', suivi au besoin d'une matière : '+lum' (lumineux), '+met' (métal), '+ver' (verre)."""
@@ -57,6 +70,29 @@ def teinte(c, k):
 class Modele:
     def __init__(self):
         self.g = np.zeros((AX * 2, AY, AZ), np.uint8)
+        self.pieces = []            # briques déjà terminées : (nom, posée d'un seul côté, grille)
+        self.nom = None
+
+    def br(self, nom, cote=0):
+        """Ce qui suit est une nouvelle brique, dessinée à part. cote=1 : pièce de côté, recopiée en miroir."""
+        self._range()
+        self.nom, self.cote, self.g = nom, cote, np.zeros_like(self.g)
+        return self
+
+    def _range(self):
+        if self.nom:
+            self.pieces.append((self.nom, self.cote, self.g))
+        self.nom = None
+
+    def entier(self):
+        """La grille complète : les briques posées l'une après l'autre, la dernière gagne."""
+        if not self.pieces and not self.nom:
+            return self.g
+        self._range()
+        t = np.zeros_like(self.g)
+        for _, _, g in self.pieces:
+            t[g > 0] = g[g > 0]
+        return t
 
     def _bornes(self, x0, x1, y0, y1, z0, z1):
         f = lambda v, d, m: int(np.clip(np.floor(v) + d, 0, m))
@@ -157,11 +193,12 @@ class Modele:
     # ---------------- sortie ----------------
     def grille(self):
         """Grille complète dans les axes MagicaVoxel, centrée sur le pivot."""
-        assert self.g.any(), "modèle vide"
-        x, y, z = np.nonzero(self.g)
+        g = self.entier()
+        assert g.any(), "modèle vide"
+        x, y, z = np.nonzero(g)
         hx = max(AX - x.min(), x.max() + 1 - AX)
         hy, hz = y.max() + 1, z.max() + 1
-        d = self.g[AX - hx:AX + hx, :hy, :hz]
+        d = g[AX - hx:AX + hx, :hy, :hz]
         plein = np.concatenate([d[:, ::-1], d], axis=1)
         return plein.transpose(1, 0, 2)[:, ::-1]
 
@@ -245,6 +282,17 @@ def ecrit_scene(chemin, objets):
     racine += _bloc(b"nGRP", struct.pack("<i", 1) + _dico({}) + struct.pack("<i", len(enfants)) + struct.pack(f"<{len(enfants)}i", *enfants))
     with open(chemin, "wb") as f:
         f.write(b"VOX " + struct.pack("<i", 150) + _bloc(b"MAIN", b"", b"".join(map(_modele, uniques)) + racine + noeuds + _fin_fichier()))
+
+
+def lit_commun(chemin):
+    """Comme lit, mais les couleurs ajoutées dans l'atelier sont ramenées à la palette commune."""
+    g, b = lit(chemin), open(chemin, "rb").read()
+    p = b.rindex(b"RGBA") + 12
+    for i in map(int, np.unique(g[g > 0])):
+        rgb = tuple(b[p + (i - 1) * 4:p + (i - 1) * 4 + 3])
+        if i < 256 - len(PAL.liste) or PAL.liste[255 - i][0] != rgb:
+            g = np.where(g == i, PAL('#%02x%02x%02x' % rgb), g).astype(np.uint8)
+    return g
 
 
 def lit(chemin):

@@ -1,0 +1,11 @@
+{
+	"peinture": ["#6f4e2f", "#e2321b"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 56, "brique": "chassis/plateau_bois", "pos": [0, 0, 13]},
+		{"id": 57, "brique": "munitions/mine_rangee", "pos": [5, 15, 15]},
+		{"id": 58, "brique": "munitions/mine_rangee", "pos": [5, 0, 15]},
+		{"id": 59, "brique": "munitions/mine_rangee", "pos": [5, -15, 15]},
+		{"id": 60, "brique": "chassis/rampe", "pos": [0, 28, 5]}
+	]
+}

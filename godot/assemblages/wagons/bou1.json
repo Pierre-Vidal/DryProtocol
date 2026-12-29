@@ -1,0 +1,11 @@
+{
+	"peinture": ["#2f6e6c", "#7ff3ea"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 66, "brique": "energie/generateur_bouclier", "pos": [0, 0, 7]},
+		{"id": 67, "brique": "energie/pylone", "pos": [8, 19, 13]},
+		{"id": 68, "brique": "energie/cellule", "pos": [0, 19, 13]},
+		{"id": 69, "brique": "energie/pylone", "pos": [8, -19, 13]},
+		{"id": 70, "brique": "energie/cellule", "pos": [0, -19, 13]}
+	]
+}

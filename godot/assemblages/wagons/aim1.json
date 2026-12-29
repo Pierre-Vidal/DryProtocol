@@ -1,0 +1,10 @@
+{
+	"peinture": ["#554a46", "#c22c18"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 71, "brique": "caisses/bac_a_ferraille", "pos": [0, 18, 13]},
+		{"id": 72, "brique": "grues/bobine_de_cable", "pos": [0, 18, 19]},
+		{"id": 73, "brique": "grues/pied_aimant", "pos": [0, -2, 13]},
+		{"id": 74, "brique": "grues/aimant", "pos": [0, -7, 19]}
+	]
+}

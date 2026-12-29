@@ -1,0 +1,11 @@
+{
+	"peinture": ["#77726b", "#e2321b"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 38, "brique": "moteurs/moteur_scies", "pos": [0, 0, 13]},
+		{"id": 39, "brique": "moteurs/cheminee", "pos": [8, 20, 13]},
+		{"id": 40, "brique": "caisses/coffre_gris", "pos": [0, 20, 13]},
+		{"id": 41, "brique": "moteurs/cheminee", "pos": [8, -20, 13]},
+		{"id": 42, "brique": "caisses/coffre_gris", "pos": [0, -20, 13]}
+	]
+}

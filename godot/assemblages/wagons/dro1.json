@@ -1,0 +1,8 @@
+{
+	"peinture": ["#7c672f", "#edbc36"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 101, "brique": "caisses/hangar_a_drones", "pos": [0, 0, 13]},
+		{"id": 102, "brique": "electronique/antenne", "pos": [0, 22, 23]}
+	]
+}

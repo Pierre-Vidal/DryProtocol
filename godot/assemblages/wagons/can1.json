@@ -1,0 +1,11 @@
+{
+	"peinture": ["#6a5546", "#d98a3a"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 28, "brique": "caisses/caisse_bois", "pos": [0, 21, 13]},
+		{"id": 29, "brique": "munitions/obus_debout", "pos": [4, 12, 13]},
+		{"id": 30, "brique": "munitions/obus_debout", "pos": [10, 12, 13]},
+		{"id": 31, "brique": "details/sacs_de_sable", "pos": [0, -20, 12]},
+		{"id": 32, "brique": "chassis/socle_tourelle", "pos": [0, -4, 13]}
+	]
+}

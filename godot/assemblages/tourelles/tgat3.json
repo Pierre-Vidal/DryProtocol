@@ -1,0 +1,7 @@
+{
+	"parents": ["tourelles/tgat1"],
+	"sans": [105],
+	"pieces": [
+		{"id": 106, "brique": "canons/canon_mitrailleuse", "pos": [4, -16, 4]}
+	]
+}

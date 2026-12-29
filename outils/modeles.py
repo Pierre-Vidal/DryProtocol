@@ -55,7 +55,7 @@ def rivets(m, x0, x1, pas, y, z, c=ACIER_C):
 # ---------------- LE WAGON : une seule base pour les 16 remorques ----------------
 def base(c, c2):
     """52 x 28 voxels, plateau à 13. Seules les deux couleurs changent d'une remorque à l'autre."""
-    m = Modele()
+    m = Modele().br('chassis/chassis_wagon')
     m.b(-25, 25, 0, 8, 6, 10, CHASSIS)
     for x in (-23, -1, 21):
         m.b(x, x + 2, 0, 12, 7, 9, ACIER_S)
@@ -64,17 +64,19 @@ def base(c, c2):
     for x in range(-20, 21, 8):
         m.b(x, x + 1, 0, 13, 12, 13, teinte(c, .66), True)
     m.b(-26, 26, 13, 14, 11, 12, c2, True).b(-26, -25, 0, 14, 11, 12, c2, True).b(25, 26, 0, 14, 11, 12, c2, True)
-    for x in (-14, 14):                                              # roues sous leurs garde-boue
+    for x in (-14, 14):                                              # garde-boue
         m.b(x - 8, x + 8, 10, 16, 11, 14, ACIER_S).b(x - 7, x + 7, 10, 16, 13, 14, ACIER, True)
         m.b(x - 7, x + 7, 9, 16, 0, 12, 0)
-        roue(m, x, 6, 10, 15)
-    m.b(-5, 5, 10, 15, 5, 10, teinte(c, .72)).b(-5, 5, 14, 15, 9, 10, c2).b(-1, 1, 15, 16, 7, 9, ACIER_C)  # coffre
-    m.b(26, 33, 0, 1, 7, 9, ACIER).b(32, 36, 0, 3, 6, 9, ACIER_S).b(33, 35, 0, 1, 6, 9, 0)   # timon et anneau
-    m.b(-29, -26, 0, 3, 6, 9, ACIER_S).b(-29, -28, 0, 1, 9, 11, ACIER)                          # crochet
     m.b(-27, -26, 0, 13, 7, 10, ACIER_S).b(26, 27, 3, 13, 7, 10, ACIER_S)
-    m.b(-27, -26, 10, 13, 10, 12, L_ROUGE).b(26, 27, 10, 13, 10, 12, L_AMBRE)
     for x in (-26, 24):
         m.b(x, x + 2, 12, 14, 13, 15, ACIER)
+    for x in (-14, 14):
+        roue(m.br('roues/roue_wagon', 1), x, 6, 10, 15)
+    m.br('caisses/coffre_lateral', 1).b(-5, 5, 10, 15, 5, 10, teinte(c, .72)).b(-5, 5, 14, 15, 9, 10, c2).b(-1, 1, 15, 16, 7, 9, ACIER_C)
+    m.br('chassis/timon').b(26, 33, 0, 1, 7, 9, ACIER).b(32, 36, 0, 3, 6, 9, ACIER_S).b(33, 35, 0, 1, 6, 9, 0)
+    m.br('chassis/crochet').b(-29, -26, 0, 3, 6, 9, ACIER_S).b(-29, -28, 0, 1, 9, 11, ACIER)
+    m.br('lumieres/feu_rouge', 1).b(-27, -26, 10, 13, 10, 12, L_ROUGE)
+    m.br('lumieres/feu_ambre', 1).b(26, 27, 10, 13, 10, 12, L_AMBRE)
     return m
 
 
@@ -82,38 +84,40 @@ def blinde(m, lv):
     """Niveaux 3 et 5 : le même blindage pour toutes les remorques."""
     if lv >= 3:
         for a, b in ((-23, -9), (-7, 7), (9, 23)):
+            m.br('blindage/plaque' if lv < 5 else 'blindage/plaque_or', 1)
             m.b(a, b, 15, 17, 9, 18, '#6b625a').b(a, b, 15, 17, 17, 18, ACIER_C if lv < 5 else OR).b(a, b, 16, 17, 9, 10, '#544c45')
             for x in (a + 1, b - 2):
                 m.b(x, x + 1, 17, 18, 11, 12, ACIER_C).b(x, x + 1, 17, 18, 15, 16, ACIER_C)
-        m.b(-26, 26, 14, 15, 11, 12, ACIER_S)
+        m.br('blindage/rail', 1).b(-26, 26, 14, 15, 11, 12, ACIER_S)
     if lv >= 5:
         for x in (-19, -13, 0, 13, 19):
-            pic_y(m, x, 17, 6, 13)
+            pic_y(m.br('pics/pic_os', 1), x, 17, 6, 13)
         for x in (-26, 24):
-            m.b(x, x + 2, 12, 14, 13, 17, OR)
+            m.br('blindage/coin_or', 1).b(x, x + 2, 12, 14, 13, 17, OR)
     return m
 
 
 def socle(m):
     """Couronne de tourelle, au même endroit partout : la tourelle se pose en x = 4, z = 17."""
-    m.cz(4, 0, 10, 13, 15, ACIER_S).cz(4, 0, 8.5, 15, 17, '#5d544c').cz(4, 0, 6, 16, 17, ACIER)
+    m.br('chassis/socle_tourelle').cz(4, 0, 10, 13, 15, ACIER_S).cz(4, 0, 8.5, 15, 17, '#5d544c').cz(4, 0, 6, 16, 17, ACIER)
     for x, y in ((-3, 6.2), (11, 6.2)):
         m.b(x - .5, x + .5, y - .5, y + .5, 15, 16, ACIER_C)
 
 
 def r_gat(m):
-    m.b(-24, -10, 0, 11, 13, 21, '#5d5a3a').b(-25, -9, 0, 12, 19, 20, ACIER_S).raies(-23, -11, 0, 10, 20, 21, '#e0b040', 3)
-    m.b(-10, -5, 0, 3, 16, 18, OR)
+    m.br('caisses/caisse_munitions').b(-24, -10, 0, 11, 13, 21, '#5d5a3a').b(-25, -9, 0, 12, 19, 20, ACIER_S).raies(-23, -11, 0, 10, 20, 21, '#e0b040', 3)
+    m.br('munitions/bande_de_balles').b(-10, -5, 0, 3, 16, 18, OR)
     for x in range(-10, -5, 2):
         m.b(x, x + 1, 0, 3, 17, 18, '#8a5a1e')
-    m.b(16, 23, 3, 10, 13, 18, '#6b6842').b(16, 23, 3, 10, 17, 18, '#807c50').b(18, 21, 5, 8, 18, 19, ACIER_C)
+    m.br('caisses/caisse_kaki', 1).b(16, 23, 3, 10, 13, 18, '#6b6842').b(16, 23, 3, 10, 17, 18, '#807c50').b(18, 21, 5, 8, 18, 19, ACIER_C)
     socle(m)
 
 
 def r_can(m):
-    m.b(-25, -17, 0, 12, 13, 21, BOIS).b(-25, -17, 0, 12, 16, 17, BOIS_S).b(-25, -17, 5, 7, 13, 22, BOIS_S).b(-25, -17, 0, 12, 20, 21, teinte(BOIS, 1.2))
+    m.br('caisses/caisse_bois').b(-25, -17, 0, 12, 13, 21, BOIS).b(-25, -17, 0, 12, 16, 17, BOIS_S).b(-25, -17, 5, 7, 13, 22, BOIS_S).b(-25, -17, 0, 12, 20, 21, teinte(BOIS, 1.2))
     for y in (4, 10):
-        m.cz(-12, y, 2.6, 13, 21, OR).cz(-12, y, 2.6, 21, 25, DANGER, .6)
+        m.br('munitions/obus_debout', 1).cz(-12, y, 2.6, 13, 21, OR).cz(-12, y, 2.6, 21, 25, DANGER, .6)
+    m.br('details/sacs_de_sable')
     for y in (3, 9):
         m.el(20, y, 15, 3.6, 3, 2.6, '#c2a06a')
     m.el(20, 6, 18, 3.4, 3, 2.2, '#a88850').el(20, 0, 18, 3.4, 2.4, 2.2, '#a88850')
@@ -121,143 +125,149 @@ def r_can(m):
 
 
 def r_fla(m):
-    m.cx(-25, -7, 6.5, 19, 5.6, '#c8541f').cx(-26, -25, 6.5, 19, 4, ACIER).cx(-7, -6, 6.5, 19, 4, ACIER)
+    m.br('reservoirs/reservoir_essence', 1).cx(-25, -7, 6.5, 19, 5.6, '#c8541f').cx(-26, -25, 6.5, 19, 4, ACIER).cx(-7, -6, 6.5, 19, 4, ACIER)
     for x in (-22, -12):
         m.cx(x, x + 2, 6.5, 19, 6, ACIER_S)
-    m.raies(-19, -13, 0, 13, 13, 26, '#edbc36', 2).b(-20, -10, 0, 2, 13, 17, ACIER_S)
-    m.b(-6, -4, 5, 7, 18, 20, CUIVRE).b(-5, -3, 5, 7, 14, 20, CUIVRE)
-    m.cz(20, 7, 3, 13, 20, '#a83a20').cz(20, 7, 1.2, 20, 22, L_AMBRE)
+    m.raies(-19, -13, 0, 13, 13, 26, '#edbc36', 2)
+    m.br('details/cale_reservoir').b(-20, -10, 0, 2, 13, 17, ACIER_S)
+    m.br('details/tuyau_cuivre', 1).b(-6, -4, 5, 7, 18, 20, CUIVRE).b(-5, -3, 5, 7, 14, 20, CUIVRE)
+    m.br('lumieres/borne_ambre', 1).cz(20, 7, 3, 13, 20, '#a83a20').cz(20, 7, 1.2, 20, 22, L_AMBRE)
     socle(m)
 
 
 def r_sci(m):
-    m.b(-14, 14, 0, 9, 13, 20, '#9c9489+met').b(-12, 12, 0, 8, 20, 23, ACIER).b(-12, 12, 0, 2, 22, 23, DANGER)
+    m.br('moteurs/moteur_scies').b(-14, 14, 0, 9, 13, 20, '#9c9489+met').b(-12, 12, 0, 8, 20, 23, ACIER).b(-12, 12, 0, 2, 22, 23, DANGER)
     m.b(-14, 14, 8, 9, 15, 17, DANGER).b(-4, 4, 9, 14, 14, 18, ACIER_S).b(-2, 2, 14, 16, 14, 18, OR)
     m.cz(0, 0, 6, 23, 26, ACIER_S).cz(0, 0, 3, 26, 28, OR)
     for x in (-10, 10):
         m.b(x - 1, x + 1, 3, 7, 23, 24, NOIR)
     for x in (-20, 20):
-        cheminee(m, x, 8, 13, 24)
-        m.b(x - 2, x + 2, 0, 5, 13, 17, '#6e6a64')
+        cheminee(m.br('moteurs/cheminee', 1), x, 8, 13, 24)
+        m.br('caisses/coffre_gris').b(x - 2, x + 2, 0, 5, 13, 17, '#6e6a64')
 
 
 def r_roq(m):
-    m.b(-25, -23, 0, 12, 13, 25, '#3f4a30').b(-11, -9, 0, 12, 13, 25, '#3f4a30').b(-25, -9, 0, 12, 13, 14, '#3f4a30')
+    m.br('armes/rack_a_missiles').b(-25, -23, 0, 12, 13, 25, '#3f4a30').b(-11, -9, 0, 12, 13, 25, '#3f4a30').b(-25, -9, 0, 12, 13, 14, '#3f4a30')
     for z in (16.5, 21.5):
         for y in (3, 8.5):
-            m.cx(-26, -10, y, z, 2.2, CREME).cx(-10, -6, y, z, 2.2, DANGER, .6).cx(-26, -24, y, z, 2.6, ACIER_S)
-    m.b(17, 23, 0, 9, 13, 18, '#4d5a3a').b(23, 24, 1, 8, 14, 17, L_VERT).b(19, 21, 0, 1, 18, 23, ACIER).cz(20, 0, 3.4, 23, 24, ACIER_C)
+            m.br('munitions/missile', 1).cx(-26, -10, y, z, 2.2, CREME).cx(-10, -6, y, z, 2.2, DANGER, .6).cx(-26, -24, y, z, 2.6, ACIER_S)
+    m.br('electronique/radio').b(17, 23, 0, 9, 13, 18, '#4d5a3a').b(23, 24, 1, 8, 14, 17, L_VERT)
+    m.br('electronique/radar').b(19, 21, 0, 1, 18, 23, ACIER).cz(20, 0, 3.4, 23, 24, ACIER_C)
     socle(m)
 
 
 def r_tes(m):
-    m.cz(0, 0, 11, 13, 16, ACIER_S).cz(0, 0, 8.5, 16, 19, '#2f4246').cz(0, 0, 3.6, 19, 36, CUIVRE)
+    m.br('energie/bobine_tesla').cz(0, 0, 11, 13, 16, ACIER_S).cz(0, 0, 8.5, 16, 19, '#2f4246').cz(0, 0, 3.6, 19, 36, CUIVRE)
     for z in (21, 26, 31):
         m.cz(0, 0, 7, z, z + 2, CUIVRE).cz(0, 0, 5.2, z + 2, z + 3, '#8f5524+met')
     m.el(0, 0, 40, 7, 7, 5.5, L_CYAN).cz(0, 0, 7.6, 39, 41, ACIER_C)
     for x in (-19, 19):
-        m.b(x - 5, x + 5, 0, 5, 13, 19, '#2f4246').b(x - 4, x + 4, 0, 4, 19, 20, ACIER).b(x - 3, x + 3, 0, 1, 19, 20, L_CYAN, True)
-        m.cz(x, 9, 2.6, 13, 16, '#e9e2d2').cz(x, 9, 1.6, 16, 18, ACIER_S).cz(x, 9, 2.6, 18, 21, '#e9e2d2').cz(x, 9, 1.4, 21, 24, L_CYAN)
+        m.br('energie/batterie').b(x - 5, x + 5, 0, 5, 13, 19, '#2f4246').b(x - 4, x + 4, 0, 4, 19, 20, ACIER).b(x - 3, x + 3, 0, 1, 19, 20, L_CYAN, True)
+        m.br('energie/isolateur', 1).cz(x, 9, 2.6, 13, 16, '#e9e2d2').cz(x, 9, 1.6, 16, 18, ACIER_S).cz(x, 9, 2.6, 18, 21, '#e9e2d2').cz(x, 9, 1.4, 21, 24, L_CYAN)
 
 
 def r_min(m):
-    m.b(-23, 23, 0, 12, 13, 16, '#4b3623').b(-22, 22, 0, 11, 15, 16, '#5f462e', True).b(-23, 23, 11, 12, 16, 18, ACIER_S)
+    m.br('chassis/plateau_bois').b(-23, 23, 0, 12, 13, 16, '#4b3623').b(-22, 22, 0, 11, 15, 16, '#5f462e', True).b(-23, 23, 11, 12, 16, 18, ACIER_S)
     for x in (-15, 0, 15):
-        m.cz(x, 5.5, 4.9, 15, 18, NOIR).cz(x, 5.5, 4.9, 16, 17, '#4a3a33').cz(x, 5.5, 1.5, 18, 20, L_ROUGE)
+        m.br('munitions/mine_rangee', 1).cz(x, 5.5, 4.9, 15, 18, NOIR).cz(x, 5.5, 4.9, 16, 17, '#4a3a33').cz(x, 5.5, 1.5, 18, 20, L_ROUGE)
         for a, b in ((-4, 0), (4, 0), (0, 4), (0, -4)):
             m.b(x + a - .5, x + a + .5, 5 + b, 6 + b, 18, 19, ACIER_C)
-    m.pr([(-33, 5), (-31, 5), (-26, 13), (-23, 15), (-23, 17), (-27, 16)], 0, 9, ACIER).pr([(-33, 5), (-31, 5), (-26, 13), (-23, 15), (-23, 18), (-27, 17)], 9, 10, ACIER_S)
+    m.br('chassis/rampe').pr([(-33, 5), (-31, 5), (-26, 13), (-23, 15), (-23, 17), (-27, 16)], 0, 9, ACIER).pr([(-33, 5), (-31, 5), (-26, 13), (-23, 15), (-23, 18), (-27, 17)], 9, 10, ACIER_S)
     m.raies(-33, -26, 0, 9, 5, 18, '#e0b040', 2)
 
 
 def r_rep(m):
-    m.b(-22, 11, 0, 12, 13, 27, '#d6c39c').b(-23, 12, 0, 13, 26, 28, '#ece0c0').b(-22, 11, 11, 12, 13, 16, '#a48f6c')
+    m.br('caisses/cabine_de_soins').b(-22, 11, 0, 12, 13, 27, '#d6c39c').b(-23, 12, 0, 13, 26, 28, '#ece0c0').b(-22, 11, 11, 12, 13, 16, '#a48f6c')
     m.b(-12, 2, 0, 2, 27, 28, DANGER, True).b(-7, -3, 0, 7, 27, 28, DANGER, True)       # croix du toit
     m.b(-10, 0, 11, 12, 20, 22, DANGER, True).b(-6, -4, 11, 12, 17, 25, DANGER, True)    # croix des flancs
     m.b(-23, -22, 0, 8, 13, 24, ACIER)
     for z in range(14, 24, 2):
         m.b(-23, -22, 0, 8, z, z + 1, ACIER_S)
-    m.b(11, 12, 3, 9, 18, 24, VITRE).b(-20, -18, 10, 12, 28, 30, L_ROUGE).b(7, 9, 10, 12, 28, 30, L_ROUGE)
-    m.b(15, 20, 0, 3, 13, 34, '#c98b2e').b(14, 21, 0, 4, 13, 16, ACIER_S).b(14, 25, 0, 2, 34, 37, '#c98b2e').b(23, 24, 0, 1, 25, 34, NOIR).b(22, 25, 0, 2, 22, 25, ACIER_C)
-    m.b(16, 22, 6, 11, 13, 17, DANGER).b(16, 22, 6, 11, 16, 17, teinte(DANGER, 1.25)).b(18, 20, 8, 9, 17, 18, ACIER_C)
+    m.b(11, 12, 3, 9, 18, 24, VITRE)
+    for x in (-20, 7):
+        m.br('lumieres/gyrophare', 1).b(x, x + 2, 10, 12, 28, 30, L_ROUGE)
+    m.br('grues/petite_grue').b(15, 20, 0, 3, 13, 34, '#c98b2e').b(14, 21, 0, 4, 13, 16, ACIER_S).b(14, 25, 0, 2, 34, 37, '#c98b2e').b(23, 24, 0, 1, 25, 34, NOIR).b(22, 25, 0, 2, 22, 25, ACIER_C)
+    m.br('caisses/caisse_a_outils', 1).b(16, 22, 6, 11, 13, 17, DANGER).b(16, 22, 6, 11, 16, 17, teinte(DANGER, 1.25)).b(18, 20, 8, 9, 17, 18, ACIER_C)
 
 
 def r_bou(m):
-    m.cz(0, 0, 13, 13, 16, '#2b3f42').cz(0, 0, 11.5, 16, 19, ACIER).el(0, 0, 19, 10, 10, 12, L_CYAN)
+    m.br('energie/generateur_bouclier').cz(0, 0, 13, 13, 16, '#2b3f42').cz(0, 0, 11.5, 16, 19, ACIER).el(0, 0, 19, 10, 10, 12, L_CYAN)
     for z in (23, 28):
         m.cz(0, 0, 11.2 * math.sqrt(max(0, 1 - ((z - 18.5) / 12.5) ** 2)), z, z + 1, ACIER_S)
     m.cz(0, 0, 3, 30, 33, OR)
     for x in (-19, 19):
-        m.cz(x, 8, 3.4, 13, 16, ACIER_S).cz(x, 8, 2.4, 16, 26, CUIVRE).cz(x, 8, 3, 18, 19, ACIER_S).cz(x, 8, 3, 22, 23, ACIER_S).el(x, 8, 28, 2.6, 2.6, 2.6, L_CYAN)
-        m.b(x - 3, x + 3, 0, 4, 13, 17, '#2f6e6c').b(x - 1, x + 1, 0, 3, 17, 18, L_CYAN)
+        m.br('energie/pylone', 1).cz(x, 8, 3.4, 13, 16, ACIER_S).cz(x, 8, 2.4, 16, 26, CUIVRE).cz(x, 8, 3, 18, 19, ACIER_S).cz(x, 8, 3, 22, 23, ACIER_S).el(x, 8, 28, 2.6, 2.6, 2.6, L_CYAN)
+        m.br('energie/cellule').b(x - 3, x + 3, 0, 4, 13, 17, '#2f6e6c').b(x - 1, x + 1, 0, 3, 17, 18, L_CYAN)
 
 
 def r_aim(m):
-    m.b(-25, -11, 0, 11, 13, 20, '#6e4526').b(-25, -11, 0, 11, 19, 20, '#8a5a34').raies(-24, -12, 0, 10, 19, 20, '#e0b040', 3)
-    m.cy(-18, 24, 4, 0, 6, '#c2a06a').cy(-18, 24, 5, 6, 7, ACIER)
-    m.cz(2, 0, 9, 13, 16, ACIER_S).cz(2, 0, 6, 16, 19, ACIER)
+    m.br('caisses/bac_a_ferraille').b(-25, -11, 0, 11, 13, 20, '#6e4526').b(-25, -11, 0, 11, 19, 20, '#8a5a34').raies(-24, -12, 0, 10, 19, 20, '#e0b040', 3)
+    m.br('grues/bobine_de_cable').cy(-18, 24, 4, 0, 6, '#c2a06a').cy(-18, 24, 5, 6, 7, ACIER)
+    m.br('grues/pied_aimant').cz(2, 0, 9, 13, 16, ACIER_S).cz(2, 0, 6, 16, 19, ACIER)
     pts = [(-8, 0), (-8, 6), (-4, 11), (0, 13), (21, 13), (21, 5), (3, 5), (1, 3), (0, 0)]
-    m.po(pts, 19, 26, '#c22c18').po(pts, 25, 26, '#dd4a30', sur=True).b(15, 21, 5, 13, 19, 26, '#e9e2d2').b(20, 21, 5, 13, 20, 25, L_CYAN)
+    m.br('grues/aimant').po(pts, 19, 26, '#c22c18').po(pts, 25, 26, '#dd4a30', sur=True).b(15, 21, 5, 13, 19, 26, '#e9e2d2').b(20, 21, 5, 13, 20, 25, L_CYAN)
 
 
 def r_bar(m):
     for x, z in ((-20, 13), (-9, 13)):
-        m.cz(x, 6, 5.1, z, z + 14, '#2b211b').cz(x, 6, 5.5, z + 3, z + 5, '#c98b2e').cz(x, 6, 5.5, z + 9, z + 11, '#c98b2e').cz(x, 6, 4, z + 13, z + 14, '#4a3a2e').cz(x, 6, 1.2, z + 14, z + 15, ACIER_C)
-    m.b(-26, -14, 0, 12, 13, 14, BOIS).b(15, 23, 2, 11, 13, 14, BOIS)
-    m.cx(15, 23, 6.5, 17, 3.6, '#2b211b').cx(17, 18, 6.5, 17, 4, '#c98b2e').cx(20, 21, 6.5, 17, 4, '#c98b2e')
+        m.br('munitions/baril', 1).cz(x, 6, 5.1, z, z + 14, '#2b211b').cz(x, 6, 5.5, z + 3, z + 5, '#c98b2e').cz(x, 6, 5.5, z + 9, z + 11, '#c98b2e').cz(x, 6, 4, z + 13, z + 14, '#4a3a2e').cz(x, 6, 1.2, z + 14, z + 15, ACIER_C)
+    m.br('chassis/planche_large').b(-26, -14, 0, 12, 13, 14, BOIS)
+    m.br('chassis/planche', 1).b(15, 23, 2, 11, 13, 14, BOIS)
+    m.br('munitions/baril_couche', 1).cx(15, 23, 6.5, 17, 3.6, '#2b211b').cx(17, 18, 6.5, 17, 4, '#c98b2e').cx(20, 21, 6.5, 17, 4, '#c98b2e')
     socle(m)
 
 
 def r_azo(m):
-    m.cx(-24, -7, 7, 19, 6, '#e4f1f6').cx(-26, -24, 7, 19, 4.4, '#c3dbe6').cx(-7, -5, 7, 19, 4.4, '#c3dbe6')
+    m.br('reservoirs/reservoir_azote', 1).cx(-24, -7, 7, 19, 6, '#e4f1f6').cx(-26, -24, 7, 19, 4.4, '#c3dbe6').cx(-7, -5, 7, 19, 4.4, '#c3dbe6')
     for x in (-21, -12):
         m.cx(x, x + 3, 7, 19, 6.3, '#2f6fb0')
-    m.b(-20, -9, 0, 3, 13, 16, '#3b4a52').b(-17, -14, 0, 14, 25, 27, '#3b4a52')
+    m.br('details/cale_azote').b(-20, -9, 0, 3, 13, 16, '#3b4a52')
+    m.br('details/barre_azote').b(-17, -14, 0, 14, 25, 27, '#3b4a52')
     for x, h in ((-23, 5), (-15, 3), (-9, 4)):                       # stalactites de givre
-        m.b(x, x + 1, 12, 13, 14 - h // 2, 15, '#bff2ff+lum')
-    m.cz(20, 6, 3.6, 13, 19, '#e4f1f6').cz(20, 6, 3.8, 15, 16, '#2f6fb0').cz(20, 6, 1.4, 19, 21, '#bff2ff+lum')
+        m.br('details/stalactite', 1).b(x, x + 1, 12, 13, 14 - h // 2, 15, '#bff2ff+lum')
+    m.br('reservoirs/bouteille_azote', 1).cz(20, 6, 3.6, 13, 19, '#e4f1f6').cz(20, 6, 3.8, 15, 16, '#2f6fb0').cz(20, 6, 1.4, 19, 21, '#bff2ff+lum')
     socle(m)
 
 
 def r_aci(m):
-    m.cz(-16, 0, 10, 13, 29, '#8fbf2a').cz(-16, 0, 8.6, 28, 29, L_VERT)
+    m.br('reservoirs/cuve_acide').cz(-16, 0, 10, 13, 29, '#8fbf2a').cz(-16, 0, 8.6, 28, 29, L_VERT)
     for z in (13, 19, 26):
         m.cz(-16, 0, 10.6, z, z + 2, ACIER_S).cz(-16, 0, 9.2, z, z + 2, '#8fbf2a')
     m.cz(-16, 0, 9.6, 28, 30, ACIER).cz(-16, 0, 8.4, 28, 30, 0).cz(-16, 0, 8.4, 27, 29, L_VERT)
     m.b(-20, -12, 8, 11, 21, 25, L_VERT, True)
-    m.b(-7, -4, 4, 6, 14, 16, CUIVRE).b(-7, -6, 4, 6, 14, 20, CUIVRE)
-    m.cz(20, 6.5, 3.6, 13, 21, '#4b5a24').cz(20, 6.5, 3.8, 16, 18, L_VERT).cz(20, 6.5, 2, 21, 22, ACIER_C)
+    m.br('details/robinet', 1).b(-7, -4, 4, 6, 14, 16, CUIVRE).b(-7, -6, 4, 6, 14, 20, CUIVRE)
+    m.br('reservoirs/bidon_acide', 1).cz(20, 6.5, 3.6, 13, 21, '#4b5a24').cz(20, 6.5, 3.8, 16, 18, L_VERT).cz(20, 6.5, 2, 21, 22, ACIER_C)
     socle(m)
 
 
 def r_gaz(m):
     for x in (-20, -10):
-        m.cz(x, 6, 4.6, 13, 25, '#6fae58').el(x, 6, 25, 4.6, 4.6, 3, '#8cc974').cz(x, 6, 4.9, 16, 18, '#edbc36').cz(x, 6, 1.6, 27, 30, NOIR).b(x - 2, x + 2, 5, 7, 30, 31, DANGER)
-    m.b(-26, -24, 11, 13, 13, 24, ACIER_S).b(-6, -4, 11, 13, 13, 24, ACIER_S).b(-26, -4, 11, 13, 22, 24, ACIER_S)
-    m.b(16, 24, 2, 11, 13, 18, '#54405c').b(16, 24, 2, 11, 17, 18, '#7d6488').b(18, 22, 5, 8, 18, 20, '#a6df86+lum')
+        m.br('reservoirs/bouteille_gaz', 1).cz(x, 6, 4.6, 13, 25, '#6fae58').el(x, 6, 25, 4.6, 4.6, 3, '#8cc974').cz(x, 6, 4.9, 16, 18, '#edbc36').cz(x, 6, 1.6, 27, 30, NOIR).b(x - 2, x + 2, 5, 7, 30, 31, DANGER)
+    m.br('blindage/arceau', 1).b(-26, -24, 11, 13, 13, 24, ACIER_S).b(-6, -4, 11, 13, 13, 24, ACIER_S).b(-26, -4, 11, 13, 22, 24, ACIER_S)
+    m.br('caisses/caisse_chimique', 1).b(16, 24, 2, 11, 13, 18, '#54405c').b(16, 24, 2, 11, 17, 18, '#7d6488').b(18, 22, 5, 8, 18, 20, '#a6df86+lum')
     socle(m)
 
 
 def r_har(m):
-    m.cy(-16, 21, 7.5, 0, 8, '#c2a06a')
+    m.br('grues/treuil').cy(-16, 21, 7.5, 0, 8, '#c2a06a')
     for y in range(1, 8, 2):
         m.cy(-16, 21, 7.5, y, y + 1, '#a08050')
     m.cy(-16, 21, 9, 8, 10, ACIER).cy(-16, 21, 3, 9, 11, OR).b(-20, -12, 10, 12, 13, 24, ACIER_S)
-    for x in (15,):
-        m.b(x, x + 10, 3, 11, 13, 15, BOIS_S)
-        for y in (5, 9):
-            m.b(x - 1, x + 9, y - .5, y + .5, 15, 16, ACIER_C).b(x + 8, x + 10, y - 1, y + 1, 15, 17, OS)
+    x = 15
+    m.br('munitions/lot_de_harpons', 1).b(x, x + 10, 3, 11, 13, 15, BOIS_S)
+    for y in (5, 9):
+        m.b(x - 1, x + 9, y - .5, y + .5, 15, 16, ACIER_C).b(x + 8, x + 10, y - 1, y + 1, 15, 17, OS)
     socle(m)
 
 
 def r_dro(m):
-    m.b(-22, 22, 0, 12, 13, 22, '#d6a322').b(-23, 23, 0, 13, 21, 23, '#edbc36').b(-22, 22, 11, 12, 13, 15, '#8a6a1e')
+    m.br('caisses/hangar_a_drones').b(-22, 22, 0, 12, 13, 22, '#d6a322').b(-23, 23, 0, 13, 21, 23, '#edbc36').b(-22, 22, 11, 12, 13, 15, '#8a6a1e')
     for x in (-15, 0, 15):
         for y in (6,):
             hexa = [(x + 5.2 * math.cos(k * math.pi / 3), y + 5.2 * math.sin(k * math.pi / 3)) for k in range(6)]
             m.po(hexa, 22, 23, NOIR).cz(x, y, 2.6, 22, 23, L_CYAN).cz(x, y, 1.4, 22, 23, NOIR)
         m.b(x - 4, x + 4, 11, 12, 16, 20, NOIR, True).b(x - 2, x + 2, 11, 12, 17, 19, L_AMBRE, True)
-    m.b(-23, -21, 0, 1, 23, 34, ACIER).b(-23, -21, 0, 1, 33, 35, L_ROUGE).b(-22, -21, 0, 5, 28, 29, ACIER)
+    m.br('electronique/antenne').b(-23, -21, 0, 1, 23, 34, ACIER).b(-23, -21, 0, 1, 33, 35, L_ROUGE).b(-22, -21, 0, 5, 28, 29, ACIER)
 
 
 # id : (couleur du plateau, couleur du liseré, module)
@@ -279,7 +289,7 @@ def remorque(i, lv):
 # ---------------- LE CAMION ----------------
 def cab():
     m = Modele()
-    m.b(-34, 30, 0, 8, 6, 11, CHASSIS).b(-37, -34, 0, 3, 6, 9, ACIER_S)
+    m.br('camion/carrosserie').b(-34, 30, 0, 8, 6, 11, CHASSIS).b(-37, -34, 0, 3, 6, 9, ACIER_S)
     # plateau arrière et réservoirs
     m.b(-34, -15, 0, 12, 11, 15, '#53372a').b(-33, -16, 0, 11, 14, 15, '#6e4c3a', True).raies(-33, -16, 6, 11, 14, 15, '#c98b2e', 3)
     m.cz(-25, 0, 5, 15, 17, ACIER_S).cz(-25, 0, 3, 17, 18, ACIER)
@@ -291,34 +301,36 @@ def cab():
     for y in (1, 3, 5, 7):
         m.b(31, 32, y, y + 1, 12, 19, NOIR)
     m.b(30, 33, 8, 11, 14, 18, ACIER_S).b(32, 34, 8, 11, 15, 18, L_PHARE)
-    # moteur apparent
-    m.b(12, 26, 0, 5, 20, 24, ACIER).b(14, 24, 0, 3, 24, 28, ACIER_C).b(23, 25, 0, 3, 25, 28, NOIR).b(15, 22, 0, 1, 28, 29, OR)
-    for x in (13, 17, 21):
-        m.b(x, x + 2, 5, 8, 21, 23, CUIVRE)
     # cabine
     m.pr([(-15, 11), (7, 11), (7, 22), (3, 33), (-15, 33)], 0, 13, ROUGE).b(-15, 4, 0, 13, 32, 33, ROUGE_C, True)
     m.pr([(6, 22), (8, 22), (4, 31), (2, 31)], 0, 11, VITRE).pr([(6, 22), (8, 22), (4, 31), (2, 31)], 0, 1, ACIER_S)
     m.b(-6, 3, 12, 13, 22, 29, VITRE, True).b(-7, -6, 12, 13, 13, 30, teinte(ROUGE, .6), True).b(-4, -1, 13, 14, 18, 19, ACIER_C)
     m.b(-15, 7, 12, 13, 14, 16, '#e0a544', True)
     m.b(1, 7, 0, 13, 31, 33, ACIER_S).crane(-1, 32)
-    for y in (2, 6, 10):
-        m.b(5, 7, y, y + 2, 33, 35, L_AMBRE)
     m.b(5, 7, 13, 17, 23, 28, ACIER_S).b(4, 5, 14, 17, 24, 27, VITRE)      # rétroviseurs
     m.cz(-9, 0, 6, 33, 34, ACIER_S)
-    cheminee(m, -17, 13, 11, 41, 2.3)
     # ailes et roues
     for x, r in ((20, 8), (-15, 7), (-29, 7)):
         m.b(x - r - 1, x + r + 1, 11, 17, r + 5, r * 2 + 1, teinte(ROUGE, .8)).b(x - r - 1, x + r + 1, 11, 17, r * 2, r * 2 + 1, ROUGE_C, True)
         m.cy(x, r, r + .6, 10, 17, 0)
-        roue(m, x, r, 11, 16)
+    # moteur apparent
+    m.br('camion/moteur_apparent').b(12, 26, 0, 5, 20, 24, ACIER).b(14, 24, 0, 3, 24, 28, ACIER_C).b(23, 25, 0, 3, 25, 28, NOIR).b(15, 22, 0, 1, 28, 29, OR)
+    for x in (13, 17, 21):
+        m.b(x, x + 2, 5, 8, 21, 23, CUIVRE)
+    for y in (2, 6, 10):
+        m.br('lumieres/feu_de_toit', 1).b(5, 7, y, y + 2, 33, 35, L_AMBRE)
+    cheminee(m.br('camion/cheminee_camion', 1), -17, 13, 11, 41, 2.3)
+    m.b(-21, -13, 9, 17, 10, 15, 0)                                  # elle sort de l'aile
+    for x, r in ((20, 8), (-15, 7), (-29, 7)):
+        roue(m.br('roues/grande_roue' if r == 8 else 'roues/roue_camion', 1), x, r, 11, 16)
     # pare-buffle
     pts = [(33, 0), (33, 13), (28, 17), (30, 20), (35, 18), (40, 10), (43, 0)]
-    m.po(pts, 3, 12, '#6f665d').po(pts, 11, 12, ACIER_C, sur=True).po(pts, 3, 5, ACIER_S, sur=True)
+    m.br('camion/pare_buffle').po(pts, 3, 12, '#6f665d').po(pts, 11, 12, ACIER_C, sur=True).po(pts, 3, 5, ACIER_S, sur=True)
     for y in (6, 14):
         m.b(30, 34, y, y + 2, 8, 11, ACIER_S)
     m.raies(30, 44, 0, 20, 7, 10, '#c98b2e', 4)
-    pic_x(m, 42, 0, 3, 8, 8)
-    pic_x(m, 37, 11, 15, 8, 8)
+    pic_x(m.br('pics/corne'), 42, 0, 3, 8, 8)
+    pic_x(m.br('pics/corne_de_cote', 1), 37, 11, 15, 8, 8)
     return m
 
 
@@ -329,60 +341,64 @@ def bouche(m, x0, x1, y, z, r, lv):
 
 def tgun():
     m = Modele()
-    m.cz(0, 0, 5, 0, 3, '#5d544c').b(-4, 4, 0, 3, 3, 8, ACIER).cx(3, 16, 2, 5.5, 1.3, '#2a2522').b(3, 4, 0, 6, 2, 9, ACIER_S).b(-6, -3, 0, 2, 4, 7, OR)
+    m.br('armes/mitrailleuse_de_toit').cz(0, 0, 5, 0, 3, '#5d544c').b(-4, 4, 0, 3, 3, 8, ACIER).cx(3, 16, 2, 5.5, 1.3, '#2a2522').b(3, 4, 0, 6, 2, 9, ACIER_S).b(-6, -3, 0, 2, 4, 7, OR)
     return m
 
 
 def tgat(lv):
-    m = Modele()
-    m.cz(0, 0, 7, 0, 2, ACIER_S).b(-9, 6, 0, 6, 2, 9, '#7a6a3a').b(-9, 6, 0, 5, 9, 10, '#978452').b(-13, -9, 0, 5, 3, 8, '#5d5a3a').b(-13, -9, 0, 3, 8, 9, OR)
-    m.b(5, 7, 0, 9, 1, 13, ACIER).b(5, 7, 0, 9, 12, 13, OR if lv >= 5 else ACIER_C).raies(6, 7, 0, 9, 2, 5, '#e0b040', 2)
-    for y in ((4,) if lv >= 3 else (0,)):
-        m.cx(7, 23, y, 7, 3, '#2f2a27').cx(12, 14, y, 7, 3.5, ACIER_S).cx(20, 24, y, 7, 3.5, OR if lv >= 5 else ACIER_S).cx(23, 25, y, 7, 1.4, L_AMBRE if lv >= 5 else NOIR)
+    m, o = Modele(), '_or' if lv >= 5 else ''
+    m.br('armes/corps_mitrailleuse').cz(0, 0, 7, 0, 2, ACIER_S).b(-9, 6, 0, 6, 2, 9, '#7a6a3a').b(-9, 6, 0, 5, 9, 10, '#978452').b(-13, -9, 0, 5, 3, 8, '#5d5a3a').b(-13, -9, 0, 3, 8, 9, OR)
+    m.br('blindage/bouclier_de_tir' + o).b(5, 7, 0, 9, 1, 13, ACIER).b(5, 7, 0, 9, 12, 13, OR if lv >= 5 else ACIER_C).raies(6, 7, 0, 9, 2, 5, '#e0b040', 2)
+    y = 4 if lv >= 3 else 0
+    m.br('canons/canon_mitrailleuse' + o, y > 0).cx(7, 23, y, 7, 3, '#2f2a27').cx(12, 14, y, 7, 3.5, ACIER_S).cx(20, 24, y, 7, 3.5, OR if lv >= 5 else ACIER_S).cx(23, 25, y, 7, 1.4, L_AMBRE if lv >= 5 else NOIR)
     return m
 
 
 def tcan(lv):
     m = Modele()
     R = 5 if lv >= 3 else 4
-    m.cz(-1, 0, 10, 0, 3, ACIER_S).cz(-1, 0, 10, 3, 8, '#75634f').cz(-1, 0, 10, 8, 11, '#8a7660', 7.5).crane(-3, 10)
-    m.b(5, 11, 0, 6, 2, 11, '#5a4c40').cx(8, 30, 0, 6.5, R, '#3a322d').cx(15, 17, 0, 6.5, R + .7, ACIER).cx(29, 36, 0, 6.5, R + 1.5, '#231c18').cx(30, 32, 0, 6.5, R + 1.6, OR if lv >= 5 else ACIER_S).cx(34, 37, 0, 6.5, R - 1.5, 0)
+    m.br('armes/tourelle_obusier').cz(-1, 0, 10, 0, 3, ACIER_S).cz(-1, 0, 10, 3, 8, '#75634f').cz(-1, 0, 10, 8, 11, '#8a7660', 7.5).crane(-3, 10)
+    m.br('armes/affut').b(5, 11, 0, 6, 2, 11, '#5a4c40')
+    m.br('canons/obusier' + ('_or' if lv >= 5 else '_gros' if lv >= 3 else ''))
+    m.cx(8, 30, 0, 6.5, R, '#3a322d').cx(15, 17, 0, 6.5, R + .7, ACIER).cx(29, 36, 0, 6.5, R + 1.5, '#231c18').cx(30, 32, 0, 6.5, R + 1.6, OR if lv >= 5 else ACIER_S).cx(34, 37, 0, 6.5, R - 1.5, 0)
     return m
 
 
 def tfla(lv):
-    m = Modele()
-    m.cz(0, 0, 6.5, 0, 3, ACIER_S).cz(0, 0, 5.5, 3, 9, '#a83a20').cz(0, 0, 3, 9, 11, ACIER)
-    m.cx(4, 20, 0, 6, 2.6, ACIER).cx(18, 25, 0, 6, 3.6, '#2a1d17', 4.4).cx(24, 26, 0, 6, 2.4, L_AMBRE).cx(8, 10, 0, 6, 3.4, OR if lv >= 5 else CUIVRE)
+    m, o = Modele(), '_or' if lv >= 5 else ''
+    m.br('armes/tourelle_feu').cz(0, 0, 6.5, 0, 3, ACIER_S).cz(0, 0, 5.5, 3, 9, '#a83a20').cz(0, 0, 3, 9, 11, ACIER)
+    m.br('canons/lance_flammes' + o).cx(4, 20, 0, 6, 2.6, ACIER).cx(18, 25, 0, 6, 3.6, '#2a1d17', 4.4).cx(24, 26, 0, 6, 2.4, L_AMBRE).cx(8, 10, 0, 6, 3.4, OR if lv >= 5 else CUIVRE)
     if lv >= 3:
-        m.cx(-20, -4, 0, 6, 2.6, ACIER).cx(-25, -18, 0, 6, 4.4, '#2a1d17', 3.6).cx(-26, -24, 0, 6, 2.4, L_AMBRE).cx(-10, -8, 0, 6, 3.4, OR if lv >= 5 else CUIVRE)
-    m.b(-2, 2, 5, 8, 4, 8, '#c8541f')
+        m.br('canons/lance_flammes_arriere' + o).cx(-20, -4, 0, 6, 2.6, ACIER).cx(-25, -18, 0, 6, 4.4, '#2a1d17', 3.6).cx(-26, -24, 0, 6, 2.4, L_AMBRE).cx(-10, -8, 0, 6, 3.4, OR if lv >= 5 else CUIVRE)
+    m.br('details/boitier_feu', 1).b(-2, 2, 5, 8, 4, 8, '#c8541f')
     return m
 
 
 def troq(lv):
     m = Modele()
-    m.cz(-1, 0, 7, 0, 3, ACIER_S).b(-12, 12, 0, 11, 3, 15, '#55633f').b(-12, 12, 0, 10, 14, 15, '#6f8052').b(-13, -12, 0, 10, 4, 14, NOIR)
-    m.b(12, 13, 0, 11, 3, 15, ACIER_S if lv < 5 else OR)
+    m.br('armes/lanceur' + ('_or' if lv >= 5 else '')).cz(-1, 0, 7, 0, 3, ACIER_S).b(-12, 12, 0, 11, 3, 15, '#55633f').b(-12, 12, 0, 10, 14, 15, '#6f8052').b(-13, -12, 0, 10, 4, 14, NOIR)
+    m.b(12, 13, 0, 11, 3, 15, ACIER_S if lv < 5 else OR).raies(-10, 10, 8, 11, 14, 15, '#edbc36', 3)
     for y in ((1.5, 7.5) if lv < 3 else (0, 4, 8.5)):
         for z in (6.5, 11.5):
-            m.cx(12, 13, y, z, 2.1, NOIR).cx(10, 16, y, z, 1.6, DANGER, .7)
-    m.b(-6, 6, 11, 13, 5, 9, '#4d5a3a').raies(-10, 10, 8, 11, 14, 15, '#edbc36', 3)
+            m.br('munitions/nez_de_missile', y > 0).cx(12, 13, y, z, 2.1, NOIR).cx(10, 16, y, z, 1.6, DANGER, .7)
+    m.br('blindage/flanc_lanceur', 1).b(-6, 6, 11, 13, 5, 9, '#4d5a3a')
     return m
 
 
 def tbar(lv):
     m = Modele()
     R = 6 if lv >= 3 else 5
-    m.cz(0, 0, 7, 0, 3, ACIER_S).b(-9, 6, 0, 7, 3, 6, BOIS_S).b(-8, 18, 5, 7, 6, 9, BOIS).b(-8, -5, 0, 7, 6, 13, BOIS_S).b(17, 19, 0, 8, 5, 9, ACIER)
-    m.cy(-6, 13, 2, 0, 8, OR if lv >= 5 else ACIER).cx(0, 15, 0, 11, R, '#2b211b').cx(3, 5, 0, 11, R + .5, '#c98b2e').cx(10, 12, 0, 11, R + .5, '#c98b2e').cx(14, 16, 0, 11, R - 1.5, '#c98b2e')
+    m.br('armes/catapulte' + ('_or' if lv >= 5 else '')).cz(0, 0, 7, 0, 3, ACIER_S).b(-9, 6, 0, 7, 3, 6, BOIS_S).b(-8, 18, 5, 7, 6, 9, BOIS).b(-8, -5, 0, 7, 6, 13, BOIS_S).b(17, 19, 0, 8, 5, 9, ACIER)
+    m.cy(-6, 13, 2, 0, 8, OR if lv >= 5 else ACIER)
+    m.br('munitions/baril_charge' + ('_gros' if lv >= 3 else '')).cx(0, 15, 0, 11, R, '#2b211b').cx(3, 5, 0, 11, R + .5, '#c98b2e').cx(10, 12, 0, 11, R + .5, '#c98b2e').cx(14, 16, 0, 11, R - 1.5, '#c98b2e')
     return m
 
 
 def tazo(lv):
     m = Modele()
     R = 5.4 if lv >= 3 else 4.4
-    m.cz(0, 0, 6.5, 0, 3, '#3b4a52').cz(0, 0, 5.6, 3, 9, '#9fc4d6').el(0, 0, 9, 4.4, 4.4, 3, '#e4f1f6')
+    m.br('armes/tourelle_azote').cz(0, 0, 6.5, 0, 3, '#3b4a52').cz(0, 0, 5.6, 3, 9, '#9fc4d6').el(0, 0, 9, 4.4, 4.4, 3, '#e4f1f6')
+    m.br('canons/canon_azote' + ('_or' if lv >= 5 else '_gros' if lv >= 3 else ''))
     m.cx(4, 21, 0, 6, 2.8, '#e4f1f6').cx(8, 10, 0, 6, 3.6, '#2f6fb0').cx(13, 15, 0, 6, 3.6, '#2f6fb0').cx(20, 26, 0, 6, R - 1.4, '#2f6fb0', R).cx(25, 27, 0, 6, R - 1.6, '#bff2ff+lum')
     if lv >= 5:
         m.cx(20, 21, 0, 6, R, OR)
@@ -392,45 +408,46 @@ def tazo(lv):
 def taci(lv):
     m = Modele()
     R = 4.2 if lv >= 3 else 3.2
-    m.cz(0, 0, 6.5, 0, 3, ACIER_S).cz(0, 0, 5.6, 3, 9, '#4b5a24').el(0, 0, 10, 4.6, 4.6, 4, L_VERT).cz(0, 0, 5, 9, 10, ACIER_S)
+    m.br('armes/tourelle_acide').cz(0, 0, 6.5, 0, 3, ACIER_S).cz(0, 0, 5.6, 3, 9, '#4b5a24').el(0, 0, 10, 4.6, 4.6, 4, L_VERT).cz(0, 0, 5, 9, 10, ACIER_S)
+    m.br('canons/canon_acide' + ('_or' if lv >= 5 else '_gros' if lv >= 3 else ''))
     m.cx(4, 19, 0, 6, R, '#8fbf2a').cx(9, 11, 0, 6, R + .7, ACIER_S).cx(18, 23, 0, 6, R + 1.4, OR if lv >= 5 else ACIER_S).cx(22, 24, 0, 6, R - .6, L_VERT)
     return m
 
 
 def tgaz(lv):
     m = Modele()
-    m.cz(0, 0, 7, 0, 3, ACIER_S).b(-7, 5, 0, 7, 3, 11, '#54405c').b(-7, 5, 0, 6, 11, 12, '#7d6488').b(1, 4, 0, 9, 3, 12, ACIER_S)
-    for y in ((5,) if lv >= 3 else (0,)):
-        m.cx(3, 22, y, 7.5, 3.9, '#6fae58').cx(11, 13, y, 7.5, 4.4, '#edbc36').cx(20, 23, y, 7.5, 4.5, OR if lv >= 5 else ACIER_S).cx(21, 24, y, 7.5, 2.8, NOIR)
+    m.br('armes/tourelle_gaz').cz(0, 0, 7, 0, 3, ACIER_S).b(-7, 5, 0, 7, 3, 11, '#54405c').b(-7, 5, 0, 6, 11, 12, '#7d6488').b(1, 4, 0, 9, 3, 12, ACIER_S)
+    y = 5 if lv >= 3 else 0
+    m.br('canons/canon_gaz' + ('_or' if lv >= 5 else ''), y > 0).cx(3, 22, y, 7.5, 3.9, '#6fae58').cx(11, 13, y, 7.5, 4.4, '#edbc36').cx(20, 23, y, 7.5, 4.5, OR if lv >= 5 else ACIER_S).cx(21, 24, y, 7.5, 2.8, NOIR)
     return m
 
 
 def thar(lv):
     m = Modele()
     L = 14 if lv >= 3 else 11
-    m.cz(0, 0, 6.5, 0, 3, ACIER_S).b(-7, 6, 0, 4, 3, 8, '#5d544c').b(-5, 18, 0, 2, 6, 9, BOIS)
+    m.br('armes/pied_arbalete').cz(0, 0, 6.5, 0, 3, ACIER_S).b(-7, 6, 0, 4, 3, 8, '#5d544c').b(-5, 18, 0, 2, 6, 9, BOIS)
+    m.br('armes/arc' + ('_or' if lv >= 5 else '_grand' if lv >= 3 else ''))
     for k in range(L):                                              # l'arc
         x = 13 - round((k / L) ** 2 * 7)
         m.b(x, x + 3, k, k + 1, 6, 9, BOIS_S if k < L - 2 else (OR if lv >= 5 else ACIER))
     for k in range(L - 2):                                          # la corde
         x = round(-4 + k / (L - 2) * 10)
         m.b(x, x + 1, k, k + 1, 8, 9, CREME)
-    m.b(-4, 23, 0, 1, 9, 11, ACIER_C)
+    m.br('munitions/harpon').b(-4, 23, 0, 1, 9, 11, ACIER_C)
     pic_x(m, 23, 0, 4, 8, 10)
     return m
 
 
 def tjeep():
-    m = Modele()
+    m = Modele().br('armes/mitrailleuse_de_jeep')
     m.cz(0, 0, 4, 0, 2, ACIER_S).b(-3, 3, 0, 2, 2, 7, '#5d544c').b(3, 4, 0, 6, 1, 9, ACIER).cx(4, 18, 0, 5, 1.6, '#231c18').cx(16, 19, 0, 5, 2.2, ACIER_S)
     return m
 
 
 def tboss():
-    m = Modele()
-    m.cz(0, 0, 12, 0, 3, ACIER_S).cz(0, 0, 11, 3, 9, '#5d544c').cz(0, 0, 11, 9, 13, '#6f665d', 7).crane(-1, 12, e=1)
-    m.cx(9, 34, 5, 7, 3.4, '#1f1815').cx(16, 18, 5, 7, 4, ACIER).cx(31, 36, 5, 7, 4.2, ROUILLE).cx(34, 37, 5, 7, 2, L_ROUGE)
-    m.b(-13, -9, 0, 7, 3, 9, '#4a1a10')
+    m = Modele().br('armes/tourelle_leviathan')
+    m.cz(0, 0, 12, 0, 3, ACIER_S).cz(0, 0, 11, 3, 9, '#5d544c').cz(0, 0, 11, 9, 13, '#6f665d', 7).crane(-1, 12, e=1).b(-13, -9, 0, 7, 3, 9, '#4a1a10')
+    m.br('canons/canon_leviathan', 1).cx(9, 34, 5, 7, 3.4, '#1f1815').cx(16, 18, 5, 7, 4, ACIER).cx(31, 36, 5, 7, 4.2, ROUILLE).cx(34, 37, 5, 7, 2, L_ROUGE)
     return m
 
 
@@ -602,30 +619,31 @@ def bosst():
 
 
 def bossw(k):
-    m = Modele()
+    m = Modele().br('chassis/base_leviathan')
     c = '#33251f'
     m.b(-40, 40, 0, 18, 9, 13, NOIR).b(-40, 40, 0, 21, 13, 22, c).b(-40, 40, 0, 21, 21, 22, '#4b382f', True).b(-39, 39, 0, 20, 21, 22, '#3f2e26', True).b(-40, 40, 20, 21, 16, 18, '#b2371c')
     m.b(40, 52, 0, 3, 11, 15, ACIER_S).b(-44, -40, 0, 4, 11, 15, ACIER_S).b(-41, -40, 14, 19, 15, 19, L_ROUGE)
     for x in (-24, 24):
         m.b(x - 11, x + 11, 20, 30, 18, 22, '#4a1a10').cy(x, 10, 10.6, 18, 30, 0)
-        roue(m, x, 10, 19, 28)
+    for x in (-24, 24):
+        roue(m.br('roues/roue_leviathan', 1), x, 10, 19, 28)
     if k == 'g':
-        m.b(-30, 30, 0, 17, 22, 33, '#61241a').b(-29, 29, 0, 16, 33, 34, '#7a3022').raies(-29, 29, 8, 16, 33, 34, NOIR, 5).cz(0, 0, 13, 33, 34, ACIER_S)
+        m.br('boss/caisson_de_tir').b(-30, 30, 0, 17, 22, 33, '#61241a').b(-29, 29, 0, 16, 33, 34, '#7a3022').raies(-29, 29, 8, 16, 33, 34, NOIR, 5).cz(0, 0, 13, 33, 34, ACIER_S)
         for x in (-22, 22):
-            m.b(x - 5, x + 5, 16, 18, 25, 30, OR)
+            m.br('boss/plaque_doree', 1).b(x - 5, x + 5, 16, 18, 25, 30, OR)
     elif k == 'm':
-        m.b(-32, 32, 0, 17, 22, 31, '#4f3a5a').b(-31, 31, 0, 16, 31, 32, '#64496f')
+        m.br('boss/caisson_mortier').b(-32, 32, 0, 17, 22, 31, '#4f3a5a').b(-31, 31, 0, 16, 31, 32, '#64496f')
         for x in (-18, 0, 18):
-            m.cz(x, 0, 8.4, 32, 46, '#4a403a').cz(x, 0, 9, 42, 46, ACIER).cz(x, 0, 6, 38, 46, 0).cz(x, 0, 6, 37, 39, L_ROUGE)
+            m.br('canons/tube_de_mortier').cz(x, 0, 8.4, 32, 46, '#4a403a').cz(x, 0, 9, 42, 46, ACIER).cz(x, 0, 6, 38, 46, 0).cz(x, 0, 6, 37, 39, L_ROUGE)
         for x in (-27, -9, 9, 27):
-            m.cz(x, 12, 2.4, 32, 39, OR).cz(x, 12, 2.4, 39, 42, DANGER, .7)
+            m.br('munitions/obus_leviathan', 1).cz(x, 12, 2.4, 32, 39, OR).cz(x, 12, 2.4, 39, 42, DANGER, .7)
     elif k == 'f':
-        m.b(-32, 32, 0, 15, 22, 25, ACIER_S).cx(-32, 32, 9, 33, 9, '#8f2d17').cx(-34, -32, 9, 33, 6, ACIER).cx(32, 34, 9, 33, 6, ACIER)
+        m.br('boss/citerne').b(-32, 32, 0, 15, 22, 25, ACIER_S).cx(-32, 32, 9, 33, 9, '#8f2d17').cx(-34, -32, 9, 33, 6, ACIER).cx(32, 34, 9, 33, 6, ACIER)
         for x in (-26, -9, 7, 24):
             m.cx(x, x + 3, 9, 33, 9.7, ACIER_S)
         m.raies(-20, 21, 0, 20, 23, 43, '#edbc36', 4).cz(0, 0, 12, 36, 40, ACIER_S)
     else:
-        m.b(-34, 34, 0, 19, 22, 41, '#6b533b').b(-35, 35, 0, 20, 40, 42, '#826648').raies(-33, 33, 11, 19, 41, 42, c, 6)
+        m.br('boss/hangar_a_motos').b(-34, 34, 0, 19, 22, 41, '#6b533b').b(-35, 35, 0, 20, 40, 42, '#826648').raies(-33, 33, 11, 19, 41, 42, c, 6)
         for x in (-34, 33):
             m.b(x, x + 1, 0, 14, 23, 38, NOIR)
         m.b(-24, 24, 18, 19, 25, 36, NOIR, True)
@@ -633,7 +651,7 @@ def bossw(k):
             m.b(x, x + 1, 18, 20, 24, 37, ACIER)
         m.b(-12, 12, 0, 7, 41, 42, NOIR, True).b(-10, 10, 0, 5, 41, 42, L_AMBRE, True)
     for x in (-8, 0, 8):
-        pic_y(m, x, 21, 11, 16, e=3)
+        pic_y(m.br('pics/grand_pic', 1), x, 21, 11, 16, e=3)
     return m
 
 

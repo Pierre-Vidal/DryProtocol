@@ -54,7 +54,11 @@ static func _dico(b: PackedByteArray, p: int) -> Dictionary:
 
 
 static func construit(octets: PackedByteArray, ech: float) -> ArrayMesh:
-	var d := lit(octets)
+	return maille(lit(octets), ech)
+
+
+## d : ce que rend lit(), ou un assemblage de l'atelier.
+static func maille(d: Dictionary, ech: float) -> ArrayMesh:
 	if d.is_empty() or d.vox.is_empty():
 		return null
 	var pal: PackedColorArray = d.pal

@@ -1,0 +1,7 @@
+{
+	"pieces": [
+		{"id": 109, "brique": "armes/tourelle_obusier", "pos": [0, 1, 0]},
+		{"id": 110, "brique": "armes/affut", "pos": [0, -8, 2]},
+		{"id": 111, "brique": "canons/obusier", "pos": [0, -22, 1]}
+	]
+}

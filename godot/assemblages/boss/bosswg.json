@@ -1,0 +1,8 @@
+{
+	"parents": ["boss/_base"],
+	"pieces": [
+		{"id": 183, "brique": "boss/caisson_de_tir", "pos": [0, 0, 22]},
+		{"id": 184, "brique": "boss/plaque_doree", "pos": [17, 22, 25]},
+		{"id": 185, "brique": "boss/plaque_doree", "pos": [17, -22, 25]}
+	]
+}

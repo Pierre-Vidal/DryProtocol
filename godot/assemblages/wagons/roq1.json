@@ -1,0 +1,14 @@
+{
+	"peinture": ["#55633f", "#c22c18"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 43, "brique": "armes/rack_a_missiles", "pos": [0, 17, 13]},
+		{"id": 44, "brique": "munitions/missile", "pos": [3, 16, 14]},
+		{"id": 45, "brique": "munitions/missile_2", "pos": [8, 16, 14]},
+		{"id": 46, "brique": "munitions/missile", "pos": [3, 16, 19]},
+		{"id": 47, "brique": "munitions/missile_2", "pos": [8, 16, 19]},
+		{"id": 48, "brique": "electronique/radio", "pos": [0, -21, 13]},
+		{"id": 49, "brique": "electronique/radar", "pos": [0, -20, 18]},
+		{"id": 50, "brique": "chassis/socle_tourelle", "pos": [0, -4, 13]}
+	]
+}

@@ -1,0 +1,11 @@
+{
+	"peinture": ["#5c4666", "#a6df86"],
+	"parents": ["wagons/base"],
+	"pieces": [
+		{"id": 93, "brique": "reservoirs/bouteille_gaz", "pos": [6, 20, 13]},
+		{"id": 94, "brique": "reservoirs/bouteille_gaz", "pos": [6, 10, 13]},
+		{"id": 95, "brique": "blindage/arceau", "pos": [12, 15, 13]},
+		{"id": 96, "brique": "caisses/caisse_chimique", "pos": [6, -20, 13]},
+		{"id": 97, "brique": "chassis/socle_tourelle", "pos": [0, -4, 13]}
+	]
+}

@@ -1,0 +1,16 @@
+{
+	"sur": "wagons/base",
+	"pieces": [
+		{"id": 13, "brique": "blindage/plaque_or", "pos": [16, 16, 9]},
+		{"id": 14, "brique": "blindage/plaque_or", "pos": [16, 0, 9]},
+		{"id": 15, "brique": "blindage/plaque_or", "pos": [16, -16, 9]},
+		{"id": 16, "brique": "blindage/rail", "pos": [14, 0, 11]},
+		{"id": 17, "brique": "pics/pic_os", "pos": [20, 19, 11]},
+		{"id": 18, "brique": "pics/pic_os", "pos": [20, 13, 11]},
+		{"id": 19, "brique": "pics/pic_os", "pos": [20, 0, 11]},
+		{"id": 20, "brique": "pics/pic_os", "pos": [20, -13, 11]},
+		{"id": 21, "brique": "pics/pic_os", "pos": [20, -19, 11]},
+		{"id": 22, "brique": "blindage/coin_or", "pos": [13, 25, 13]},
+		{"id": 23, "brique": "blindage/coin_or", "pos": [13, -25, 13]}
+	]
+}

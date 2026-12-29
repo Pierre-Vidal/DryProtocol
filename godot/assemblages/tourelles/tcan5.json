@@ -1,0 +1,7 @@
+{
+	"parents": ["tourelles/tcan1"],
+	"sans": [111],
+	"pieces": [
+		{"id": 113, "brique": "canons/obusier_or", "pos": [0, -22, 0]}
+	]
+}
