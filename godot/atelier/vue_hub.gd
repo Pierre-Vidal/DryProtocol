@@ -7,6 +7,7 @@ signal presse(p: Vector2, e: InputEventMouseButton)      # clic gauche
 signal bouge(p: Vector2, e: InputEventMouseMotion)
 signal relache(p: Vector2)
 signal clic_droit
+signal grandit(plus: bool)                                # Ctrl + molette
 signal touche(e: InputEventKey)
 
 const V := 0.1
@@ -131,6 +132,7 @@ func place(q: Dictionary) -> void:
 func _met(n: Node3D, q: Dictionary) -> void:
 	n.position = Vector3(q.x, hub.marche(Vector2(q.x, q.y)), q.y) * V
 	n.rotation.y = -deg_to_rad(q.a) - PI
+	n.scale = Vector3.ONE * q.get("t", 1.0)
 
 
 ## Le modèle, plus un nom au-dessus des personnages, du départ et de la sortie.
@@ -242,8 +244,8 @@ func sous(ecran: Vector2) -> int:
 		if m.mesh == null: continue
 		var t := (noeuds[k] as Node3D).global_transform.affine_inverse()
 		var p = m.mesh.get_aabb().grow(0.2).intersects_ray(t * o, t.basis * n)
-		if p is Vector3 and p.distance_to(t * o) < d:
-			d = p.distance_to(t * o)
+		if p is Vector3 and (noeuds[k].global_transform * p).distance_to(o) < d:
+			d = (noeuds[k].global_transform * p).distance_to(o)
 			bon = k
 	return bon
 
@@ -266,7 +268,8 @@ func _gui_input(e: InputEvent) -> void:
 		if e.pressed: grab_focus()
 		match e.button_index:
 			MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
-				if e.pressed:
+				if e.pressed and (e.ctrl_pressed or e.meta_pressed): grandit.emit(e.button_index == MOUSE_BUTTON_WHEEL_UP)
+				elif e.pressed:
 					var avant := au_sol(e.position)
 					dist *= 0.88 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.13
 					camera()

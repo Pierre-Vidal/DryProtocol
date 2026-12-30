@@ -6,6 +6,7 @@ extends RefCounted
 var id := ""
 var p := Vector2.ZERO
 var a := 0.0
+var t := 1.0                 # taille : 2 = deux fois plus grand
 var r := 0.0
 var dur := 0
 var bar := false

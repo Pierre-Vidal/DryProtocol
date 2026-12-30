@@ -12,13 +12,15 @@ const Arbo := preload("arbo.gd")
 const SOLS := [[".", "d9a35c"], ["r", "4a4038"], ["b", "e6c285"], ["#", "9a4a2a"], ["n", "e8b873"], ["g", "cfe4ee"], ["a", "a6e01a"]]
 const FAMILLES := {"Personnages": ["gens"], "Bâtiments": ["lieux", "aventure"], "Décor": ["decor", "objets"], "Véhicules": ["ennemis"], "Zombies": ["zombies"]}
 const PRISES := ["camion", "wagons", "tourelles", "ennemis", "boss", "decor", "objets", "icones", "zombies", "aventure", "lieux", "gens", "scenes"]
-const AIDE := "Clic : choisir   ·   Tirer : déplacer   ·   Clic droit tiré : bouger la vue   ·   Molette : zoom   ·   R : tourner   ·   Suppr : enlever"
+const AIDE := "Clic : choisir   ·   Tirer : déplacer   ·   Clic droit tiré : bouger la vue   ·   Molette : zoom   ·   R : tourner   ·   + et - : taille   ·   Suppr : enlever"
 const TOUCHES := "OBJETS
 Clic sur une image à gauche, puis clic sur la carte : poser
 Clic sur un objet : le choisir (Ctrl ou Maj : plusieurs)
 Tirer un objet : le déplacer
 Tirer dans le vide : un rectangle pour choisir plusieurs objets
 R : tourner de 15 degrés (Maj+R : dans l'autre sens)
++ et - (ou Ctrl+molette) : plus grand, plus petit
+Alt+clic : prendre une seule moitié d'un bateau
 Flèches : pousser un peu (Maj : beaucoup)
 Ctrl+D : copier      Suppr : enlever      Échap : lâcher
 
@@ -42,6 +44,7 @@ var suivant := 0                         # prochaine clé d'objet
 var choix: Array = []                    # clés des objets choisis
 var en_main := ""                        # modèle qu'on va poser
 var cap_main := 0.0
+var taille_main := 1.0
 var matiere := ""                        # lettre du sol qu'on peint
 var rayon := 2.0                         # rayon du pinceau, en carrés
 var passe: Array = []
@@ -72,6 +75,8 @@ var fiche: VBoxContainer
 var c_x: SpinBox
 var c_y: SpinBox
 var c_a: SpinBox
+var c_t: SpinBox
+var ligne_t: HBoxContainer
 var bloc_texte: VBoxContainer
 var ecrit: TextEdit
 var c_large: SpinBox
@@ -244,6 +249,7 @@ func _panneau_vue() -> Control:
 	vue.relache.connect(_relache)
 	vue.clic_droit.connect(_lache)
 	vue.touche.connect(_touche)
+	vue.grandit.connect(func(plus: bool) -> void: agrandit(1.1 if plus else 1.0 / 1.1))
 	var l := Label.new()
 	l.text = AIDE
 	l.add_theme_font_size_override("font_size", 12)
@@ -265,6 +271,14 @@ func _panneau_fiche() -> Control:
 	c_x = _nombre(g, "Gauche / droite", 0, 6000, func(_v: float) -> void: _champs())
 	c_y = _nombre(g, "Haut / bas", 0, 6000, func(_v: float) -> void: _champs())
 	c_a = _nombre(g, "Angle", -360, 720, func(_v: float) -> void: _champs())
+	ligne_t = HBoxContainer.new()
+	fiche.add_child(ligne_t)
+	c_t = _nombre(ligne_t, "Taille", Hub.PETIT * 100, Hub.GRAND * 100, func(v: float) -> void:
+		if not _calme and choix.size(): agrandit(v / 100.0 / _objet(choix[0]).get("t", 1.0)))
+	c_t.suffix = "%"
+	c_t.step = 5
+	_bouton(ligne_t, " - ", agrandit.bind(1.0 / 1.1), "Plus petit : touche -")
+	_bouton(ligne_t, " + ", agrandit.bind(1.1), "Plus grand : touche +")
 	var h := HBoxContainer.new()
 	fiche.add_child(h)
 	_bouton(h, "Tourner", tourne.bind(15.0), "R")
@@ -303,6 +317,7 @@ func _panneau_fiche() -> Control:
 	c_haut = _nombre(g, "Hauteur (carrés)", 30, Hub.MAXI, func(_v: float) -> void: _taille())
 	avis = Label.new()
 	avis.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	avis.custom_minimum_size = Vector2(300, 0)
 	avis.add_theme_color_override("font_color", Color("ff9d6e"))
 	bas.add_child(avis)
 	return v
@@ -373,10 +388,11 @@ func prend(id: Variant) -> void:
 	_choisit([])
 	en_main = id
 	cap_main = 0.0
+	taille_main = 1.0
 	vue.habille(vue.fantome, id)
 	vue.fantome.show()
 	vue.fantome.position.y = -1000
-	_dit("Clique sur la carte pour poser : %s.  R : tourner, clic droit : lâcher." % nom_de(id))
+	_dit("Clique sur la carte pour poser : %s.  R : tourner, + et - : taille, clic droit : lâcher." % nom_de(id))
 
 
 func _prend_sol(l: String) -> void:
@@ -417,7 +433,7 @@ func unique(id: String) -> bool:
 	return id in ["depart", "sortie"] or Hub.wagon_de(id) != ""
 
 
-func pose(id: String, p: Vector2, a := 0.0) -> int:
+func pose(id: String, p: Vector2, a := 0.0, t := 1.0) -> int:
 	_retient()
 	if unique(id):                       # il n'y en a qu'un : on le déplace
 		for q in hub.objets.filter(func(o: Dictionary) -> bool: return o.id == id):
@@ -425,6 +441,7 @@ func pose(id: String, p: Vector2, a := 0.0) -> int:
 			vue.enleve(q.k)
 	p = p.clamp(Vector2.ZERO, hub.taille())
 	var q := {"id": id, "x": roundf(p.x), "y": roundf(p.y), "a": a, "k": suivant}
+	if t != 1.0 and not unique(id): q.t = t
 	suivant += 1
 	hub.objets.append(q)
 	vue.ajoute(q)
@@ -484,6 +501,46 @@ func tourne(d: float) -> void:
 	_maj()
 
 
+## Agrandit k fois ce qu'on tient, ou les objets choisis. Plusieurs objets s'écartent aussi, pour rester bien placés.
+func agrandit(k: float) -> void:
+	if en_main != "":
+		if not unique(en_main):
+			taille_main = clampf(snappedf(taille_main * k, 0.01), Hub.PETIT, Hub.GRAND)
+			vue.fantome.scale = Vector3.ONE * taille_main
+			_dit("Taille : %d %%" % roundi(taille_main * 100))
+		return
+	var l := choix.map(_objet).filter(func(q: Dictionary) -> bool: return not unique(q.id))
+	if l.is_empty():
+		if choix.size(): _dit("Les personnages, le départ et la sortie gardent leur taille.")
+		return
+	for q in l: k = clampf(k, Hub.PETIT / q.get("t", 1.0), Hub.GRAND / q.get("t", 1.0))      # tous ensemble, ou pas du tout
+	if absf(k - 1.0) < 0.004:
+		_dit("C'est la taille maximum." if l[0].get("t", 1.0) > 1.0 else "C'est la taille minimum.")
+		return _fiche()
+	_retient()
+	var m := Vector2.ZERO
+	for q in l: m += Vector2(q.x, q.y) / l.size()
+	for q in l:
+		q.t = q.get("t", 1.0) * k
+		if absf(q.t - 1.0) < 0.006: q.erase("t")
+		var p := (m + (Vector2(q.x, q.y) - m) * k).clamp(Vector2.ZERO, hub.taille()) if l.size() > 1 else Vector2(q.x, q.y)
+		q.x = p.x
+		q.y = p.y
+		vue.place(q)
+	_dit("Taille : %d %%" % roundi(l[0].get("t", 1.0) * 100))
+	_fiche()
+	_maj()
+
+
+## Un bateau est en deux morceaux : on prend toujours les deux ensemble.
+func _moitie(k: int) -> Array:
+	var q := _objet(k)
+	var autre: String = {"cargo_avant": "cargo_arriere", "cargo_arriere": "cargo_avant", "petrolier_avant": "petrolier_arriere", "petrolier_arriere": "petrolier_avant"}.get(q.id, "")
+	for o in hub.objets:
+		if o.id == autre and Vector2(o.x, o.y).distance_to(Vector2(q.x, q.y)) < 230.0 * q.get("t", 1.0): return [k, o.k]
+	return [k]
+
+
 func pousse(d: Vector2) -> void:
 	if choix.is_empty(): return
 	_retient()
@@ -499,8 +556,11 @@ func _fiche() -> void:
 	_calme = true
 	fiche.visible = not choix.is_empty()
 	var q: Dictionary = _objet(choix[0]) if choix.size() == 1 else {}
-	titre_fiche.text = nom_de(q.id) if q else ("%d objets choisis" % choix.size() if choix.size() else "Rien de choisi")
+	titre_fiche.text = nom_de(q.id) if q else ("Le bateau (ses deux moitiés)" if choix.size() == 2 and _moitie(choix[0]).size() == 2 and choix.has(_moitie(choix[0])[1]) else "%d objets choisis" % choix.size() if choix.size() else "Rien de choisi")
 	fiche.get_child(0).visible = not q.is_empty()
+	var tailles := choix.map(_objet).filter(func(o: Dictionary) -> bool: return not unique(o.id))
+	ligne_t.visible = not tailles.is_empty()
+	if tailles.size(): c_t.value = tailles[0].get("t", 1.0) * 100.0
 	if q:
 		c_x.value = q.x
 		c_y.value = q.y
@@ -656,7 +716,7 @@ func _presse(p: Vector2, e: InputEventMouseButton) -> void:
 		dernier = p
 		return
 	if en_main != "":
-		var k := pose(en_main, p, cap_main)
+		var k := pose(en_main, p, cap_main, taille_main)
 		if not e.shift_pressed and unique(en_main):
 			_lache()
 			_choisit([k])
@@ -671,7 +731,8 @@ func _presse(p: Vector2, e: InputEventMouseButton) -> void:
 		return
 	if plus:
 		_choisit(choix.filter(func(c: int) -> bool: return c != k) if choix.has(k) else choix + [k])
-	elif not choix.has(k): _choisit([k])
+	elif e.alt_pressed: _choisit([k])
+	elif not choix.has(k): _choisit(_moitie(k))
 	if choix.has(k):
 		geste = "tire"
 		etat0 = _etat()
@@ -686,7 +747,7 @@ func _bouge(p: Vector2, e: InputEventMouseMotion) -> void:
 			_trait(dernier, p)
 			dernier = p
 	elif en_main != "":
-		vue._met(vue.fantome, {"x": p.x, "y": p.y, "a": cap_main})
+		vue._met(vue.fantome, {"x": p.x, "y": p.y, "a": cap_main, "t": taille_main})
 	elif geste == "tire":
 		if e.position.distance_to(depuis_ecran) < 4.0 and _objet(choix[0]).x == avant[choix[0]].x: return
 		for k in avant:
@@ -750,6 +811,8 @@ func _touche(e: InputEventKey) -> void:
 		KEY_RIGHT: pousse(Vector2(pas, 0))
 		KEY_UP: pousse(Vector2(0, -pas))
 		KEY_DOWN: pousse(Vector2(0, pas))
+		KEY_PLUS, KEY_EQUAL, KEY_KP_ADD: agrandit(1.1)
+		KEY_MINUS, KEY_KP_SUBTRACT: agrandit(1.0 / 1.1)
 		KEY_BRACKETLEFT: glisse_rayon.value -= 0.5
 		KEY_BRACKETRIGHT: glisse_rayon.value += 0.5
 		_: return
@@ -778,7 +841,17 @@ func _maj() -> void:
 		if not hub.objets.any(func(o: Dictionary) -> bool: return o.id == q): t.append("Il manque : " + nom_de(q) + ".")
 	for q in hub.objets:
 		if (unique(q.id)) and hub.falaise(q.x, q.y) > 0.06: t.append(nom_de(q.id) + " est dans la falaise.")
-	avis.text = "\n".join(t)
+	var gens := hub.objets.filter(func(o: Dictionary) -> bool: return o.id != "sortie" and unique(o.id))
+	for q in hub.objets:                 # un bâtiment agrandi peut recouvrir quelqu'un
+		if unique(q.id): continue
+		var k: float = q.get("t", 1.0)
+		for mur in Formes.murs(q.id):
+			var c := Vector2(q.x, q.y) + Vector2(mur[0], mur[1]).rotated(deg_to_rad(q.a)) * k
+			for o in gens:
+				if c.distance_to(Vector2(o.x, o.y)) < mur[2] * k + 6.0:
+					var s := "%s est dans : %s. Éloigne-le." % [nom_de(o.id), nom_de(q.id)]
+					if not t.has(s): t.append(s)
+	avis.text = "\n".join(t.slice(0, 5))
 	avis.visible = not t.is_empty()
 
 

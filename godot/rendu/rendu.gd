@@ -316,8 +316,8 @@ func _vehicules() -> void:
 
 func _decor() -> void:
 	var la := {}
-	for o in P.objets(P.cam, P.vue_r + 160):
-		if o.id == "" or o.p.distance_to(P.cam) > P.vue_r + 160: continue
+	for o in P.objets(P.cam, P.vue_r + 160 * (P.hub.tmax if P.hub else 1.0)):
+		if o.id == "" or o.p.distance_to(P.cam) > P.vue_r + 160 * maxf(1.0, o.t): continue
 		la[o] = true
 		var m: MeshInstance3D = decor.get(o)
 		if m == null:
@@ -328,6 +328,7 @@ func _decor() -> void:
 				for k in 4: h = minf(h, P.terrain.marche(o.p + Outil.cap(k * PI / 2.0) * o.r * 0.8))
 			m.position = Vector3(o.p.x, h, o.p.y) * V
 			m.rotation.y = -o.a - PI / 2.0 if o.a != 0.0 else 0.0
+			m.scale = Vector3.ONE * o.t
 			add_child(m)
 			decor[o] = m
 		if o.meche > 0.0:
@@ -362,17 +363,17 @@ func _hub() -> void:
 		var q: Dictionary = P.hub.gens[id]
 		_personne(id, q.gens, q.p, q.a, not P.acquis.has(id) or P.proche == id)
 	for q in P.hub.objets:
-		if q.id == "ruche": _abeilles(Vector2(q.x, q.y))
+		if q.id == "ruche": _abeilles(Vector2(q.x, q.y), q.get("t", 1.0))
 	if P.hub.sortie != Vector2.INF and P.hub.sortie.distance_to(P.cam) < P.vue_r + 200.0:
 		for i in 3: _rond(P.hub.sortie, Hub.RSORTIE * (0.4 + 0.6 * fposmod(P.rt * 0.5 + i / 3.0, 1.0)), Color(1.0, 0.72, 0.2, 0.85), 1, 0.06, 1.4)
 
 
-func _abeilles(r: Vector2) -> void:
-	if r.distance_to(P.cam) > P.vue_r + 260.0: return
+func _abeilles(r: Vector2, t := 1.0) -> void:
+	if r.distance_to(P.cam) > P.vue_r + 260.0 * t: return
 	for i in 5:
 		var a := P.rt * (0.7 + 0.12 * i) + i * 1.9
-		var p := r + Vector2(cos(a) * (110 + 16 * i), sin(a) * (80 + 14 * i))
-		lots.drone.pose(Transform3D(Figurine.cap3(a + PI / 2.0), Figurine.m3(p, 78 + i * 9 + sin(P.rt * 3 + i) * 5)))
+		var p := r + Vector2(cos(a) * (110 + 16 * i), sin(a) * (80 + 14 * i)) * t
+		lots.drone.pose(Transform3D(Figurine.cap3(a + PI / 2.0), Figurine.m3(p, 78 * t + i * 9 + sin(P.rt * 3 + i) * 5)))
 
 
 ## Les gens de l'aventure, leurs drones, et ce que demande la mission en cours.

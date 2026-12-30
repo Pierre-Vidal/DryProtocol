@@ -1,14 +1,18 @@
 {
 	"pieces": [
-		{"id": 494, "brique": "lieux/avion/fuselage", "pos": [0, 0, 14]},
-		{"id": 495, "brique": "lieux/avion/aile", "pos": [0, -14, 23]},
-		{"id": 496, "brique": "lieux/avion/empennage", "pos": [0, 70, 28]},
-		{"id": 497, "brique": "lieux/avion/derive", "pos": [0, 66, 34]},
-		{"id": 498, "brique": "lieux/avion/moteur", "pos": [37, -42, 9]},
-		{"id": 499, "brique": "lieux/avion/moteur", "pos": [71, -36, 10]},
-		{"id": 500, "brique": "lieux/avion/train", "pos": [26, -24, 0]},
-		{"id": 501, "brique": "lieux/avion/bonbonne_de_gaz", "pos": [55, -12, 8]},
-		{"id": 502, "brique": "lieux/avion/bonbonne_de_gaz", "pos": [92, -8, 9]},
-		{"id": 503, "brique": "lieux/avion/bonbonne_de_gaz", "pos": [10, -2, 0]}
+		{"id": 2400, "brique": "lieux/aerodrome/aile_b17", "pos": [64, -14, 27]},
+		{"id": 2401, "brique": "lieux/aerodrome/fuselage_b17", "pos": [0, 3, 22]},
+		{"id": 2402, "brique": "lieux/aerodrome/empennage_b17", "pos": [0, 74, 44]},
+		{"id": 2403, "brique": "lieux/aerodrome/derive_b17", "pos": [0, 58, 48]},
+		{"id": 2404, "brique": "lieux/aerodrome/moteur_etoile", "pos": [38, -34, 22]},
+		{"id": 2405, "brique": "lieux/aerodrome/moteur_etoile", "pos": [74, -29, 24]},
+		{"id": 2406, "brique": "lieux/aerodrome/helice", "pos": [38, -60, 13]},
+		{"id": 2407, "brique": "lieux/aerodrome/helice", "pos": [74, -55, 15]},
+		{"id": 2408, "brique": "lieux/aerodrome/gros_reservoir", "pos": [14, -26, 0]},
+		{"id": 2409, "brique": "lieux/aerodrome/reservoir", "pos": [98, -40, 9]},
+		{"id": 2410, "brique": "lieux/aerodrome/chaine", "pos": [98, -46, 25]},
+		{"id": 2411, "brique": "lieux/aerodrome/chaine", "pos": [98, -28, 25]},
+		{"id": 2412, "brique": "lieux/aerodrome/grande_roue", "pos": [38, -14, 0]},
+		{"id": 2413, "brique": "lieux/aerodrome/tuyau_violet", "pos": [26, -46, 8]}
 	]
 }

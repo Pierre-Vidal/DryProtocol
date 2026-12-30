@@ -1,11 +1,19 @@
 {
 	"pieces": [
-		{"id": 487, "brique": "lieux/navires/coque_arriere", "pos": [0, 0, 0]},
-		{"id": 488, "brique": "lieux/navires/tuyaux", "pos": [12, -26, 35], "taille": 0.8},
-		{"id": 489, "brique": "lieux/navires/chateau", "pos": [0, 44, 35]},
-		{"id": 490, "brique": "lieux/navires/cheminee", "pos": [0, 76, 53], "couleurs": {"#4a5560": "#2a2522"}},
-		{"id": 491, "brique": "lieux/navires/torchere", "pos": [32, 80, 35]},
-		{"id": 492, "brique": "lieux/navires/grue", "pos": [22, -40, 35]},
-		{"id": 493, "brique": "lieux/navires/descente", "pos": [54, -64, 0]}
+		{"id": 2170, "brique": "lieux/navires/petrolier_coque_arriere", "pos": [0, 0, 0]},
+		{"id": 2171, "brique": "lieux/navires/tuyauterie_de_pont", "pos": [0, -64, 47], "miroir": false},
+		{"id": 2172, "brique": "lieux/navires/grue_ocre", "pos": [0, -66, 53], "axes": [1, 2, 3], "miroir": false},
+		{"id": 2173, "brique": "lieux/navires/gros_tuyaux", "pos": [-52, -52, 0], "miroir": false},
+		{"id": 2174, "brique": "lieux/navires/cabine_blanche", "pos": [30, -60, 47], "miroir": false},
+		{"id": 2175, "brique": "lieux/navires/cabine_ocre", "pos": [28, -20, 47], "miroir": false},
+		{"id": 2176, "brique": "lieux/navires/cabine_ocre", "pos": [-30, -8, 47], "miroir": false},
+		{"id": 2177, "brique": "lieux/camp/mirador", "pos": [30, 6, 47], "miroir": false, "taille": 0.7},
+		{"id": 2178, "brique": "lieux/navires/chateau_blanc", "pos": [0, 46, 47], "miroir": false},
+		{"id": 2179, "brique": "lieux/navires/cheminee_rouge", "pos": [0, 62, 113], "miroir": false},
+		{"id": 2180, "brique": "lieux/navires/mat_radar", "pos": [0, 42, 118], "miroir": false},
+		{"id": 2181, "brique": "lieux/navires/canot", "pos": [40, 44, 81]},
+		{"id": 2182, "brique": "lieux/navires/grande_torchere", "pos": [-28, 80, 53], "miroir": false},
+		{"id": 2183, "brique": "lieux/navires/guirlande", "pos": [34, -44, 67], "miroir": false},
+		{"id": 2184, "brique": "lieux/navires/guirlande", "pos": [-34, -44, 67], "miroir": false}
 	]
 }

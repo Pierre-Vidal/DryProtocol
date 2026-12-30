@@ -1,9 +1,22 @@
 {
 	"pieces": [
-		{"id": 545, "brique": "lieux/piscine/batiment", "pos": [0, 0, 0]},
-		{"id": 546, "brique": "lieux/piscine/verriere", "pos": [0, 3, 30]},
-		{"id": 547, "brique": "lieux/piscine/enseigne", "pos": [0, -76, 20], "miroir": false},
-		{"id": 548, "brique": "lieux/piscine/cuve_d_acide", "pos": [70, -40, 0]},
-		{"id": 549, "brique": "lieux/piscine/cuve_d_acide", "pos": [69, -6, 0], "taille": 0.8}
+		{"id": 2134, "brique": "lieux/piscine/halle", "pos": [-24, 10, 0], "miroir": false},
+		{"id": 2135, "brique": "lieux/piscine/facade", "pos": [-24, -46, 0], "miroir": false},
+		{"id": 2136, "brique": "lieux/piscine/lettres", "pos": [-24, -50, 54], "miroir": false},
+		{"id": 2137, "brique": "lieux/piscine/lanterneau", "pos": [-46, 20, 57], "miroir": false, "taille": 0.8},
+		{"id": 2138, "brique": "lieux/piscine/lanterneau", "pos": [-4, 24, 57], "miroir": false, "taille": 0.8},
+		{"id": 2139, "brique": "lieux/commun/porte_de_tole", "pos": [-51, -50, 0], "miroir": false, "taille": 0.7},
+		{"id": 2140, "brique": "lieux/commun/auvent", "pos": [-51, -54, 21], "miroir": false},
+		{"id": 2141, "brique": "lieux/piscine/annexe", "pos": [62, 20, 0], "miroir": false},
+		{"id": 2142, "brique": "lieux/piscine/quai", "pos": [64, -24, 0], "miroir": false},
+		{"id": 2143, "brique": "lieux/commun/auvent", "pos": [62, -20, 21], "miroir": false},
+		{"id": 2144, "brique": "lieux/commun/petit_escalier", "pos": [42, 2, 28], "axes": [-2, 1, 3], "miroir": false},
+		{"id": 2145, "brique": "lieux/piscine/tuyaux", "pos": [32, -40, 0], "miroir": false},
+		{"id": 2146, "brique": "lieux/piscine/petite_cuve", "pos": [14, -60, 0], "miroir": false},
+		{"id": 2147, "brique": "lieux/piscine/grande_cuve", "pos": [46, -46, 0], "miroir": false},
+		{"id": 2148, "brique": "lieux/commun/fut_rouille", "pos": [74, -24, 7], "miroir": false},
+		{"id": 2149, "brique": "lieux/commun/fut_rouille", "pos": [80, 8, 28], "miroir": false},
+		{"id": 2150, "brique": "lieux/commun/fut_bleu", "pos": [70, 12, 28], "miroir": false},
+		{"id": 2151, "brique": "lieux/commun/fut_rouille", "pos": [28, -62, 0], "miroir": false}
 	]
 }

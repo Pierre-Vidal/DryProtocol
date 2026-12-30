@@ -1,9 +1,21 @@
 {
 	"pieces": [
-		{"id": 482, "brique": "lieux/navires/coque_avant", "pos": [0, 0, 0]},
-		{"id": 483, "brique": "lieux/navires/tuyaux", "pos": [12, 8, 35], "taille": 0.8},
-		{"id": 484, "brique": "lieux/navires/mat", "pos": [0, -74, 35]},
-		{"id": 485, "brique": "lieux/navires/cabane", "pos": [29, 42, 35], "taille": 0.72},
-		{"id": 486, "brique": "lieux/navires/cabane", "pos": [29, 10, 35], "taille": 0.72}
+		{"id": 2153, "brique": "lieux/navires/petrolier_coque_avant", "pos": [0, 0, 0]},
+		{"id": 2154, "brique": "lieux/navires/tuyauterie_de_pont", "pos": [0, 46, 47], "miroir": false},
+		{"id": 2155, "brique": "lieux/navires/mat_de_proue", "pos": [0, -72, 54], "miroir": false},
+		{"id": 2156, "brique": "lieux/commun/fut_rouille", "pos": [-16, -64, 54], "miroir": false},
+		{"id": 2157, "brique": "lieux/navires/cabine_blanche", "pos": [14, -62, 54], "miroir": false, "taille": 0.7},
+		{"id": 2158, "brique": "lieux/navires/cabine_ocre", "pos": [-34, 8, 47], "miroir": false},
+		{"id": 2159, "brique": "lieux/navires/cabine_ocre", "pos": [-46, 12, 27], "miroir": false, "taille": 0.8},
+		{"id": 2160, "brique": "lieux/navires/cabine_blanche", "pos": [-34, 8, 73], "miroir": false},
+		{"id": 2161, "brique": "lieux/tour_volt/petite_terrasse", "pos": [-40, 8, 43], "miroir": false},
+		{"id": 2162, "brique": "lieux/navires/cabine_blanche", "pos": [28, -26, 47], "miroir": false},
+		{"id": 2163, "brique": "lieux/navires/cabine_ocre", "pos": [26, -24, 65], "miroir": false, "taille": 0.8},
+		{"id": 2164, "brique": "lieux/navires/cabine_blanche", "pos": [30, 40, 47], "miroir": false},
+		{"id": 2165, "brique": "lieux/navires/cabine_blanche", "pos": [-28, 66, 47], "miroir": false},
+		{"id": 2166, "brique": "lieux/ruche/panneau_incline", "pos": [28, 72, 49], "miroir": false, "taille": 0.8},
+		{"id": 2167, "brique": "lieux/navires/guirlande", "pos": [34, -10, 63], "miroir": false},
+		{"id": 2168, "brique": "lieux/navires/guirlande", "pos": [-34, -14, 69], "miroir": false},
+		{"id": 2169, "brique": "lieux/navires/grue_ocre", "pos": [0, 36, 53], "axes": [1, -2, 3], "miroir": false}
 	]
 }

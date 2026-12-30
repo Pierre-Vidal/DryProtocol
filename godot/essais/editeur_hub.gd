@@ -95,6 +95,9 @@ func _ready() -> void:
 	ok(E.hub.texte() == FileAccess.get_file_as_string(COPIE) or JSON.parse_string(E.hub.texte()) == JSON.parse_string(FileAccess.get_file_as_string(COPIE)), "relire puis réécrire ne change rien")
 	await images(120)
 	await photo("tout")
+	var tm := Time.get_ticks_usec()
+	E._maj()
+	print("vérifier la carte : %.1f ms" % ((Time.get_ticks_usec() - tm) / 1000.0))
 	# choisir et tirer
 	var f := trouve("frigo")
 	E.vue.cible = Vector2(f.x, f.y)
@@ -167,6 +170,27 @@ func _ready() -> void:
 	await clique(ecran(c + Vector2(300, 0)), true)
 	ok(E.hub.lettre(E.hub.carre(c + Vector2(150, 0))) == "r", "Maj+clic trace une route droite")
 	E._lache()
+	# agrandir
+	f = trouve("givree")
+	await clique(ecran(Vector2(f.x, f.y)) - Vector2(0, 20))
+	ok(E.choix == [f.k] and E.ligne_t.visible, "un clic choisit la maison givrée")
+	for i in 3: await touche(KEY_KP_ADD)
+	ok(absf(f.t - 1.331) < 0.01 and absf(E.vue.noeuds[f.k].scale.x - f.t) < 0.001, "+ trois fois : elle est plus grande (%d %%)" % roundi(f.t * 100))
+	E.c_t.value = 200
+	ok(absf(trouve("givree").t - 2.0) < 0.001, "la case Taille la met à 200 %")
+	ok(E.avis.visible and E.avis.text.contains("Frigo est dans"), "l'éditeur prévient que Frigo est dans la maison")
+	await photo("grande")
+	E.c_t.value = 400
+	await touche(KEY_KP_ADD)
+	ok(trouve("givree").t <= Hub.GRAND + 0.001, "elle ne dépasse pas 400 %")
+	E.c_t.value = 200
+	var ca := trouve("cargo_avant")
+	var cb := trouve("cargo_arriere")
+	var ecart := Vector2(ca.x, ca.y).distance_to(Vector2(cb.x, cb.y))
+	E._choisit(E._moitie(ca.k))
+	ok(E.choix.size() == 2, "un bateau se prend en entier")
+	E.agrandit(1.5)
+	ok(absf(Vector2(ca.x, ca.y).distance_to(Vector2(cb.x, cb.y)) - ecart * 1.5) < 2.0 and ca.t == cb.t, "agrandi, ses deux moitiés restent collées")
 	# écrire et enregistrer
 	await clique(ecran(Vector2(trouve("frigo").x, trouve("frigo").y)) - Vector2(0, 12))
 	E.ecrit.text = "nom: Frigo\nlieu: Ici\n\n== bonjour\nSalut toi !\n\n== Ça va ?\nNon.\n"
@@ -179,13 +203,15 @@ func _ready() -> void:
 	ok(h.objets.size() == E.hub.objets.size() and h.lettre(h.carre(c + Vector2(150, 0))) == "r", "le fichier contient la route et le cactus")
 	var d := Dialogues.lis(FileAccess.get_file_as_string(TEXTES + "frigo.txt"), "frigo")
 	ok(d.bonjour == ["Salut toi !"] and d.questions.size() == 1 and d.questions[0][0] == "Ça va ?", "les nouvelles phrases sont enregistrées")
+	ok(h.objets.any(func(q): return q.id == "givree" and absf(q.get("t", 1.0) - 2.0) < 0.01) and h.rmax > 60.0, "la taille est enregistrée, et les murs ont grandi avec")
 	ok(JSON.parse_string(FileAccess.get_file_as_string(Hub.FICHIER)).objets.size() == n, "la vraie carte n'a pas bougé")
 	# taille
-	E.c_large.value = 230
+	var large: int = E.hub.largeur
+	E.c_large.value = 230 if large != 230 else 220
 	await images(3)
-	ok(E.hub.largeur == 230 and E.hub.cases.size() == 230 * E.hub.hauteur, "on agrandit la carte")
+	ok(E.hub.largeur != large and E.hub.cases.size() == E.hub.largeur * E.hub.hauteur, "on agrandit la carte")
 	await touche(KEY_Z, true)
-	ok(E.hub.largeur == 210, "Ctrl+Z la remet")
+	ok(E.hub.largeur == large, "Ctrl+Z la remet")
 	E.cherche.text = "cargo"
 	E.cherche.text_changed.emit("cargo")
 	await images(20)

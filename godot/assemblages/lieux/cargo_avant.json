@@ -1,9 +1,32 @@
 {
 	"pieces": [
-		{"id": 470, "brique": "lieux/navires/coque_avant", "pos": [0, 0, 0]},
-		{"id": 471, "brique": "lieux/navires/mat", "pos": [0, -52, 35]},
-		{"id": 472, "brique": "lieux/navires/cale", "pos": [0, -2, 35]},
-		{"id": 473, "brique": "lieux/navires/cale", "pos": [0, 62, 35]},
-		{"id": 474, "brique": "lieux/navires/eolienne", "pos": [30, -34, 35]}
+		{"id": 2200, "brique": "lieux/navires/cargo_coque_avant", "pos": [0, 0, 0]},
+		{"id": 2201, "brique": "lieux/navires/mat_de_proue", "pos": [0, -70, 54], "miroir": false},
+		{"id": 2202, "brique": "lieux/commun/fut_bleu", "pos": [-14, -62, 54], "miroir": false},
+		{"id": 2203, "brique": "lieux/commun/fut_bleu", "pos": [-22, -56, 54], "miroir": false},
+		{"id": 2204, "brique": "lieux/commun/fut_rouille", "pos": [16, -60, 54], "miroir": false},
+		{"id": 2205, "brique": "lieux/commun/caisse", "pos": [14, -76, 54], "miroir": false, "taille": 0.7},
+		{"id": 2206, "brique": "lieux/navires/toile", "pos": [-14, -18, 50], "miroir": false},
+		{"id": 2207, "brique": "lieux/navires/toile", "pos": [16, 4, 46], "miroir": false},
+		{"id": 2208, "brique": "lieux/navires/etal", "pos": [14, -22, 23], "miroir": false},
+		{"id": 2209, "brique": "lieux/navires/etal", "pos": [-14, 8, 23], "miroir": false},
+		{"id": 2210, "brique": "lieux/tour_volt/maison_grise", "pos": [-26, -42, 47], "miroir": false, "taille": 0.8},
+		{"id": 2211, "brique": "lieux/navires/guirlande", "pos": [30, -28, 57], "miroir": false},
+		{"id": 2212, "brique": "lieux/navires/guirlande", "pos": [-30, -28, 57], "miroir": false},
+		{"id": 2213, "brique": "lieux/navires/eolienne", "pos": [30, -42, 53], "miroir": false, "taille": 0.9},
+		{"id": 2214, "brique": "lieux/tour_volt/grande_maison", "pos": [-14, 42, 47], "miroir": false},
+		{"id": 2215, "brique": "lieux/tour_volt/petite_maison", "pos": [22, 38, 47], "miroir": false},
+		{"id": 2216, "brique": "lieux/tour_volt/petite_maison", "pos": [24, 66, 47], "miroir": false},
+		{"id": 2217, "brique": "lieux/navires/etal", "pos": [8, 20, 47], "miroir": false},
+		{"id": 2218, "brique": "lieux/tour_volt/grande_maison", "pos": [-16, 74, 47], "miroir": false},
+		{"id": 2219, "brique": "lieux/tour_volt/grande_terrasse", "pos": [2, 56, 78], "miroir": false, "taille": 0.9},
+		{"id": 2220, "brique": "lieux/tour_volt/grande_maison", "pos": [4, 48, 82], "miroir": false},
+		{"id": 2221, "brique": "lieux/tour_volt/petite_maison", "pos": [-22, 52, 82], "miroir": false},
+		{"id": 2222, "brique": "lieux/tour_volt/maison_grise", "pos": [24, 72, 82], "miroir": false},
+		{"id": 2223, "brique": "lieux/tour_volt/petite_terrasse", "pos": [4, 54, 114], "miroir": false},
+		{"id": 2224, "brique": "lieux/tour_volt/maison_grise", "pos": [2, 54, 118], "miroir": false},
+		{"id": 2225, "brique": "lieux/commun/cheminee_a_chapeau", "pos": [10, 60, 145], "miroir": false, "taille": 0.7},
+		{"id": 2226, "brique": "lieux/tour_volt/eolienne", "pos": [-20, 60, 107], "miroir": false},
+		{"id": 2227, "brique": "lieux/commun/linge", "pos": [22, 30, 81], "miroir": false}
 	]
 }

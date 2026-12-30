@@ -1,5 +1,9 @@
 {
 	"pieces": [
-		{"id": 540, "brique": "lieux/camp/chapiteau", "pos": [0, 0, 0]}
+		{"id": 2414, "brique": "lieux/camp/grande_tente", "pos": [0, 4, 0]},
+		{"id": 2415, "brique": "lieux/camp/auvent_rouge", "pos": [0, -46, 0]},
+		{"id": 2416, "brique": "lieux/camp/cornes", "pos": [0, -40, 25]},
+		{"id": 2417, "brique": "lieux/commun/caisse", "pos": [36, -46, 0], "miroir": false, "taille": 0.7},
+		{"id": 2418, "brique": "lieux/commun/fut_rouille", "pos": [-36, -46, 0], "miroir": false}
 	]
 }

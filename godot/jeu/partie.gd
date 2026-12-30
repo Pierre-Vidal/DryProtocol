@@ -793,7 +793,7 @@ func _conduit(dt: float) -> void:
 	var gene := Vector2.ZERO       # tout ce qui bloque l'avant du camion, additionné
 	var avant := c.p - c.dir() * c.v * dt
 	var cap := c.a
-	for o in objets(c.p, 60):
+	for o in objets(c.p, maxf(60.0, hub.rmax + 20.0) if hub else 60.0):
 		var d := c.p - o.p
 		var q := d.length()
 		if o.r <= 0.0:

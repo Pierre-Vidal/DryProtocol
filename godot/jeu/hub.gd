@@ -2,7 +2,7 @@
 class_name Hub
 extends Terrain
 ## Le hub : un petit désert fermé où habitent les gens. Tout est dans hub/hub.json, qu'on change avec l'éditeur du hub.
-##   sol : une ligne de lettres par rangée de carrés (voir SORTES)        objets : id du modèle, place, et cap en degrés (0 = tourné vers nous)
+##   sol : une ligne de lettres par rangée de carrés (voir SORTES)        objets : id du modèle, place, cap en degrés (0 = tourné vers nous), et t s'il est agrandi (2 = deux fois plus grand)
 ##   Trois sortes d'objets sont spéciales : « depart » (le camion), « sortie » (la porte vers les parties), et les personnages.
 
 const FICHIER := "res://hub/hub.json"
@@ -11,6 +11,8 @@ const MAXI := 250              # carrés par côté, au plus
 const SORTES := {".": "Sable", "r": "Goudron", "b": "Bande blanche", "#": "Falaise", "n": "Dune", "g": "Givre", "a": "Acide"}
 const VOIX := 230.0            # à cette distance, on peut parler
 const RSORTIE := 105.0
+const PETIT := 0.3             # tailles permises
+const GRAND := 4.0
 const ECART := 2               # carrés sur lesquels falaises et dunes s'adoucissent
 
 var fichier := FICHIER
@@ -25,6 +27,8 @@ var tuiles := {}                         # tuile de la partie -> objets du jeu
 var gens := {}                           # wagon donné -> {p, a, gens : modèle}
 var depart := Vector3.ZERO               # x, y, cap
 var sortie := Vector2.INF
+var rmax := 0.0                          # le plus gros rond solide
+var tmax := 1.0                          # le plus grand agrandissement
 
 
 func _init(chemin := FICHIER) -> void:
@@ -50,7 +54,9 @@ func charge() -> void:
 			if SORTES.has(l[j][i]): cases[i + j * largeur] = l[j].unicode_at(i)
 	objets = []
 	for o in d.get("objets", []):
-		if o is Dictionary and o.has("id"): objets.append({"id": str(o.id), "x": float(o.get("x", 0)), "y": float(o.get("y", 0)), "a": float(o.get("a", 0))})
+		if o is Dictionary and o.has("id"): 
+			objets.append({"id": str(o.id), "x": float(o.get("x", 0)), "y": float(o.get("y", 0)), "a": float(o.get("a", 0))})
+			if o.has("t"): objets[-1].t = clampf(float(o.t), PETIT, GRAND)
 	adoucit(Rect2i(0, 0, largeur, hauteur))
 	range_objets()
 
@@ -59,7 +65,7 @@ func texte() -> String:
 	var l := PackedStringArray()
 	for j in hauteur: l.append('"%s"' % cases.slice(j * largeur, (j + 1) * largeur).get_string_from_ascii())
 	var o := PackedStringArray()
-	for q in objets: o.append('{"id": "%s", "x": %d, "y": %d, "a": %d}' % [q.id, roundi(q.x), roundi(q.y), posmod(roundi(q.a), 360)])
+	for q in objets: o.append('{"id": "%s", "x": %d, "y": %d, "a": %d%s}' % [q.id, roundi(q.x), roundi(q.y), posmod(roundi(q.a), 360), ', "t": %s' % snappedf(q.t, 0.01) if q.get("t", 1.0) != 1.0 else ""])
 	return '{\n"largeur": %d,\n"hauteur": %d,\n"sol": [\n%s\n],\n"objets": [\n%s\n]\n}\n' % [largeur, hauteur, ",\n".join(l), ",\n".join(o)]
 
 
@@ -155,6 +161,8 @@ static func wagon_de(modele: String) -> String:
 
 func range_objets() -> void:
 	tuiles.clear()
+	rmax = 0.0
+	tmax = 1.0
 	gens.clear()
 	depart = Vector3(taille().x / 2.0, taille().y / 2.0, 0.0)
 	sortie = Vector2.INF
@@ -167,9 +175,13 @@ func range_objets() -> void:
 			gens[w] = {"p": p, "a": cap(q.a), "gens": q.id}
 			_ajoute("", p, 0.0, 10.0, 2)
 		else:
+			var t: float = q.get("t", 1.0)
 			var r := Formes.rond(q.id)
-			_ajoute(q.id, p, cap(q.a), r[0], r[1]).bar = q.id == "baril"
-			for m in Formes.murs(q.id): _ajoute("", p + Vector2(m[0], m[1]).rotated(deg_to_rad(q.a)), 0.0, m[2], 2)
+			var o := _ajoute(q.id, p, cap(q.a), r[0] * t, r[1])
+			o.bar = q.id == "baril"
+			o.t = t
+			tmax = maxf(tmax, t)
+			for m in Formes.murs(q.id): _ajoute("", p + Vector2(m[0], m[1]).rotated(deg_to_rad(q.a)) * t, 0.0, m[2] * t, 2)
 
 
 func _ajoute(id: String, p: Vector2, a: float, r: float, dur: int) -> Objet:
@@ -178,6 +190,7 @@ func _ajoute(id: String, p: Vector2, a: float, r: float, dur: int) -> Objet:
 	o.p = p
 	o.a = a
 	o.r = r
+	rmax = maxf(rmax, r)
 	o.dur = dur
 	var c := Vector2i((p / Partie.TUILE).floor())
 	if not tuiles.has(c): tuiles[c] = []
@@ -205,21 +218,28 @@ func souffle(P: Partie, dt: float) -> void:
 	tic = 0.1
 	for q in objets:
 		var c := Vector2(q.x, q.y)
-		if c.distance_to(P.cab.p) > P.vue_r + 420.0: continue
-		var la := func(x: float, y: float) -> Vector2: return c + Vector2(x, y).rotated(deg_to_rad(q.a))
+		var t: float = q.get("t", 1.0)
+		if c.distance_to(P.cab.p) > P.vue_r + 420.0 * t: continue
+		var la := func(x: float, y: float) -> Vector2: return c + Vector2(x, y).rotated(deg_to_rad(q.a)) * t
 		match q.id:
 			"givree":
-				P.puff("givre", la.call([-24, 24].pick_random(), -28), 13, 1.6, {"z": 84.0, "vz": 22.0, "gr": 8.0, "v": Vector2(18, 0)})
-				P.puff("givre", la.call([-50, 50].pick_random(), randf_range(-10, 40)), 9, 1.0, {"z": 12.0, "gr": 6.0})
+				P.puff("givre", la.call([4, 40, -28].pick_random(), randf_range(-14, 4)), 11 * t, 1.6, {"z": 100.0 * t, "vz": 22.0, "gr": 8.0 * t, "v": Vector2(18, 0)})
+				P.puff("givre", la.call(randf_range(-6, 54), randf_range(44, 60)), 8 * t, 1.0, {"z": 12.0 * t, "gr": 6.0 * t})
+			"ruche":
+				if randf() < 0.4: P.puff("fum", la.call(-56, -30), 7 * t, 1.8, {"z": 92.0 * t, "vz": 22.0, "gr": 6.0 * t, "v": Vector2(16, 0)})
 			"bombardier":
-				for x in [-52.0, 52.0]: P.puff("vio", la.call(x, -20) + Outil.hasard(10), 13, 1.8, {"z": 10.0, "vz": 8.0, "gr": 12.0, "v": Outil.cap(deg_to_rad(q.a) - PI / 2.0) * 50.0})
+				for x in [-14.0, 14.0, -98.0, 98.0]:
+					if randf() < 0.6: P.puff("vio", la.call(x, 58 if absf(x) < 50 else 16) + Outil.hasard(8), 11 * t, 1.8, {"z": (10.0 if absf(x) < 50 else 20.0) * t, "vz": 8.0, "gr": 12.0 * t, "v": Outil.cap(deg_to_rad(q.a) + (PI / 2.0 if absf(x) < 50 else -PI / 2.0)) * 40.0})
 			"cargo_arriere":
-				if randf() < 0.4: P.puff("fum", la.call(0, -74), 12, 2.0, {"z": 88.0, "vz": 26.0, "gr": 9.0, "v": Vector2(20, 0)})
+				if randf() < 0.4: P.puff("fum", la.call(0, -62), 12 * t, 2.0, {"z": 150.0 * t, "vz": 26.0, "gr": 9.0 * t, "v": Vector2(20, 0)})
+			"cargo_avant":
+				if randf() < 0.3: P.puff("fum", la.call(8, -60), 7 * t, 1.8, {"z": 165.0 * t, "vz": 22.0, "gr": 6.0 * t, "v": Vector2(16, 0)})
 			"petrolier_arriere":
-				P.puff("fum", la.call(0, -76), 15, 2.4, {"z": 90.0, "vz": 28.0, "gr": 12.0, "v": Vector2(20, 0)})
-				P.puff("feu", la.call([-32, 32].pick_random(), -80), 9, 0.5, {"z": 106.0, "vz": 36.0, "gr": 5.0, "a": 1.0})
-			"piscine": P.puff("acide", la.call(randf_range(-40, 40), randf_range(-50, 50)), 11, 1.6, {"z": 46.0, "vz": 24.0, "gr": 8.0, "v": Vector2(14, 0)})
-			"feu_de_camp": P.puff("feu", c, 8, 0.5, {"z": 8.0, "vz": 30.0, "gr": 4.0, "a": 1.0})
+				P.puff("fum", la.call(0, -62), 15 * t, 2.4, {"z": 156.0 * t, "vz": 28.0, "gr": 12.0 * t, "v": Vector2(20, 0)})
+				P.puff("feu", la.call(-28, -80), 8 * t, 0.5, {"z": 122.0 * t, "vz": 36.0, "gr": 5.0 * t, "a": 1.0})
+			"piscine": P.puff("acide", la.call(-24 + [-12, 0, 12, 34, -34].pick_random(), randf_range(-50, 30)), 11 * t, 1.6, {"z": 66.0 * t, "vz": 24.0, "gr": 8.0 * t, "v": Vector2(14, 0)})
+			"feu_de_camp": P.puff("feu", c, 8 * t, 0.5, {"z": 8.0 * t, "vz": 30.0, "gr": 4.0 * t, "a": 1.0})
 			"tour_volt":
-				var b := c + Outil.hasard(46.0)
-				if randf() < 0.6: P.arcs.append({"pts": [Vector3(c.x, c.y, 190.0), Vector3(b.x, b.y, 190.0 + randf_range(-20, 20))], "t": 0.12})
+				var a := la.call([-22, 22].pick_random(), 8) as Vector2
+				var b := la.call([-36, 36].pick_random(), [-14, 12].pick_random()) as Vector2
+				if randf() < 0.6: P.arcs.append({"pts": [Vector3(a.x, a.y, 211.0 * t), Vector3((a.x + b.x) / 2.0, (a.y + b.y) / 2.0, (212.0 + randf_range(-6, 12)) * t), Vector3(b.x, b.y, 199.0 * t)], "t": 0.12})
