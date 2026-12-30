@@ -104,6 +104,9 @@ var cmd_tourne := 0.0          # -1 gauche, 1 droite
 var cmd_vise := Vector2.INF    # point du sol visé à la souris
 var cmd_nitro := false
 var cmd_frein := false
+var sortie := 0.0              # cap pour se dégager quand le camion est coincé dans un creux
+var sortie_t := 0.0
+var bute := Vector2.ZERO       # la direction des murs contre lesquels il pousse sans avancer
 
 
 func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false) -> void:
@@ -758,6 +761,9 @@ func _conduit(dt: float) -> void:
 	c.p += c.dir() * c.v * dt
 	if physique:
 		hostiles.elan(c, dt)
+	var gene := Vector2.ZERO       # tout ce qui bloque l'avant du camion, additionné
+	var avant := c.p - c.dir() * c.v * dt
+	var cap := c.a
 	for o in objets(c.p, 60):
 		var d := c.p - o.p
 		var q := d.length()
@@ -779,6 +785,7 @@ func _conduit(dt: float) -> void:
 		c.p = o.p + nn * (o.r + 19.5)
 		var face := -c.dir().dot(nn)
 		if face > 0.0:
+			gene += nn
 			var tg := nn.angle()
 			var t1 := tg + PI / 2.0
 			var t2 := tg - PI / 2.0
@@ -793,6 +800,7 @@ func _conduit(dt: float) -> void:
 	if paroi != Vector2.ZERO:
 		var face := -c.dir().dot(paroi)
 		if face > 0.0:
+			gene += paroi
 			var t1 := paroi.angle() + PI / 2.0
 			var t2 := paroi.angle() - PI / 2.0
 			c.a = Outil.tourne(c.a, t1 if absf(Outil.ecart(c.a, t1)) < absf(Outil.ecart(c.a, t2)) else t2, 5.0 * dt)
@@ -801,6 +809,15 @@ func _conduit(dt: float) -> void:
 				encaisse(c, 5)
 				etincelles(c.p - paroi * 18.0, 10)
 				c.v *= 0.5
+	if gene != Vector2.ZERO and c.p.distance_to(avant) < c.v * dt * 0.35:      # il pousse mais n'avance pas
+		bute += gene * dt
+		if bute.length() > 0.2:    # coincé dans un creux : il fait demi-tour vers la sortie
+			sortie = bute.angle()
+			sortie_t = 0.8
+	else: bute *= 1.0 - minf(1.0, 2.0 * dt)
+	if sortie_t > 0.0:
+		sortie_t -= dt
+		c.a = Outil.tourne(cap, sortie, 5.0 * dt)      # ni le volant ni les murs ne comptent pendant ce temps
 	var l := path[path.size() - 1]
 	while true:
 		var q := l.distance_to(c.p)
