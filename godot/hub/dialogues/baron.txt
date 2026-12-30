@@ -1,0 +1,16 @@
+nom: Le Baron
+lieu: Le pétrolier
+== bonjour
+Asseyez-vous. Non, pas là. Cette caisse vaut plus cher que votre camion.
+Vous êtes sur mon navire. Donc vous êtes un client.
+== Tout ce pétrole est à vous ?
+Tout ce qui coule dans ce désert est à moi. Le reste ne coule plus.
+L'eau, c'était bien. Mais le pétrole, voyez-vous, on se bat encore pour lui.
+== On dit que vous êtes dangereux.
+On dit surtout que je suis ponctuel. On me rend ce qu'on me doit, à l'heure.
+Rassurez-vous : vous ne me devez rien. Pas encore.
+== arme
+Un lance-barils. Première qualité. Ça roule, ça explose, c'est élégant.
+Je vous le prête. Vous vous souviendrez que c'était moi.
+== au revoir
+Mes salutations. Et essuyez vos roues en sortant.

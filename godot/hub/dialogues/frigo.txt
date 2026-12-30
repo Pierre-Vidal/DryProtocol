@@ -1,0 +1,18 @@
+nom: Frigo
+lieu: La maison givrée
+== bonjour
+Entre vite… et ferme la porte. Le froid s'échappe.
+Il fait cinquante degrés dehors. Et cinquante dans ma tête.
+== Pourquoi ta maison est gelée ?
+J'ai trop chaud. J'ai toujours eu trop chaud.
+Alors un jour, j'ai branché un tuyau d'azote sur le toit. Le lendemain, il y avait de la glace sur le canapé.
+Depuis, je dors avec un bonnet. C'est le plus beau jour de ma vie, tous les jours.
+== Il vient d'où, ton azote ?
+D'un gros tuyau, sous le plancher. Il était déjà là quand je suis arrivé.
+Il ronronne la nuit. Je n'ai jamais cherché plus loin.
+…Tu crois que je devrais ?
+== arme
+Mon canon à azote ? Prends-le. Il gèle un camion en deux secondes.
+Ne lèche pas le canon. J'ai essayé.
+== au revoir
+Reviens quand tu as chaud. Tu vas avoir chaud.

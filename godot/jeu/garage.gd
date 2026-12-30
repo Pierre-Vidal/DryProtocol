@@ -20,6 +20,7 @@ const LISTE := {
 var argent := 0
 var niveaux := {}
 var acquis := {}               # wagons gagnés en aventure : disponibles dès le départ des parties suivantes
+var remorque := ""             # hub : le wagon accroché au camion
 var garde := true              # faux dans les essais : rien n'est écrit
 
 
@@ -28,6 +29,7 @@ func charge() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(FICHIER))
 	if d is Dictionary:
 		argent = int(d.get("argent", 0))
+		if Reglages.REM.has(d.get("remorque", "")): remorque = d.remorque
 		for id in d.get("wagons", []):
 			if Lieux.TOUS.has(id): acquis[id] = true
 		for id in d.get("niveaux", {}):
@@ -37,7 +39,7 @@ func charge() -> void:
 func ecrit() -> void:
 	if not garde: return
 	var f := FileAccess.open(FICHIER, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"argent": argent, "niveaux": niveaux, "wagons": acquis.keys()}))
+	if f: f.store_string(JSON.stringify({"argent": argent, "niveaux": niveaux, "wagons": acquis.keys(), "remorque": remorque}))
 
 
 func niveau(id: String) -> int:

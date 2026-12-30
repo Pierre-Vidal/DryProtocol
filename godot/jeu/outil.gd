@@ -1,3 +1,4 @@
+@tool
 class_name Outil
 extends RefCounted
 ## Petites fonctions de maths partagées.

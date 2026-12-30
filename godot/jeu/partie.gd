@@ -8,6 +8,7 @@ signal banniere(titre: String, sous: String)
 signal choix_a_faire
 signal finie
 signal combo_trouve(nom: String)
+signal sort_du_hub
 signal rencontre(id: String)           # un personnage de l'aventure veut te parler
 
 const PAS := 5.0
@@ -28,6 +29,9 @@ var armes: Armes
 var elem: Elements
 var hostiles: Ennemis
 var missions: Missions         # aventure seulement
+var hub: Hub                   # le petit désert où habitent les gens : pas d'ennemis
+var proche := ""               # hub : la personne à qui on peut parler
+var dehors := false            # hub : on est devant la porte de sortie
 var acquis := {}               # wagons gagnés auprès des gens de l'aventure
 
 var t := 0.0
@@ -109,11 +113,12 @@ var sortie_t := 0.0
 var bute := Vector2.ZERO       # la direction des murs contre lesquels il pousse sans avancer
 
 
-func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false) -> void:
+func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false, au_hub := false) -> void:
 	mode = nouveau_mode
 	aventure = en_aventure
 	var g := 7 if mode == "menu" else randi() % 100000
-	terrain = Carte.new(g) if aventure else Terrain.new(g)
+	if au_hub: hub = Hub.new()
+	terrain = hub if hub else Carte.new(g) if aventure else Terrain.new(g)
 	physique = avec_physique and mode != "menu"
 	bot = mode == "menu"
 	armes = Armes.new(self)
@@ -136,6 +141,11 @@ func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false)
 		cab.ta = cab.a
 		ici = Carte.DEPART
 		vues[ici] = true
+	if hub:
+		cab.p = Vector2(hub.depart.x, hub.depart.y)
+		cab.a = hub.depart.z
+		cab.ta = cab.a
+		cab.v = 0.0
 	cam = cab.p
 	for i in range(420, 0, -1):
 		path.append(cab.p - cab.dir() * i * PAS)
@@ -169,6 +179,9 @@ func tuile(c: Vector2i) -> Array:
 		return monde[c]
 	var l: Array[Objet] = []
 	monde[c] = l
+	if hub:
+		l.assign(hub.tuiles.get(c, []))
+		return l
 	var al := RandomNumberGenerator.new()
 	al.seed = hash(c) + 11 + terrain.graine
 	if aventure: return _seme(c, l, al)
@@ -502,6 +515,17 @@ func durete() -> float:
 	return 1.0 + t / 210.0 + cycle * 0.7
 
 
+## Le hub : qui est à côté, et la porte de sortie.
+func _au_hub(dt: float) -> void:
+	hub.souffle(self, dt)
+	proche = hub.proche(cab.p)
+	var d := cab.p.distance_to(hub.sortie) if hub.sortie != Vector2.INF else INF
+	if d < Hub.RSORTIE and not dehors:
+		dehors = true
+		sort_du_hub.emit()
+	elif d > Hub.RSORTIE * 1.5: dehors = false
+
+
 func _explore() -> void:
 	(terrain as Carte).anticipe(ici)
 	var c := Carte.case_de(cab.p)
@@ -530,6 +554,7 @@ func gemme(p: Vector2, val: int) -> void:
 
 
 func encaisse(s: Engin, d: float) -> void:
+	if hub: return                 # au hub, rien ne fait mal
 	if fin or mode == "menu":
 		return
 	sh_t = 4.0 / eff.vit
@@ -700,6 +725,7 @@ func maj(dt0: float) -> void:
 	if not cab.mort:
 		_conduit(dt)
 		if aventure: _explore()
+	if hub: _au_hub(dt)
 	_file(dt, dt0)
 	cab.fl -= dt
 	if not cab.mort and mode == "jeu":
@@ -744,8 +770,10 @@ func _conduit(dt: float) -> void:
 	else:
 		nitro = minf(1.0, nitro + dt / 6.0 * m.nitro)
 	var vm: float = 176.0 * m.spd * (1.95 if sur_nitro else 0.55 if frein else 1.0)
+	if hub and (frein or (cmd_tourne == 0.0 and not sur_nitro and cmd_vise != Vector2.INF and cmd_vise.distance_to(c.p) < 70.0)): vm = 0.0      # au hub, on peut s'arrêter
 	c.v += (vm - c.v) * minf(1.0, (5.0 if sur_nitro else 2.6) * dt)
 	var tour: float = 2.75 * m.turn * (0.85 if sur_nitro else 1.25 if frein else 1.0)
+	var cap0 := c.a
 	if bot:
 		var x := c.p.x + 260.0
 		c.a = Outil.tourne(c.a, atan2(Terrain.route_y(x) + sin(rt * 0.5) * 130.0 - c.p.y, 260.0), tour * dt)
@@ -758,6 +786,7 @@ func _conduit(dt: float) -> void:
 		else:
 			c.vr = lerpf(c.vr, 0.0, minf(1.0, 14.0 * dt))
 		c.a += c.vr * dt
+	if hub: c.a = Outil.tourne(cap0, c.a, tour * dt * clampf(c.v / 70.0, 0.0, 1.0))      # à l'arrêt, il ne tourne pas sur place
 	c.p += c.dir() * c.v * dt
 	if physique:
 		hostiles.elan(c, dt)
@@ -809,7 +838,7 @@ func _conduit(dt: float) -> void:
 				encaisse(c, 5)
 				etincelles(c.p - paroi * 18.0, 10)
 				c.v *= 0.5
-	if gene != Vector2.ZERO and c.p.distance_to(avant) < c.v * dt * 0.35:      # il pousse mais n'avance pas
+	if gene != Vector2.ZERO and c.v > 20.0 and c.p.distance_to(avant) < c.v * dt * 0.35:      # il pousse mais n'avance pas
 		bute += gene * dt
 		if bute.length() > 0.2:    # coincé dans un creux : il fait demi-tour vers la sortie
 			sortie = bute.angle()

@@ -13,6 +13,7 @@ uniform vec3 acide : source_color = vec3(0.560, 0.860, 0.100);
 uniform vec3 givre : source_color = vec3(0.800, 0.900, 0.950);
 uniform sampler2D relief : filter_nearest, repeat_enable;
 uniform float bloc = 6.0;
+uniform float blocs = 256.0;                   // blocs par côté dans la texture du relief
 uniform bool grande_route = true;
 varying vec3 monde;
 varying vec3 face;
@@ -34,7 +35,7 @@ void fragment() {
 	vec3 q = monde - face * 0.6;                   // un peu à l'intérieur du bloc
 	vec2 c = floor(q.xz / bloc);
 	float g = h1(c), haut = step(0.5, face.y);
-	float sorte = texelFetch(relief, ivec2(mod(floor(q.xz / 12.0), 256.0)), 0).g;
+	float sorte = texelFetch(relief, ivec2(mod(floor(q.xz / 12.0), blocs)), 0).g;
 	// le sable : grandes taches, et un ton par marche
 	float n = floor((bruit(c * 0.022 + 7.0) * 0.62 + bruit(c * vec2(0.03, 0.075) + 40.0) * 0.38) * 9.0);
 	float k = mod(n, 3.0);

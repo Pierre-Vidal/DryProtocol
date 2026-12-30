@@ -1,9 +1,11 @@
 @tool
 extends EditorPlugin
-## L'import des .vox, et l'onglet « Atelier » (en haut de l'éditeur, à côté de 2D, 3D et Script).
+## L'import des .vox, et l'onglet « Atelier » (en haut de l'éditeur, à côté de 2D, 3D et Script) : les modèles et la carte du hub.
 
 var importeur: EditorImportPlugin
 var atelier: Control
+var hub: Control
+var onglets: TabContainer
 var a_importer: Array[String] = []
 var en_import := false
 
@@ -12,19 +14,26 @@ func _enter_tree() -> void:
 	importeur = preload("importeur.gd").new()
 	add_import_plugin(importeur)
 	atelier = preload("res://atelier/atelier.gd").new()
-	atelier.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	atelier.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	atelier.set_anchors_preset(Control.PRESET_FULL_RECT)
 	atelier.fichiers_ecrits.connect(_recharge)
-	atelier.hide()
-	get_editor_interface().get_editor_main_screen().add_child(atelier)
+	hub = preload("res://atelier/editeur_hub.gd").new()
+	hub.essaie.connect(func() -> void: get_editor_interface().play_custom_scene("res://atelier/essai_hub.tscn"))
+	onglets = TabContainer.new()
+	onglets.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	onglets.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	onglets.set_anchors_preset(Control.PRESET_FULL_RECT)
+	onglets.hide()
+	get_editor_interface().get_editor_main_screen().add_child(onglets)
+	onglets.add_child(atelier)
+	onglets.add_child(hub)
+	onglets.set_tab_title(0, "Modèles")
+	onglets.set_tab_title(1, "Carte du hub")
 
 
 func _exit_tree() -> void:
 	remove_import_plugin(importeur)
 	importeur = null
-	if atelier:
-		atelier.queue_free()
+	if onglets:
+		onglets.queue_free()
 
 
 func _has_main_screen() -> bool: return true
@@ -33,12 +42,14 @@ func _get_plugin_icon() -> Texture2D: return get_editor_interface().get_base_con
 
 
 func _make_visible(oui: bool) -> void:
-	if atelier:
-		atelier.visible = oui
+	if onglets:
+		onglets.visible = oui
 
 
 func _get_unsaved_status(scene: String) -> String:
-	return "L'atelier a des changements pas enregistrés." if scene.is_empty() and atelier and atelier.non_enregistre() else ""
+	if not scene.is_empty(): return ""
+	if hub and hub.non_enregistre(): return "La carte du hub a des changements pas enregistrés."
+	return "L'atelier a des changements pas enregistrés." if atelier and atelier.non_enregistre() else ""
 
 
 ## Les modèles refaits par l'atelier sont réimportés tout de suite. Godot refuse deux imports à la fois

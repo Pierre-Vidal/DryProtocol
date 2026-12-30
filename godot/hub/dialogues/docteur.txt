@@ -1,0 +1,16 @@
+nom: Docteur Fiole
+lieu: La piscine municipale
+== bonjour
+Un visiteur ! Avec tous ses doigts ! Formidable !
+Entre, entre ! La baignade est interdite, mais regarde comme elle brille !
+== Qu'est-ce qu'il y a dans la piscine ?
+Un petit mélange de ma composition. Ça dissout le métal, la pierre et les maillots de bain.
+Le maître-nageur a démissionné. Enfin, je crois. Je ne l'ai pas revu.
+== Qu'est-il arrivé à ton bras ?
+Lequel ? Ah, celui-là ! Un accident de laboratoire.
+Le deuxième accident, c'était le bras neuf. Il tricote mieux que moi !
+== arme
+Mon pulvérisateur ? Pour de vraies expériences, en vrai, sur des vrais gens ?
+Oh, merci ! Prends-le ! Et note bien tout : la couleur, l'odeur, les cris.
+== au revoir
+Ne touche à rien en sortant ! La poignée non plus !

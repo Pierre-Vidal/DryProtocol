@@ -1,0 +1,17 @@
+nom: La Reine
+lieu: La Ruche
+== bonjour
+Chut… Ne bouge pas. Elles te regardent.
+C'est bon. Elles t'aiment bien.
+== C'est quoi, ces abeilles ?
+Des drones. Je les construis une par une, avec ce que je trouve.
+Celle-là était un grille-pain. Elle est un peu susceptible.
+== Tu as appris ça où ?
+J'ai été ingénieure. Avant.
+Je fabriquais des machines qui volaient toutes seules. Je pensais que c'était une bonne idée.
+On parle d'autre chose ?
+== arme
+Emporte une ruche avec toi. Elles te suivront partout.
+Si une abeille ne revient pas… dis-lui merci quand même.
+== au revoir
+Roule doucement en partant. Elles dorment.

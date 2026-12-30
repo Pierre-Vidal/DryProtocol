@@ -16,6 +16,10 @@ var garage := Garage.new()
 var verse := 0                 # argent de cette partie déjà mis de côté
 var aventure := false
 var qui := ""                  # le personnage qui nous parle
+var texte := {}                # ce qu'il dit (hub)
+var posees := []               # les questions déjà posées
+var suites: Array[Callable] = []         # ce que fait chaque réponse
+@export var au_hub := false    # commence tout de suite dans le hub (bouton « Essayer » de l'éditeur)
 var record := {"t": 0.0, "k": 0, "b": false}
 
 
@@ -30,8 +34,10 @@ func _ready() -> void:
 	if FileAccess.file_exists(RECORD):
 		var r = JSON.parse_string(FileAccess.get_file_as_string(RECORD))
 		if r is Dictionary: record.merge(r, true)
+	ui.parole.choisi.connect(_reponse)
 	garage.charge()
-	menu()
+	if au_hub: hub()
+	else: menu()
 
 
 ## Met de côté l'argent gagné, même si on abandonne.
@@ -44,14 +50,15 @@ func _met_de_cote() -> void:
 func _nouvelle(mode: String) -> void:
 	_met_de_cote()
 	if P: P.libere()
-	P = Partie.new(mode, physique, aventure and mode == "jeu")
+	P = Partie.new(mode if mode != "hub" else "jeu", physique and mode != "hub", aventure and mode == "jeu", mode == "hub")
 	verse = 0
-	if mode == "jeu": garage.equipe(P)
+	if mode != "menu": garage.equipe(P)
 	P.son.connect(func(n, v): if P.mode != "menu": sons.joue(n, v))
 	P.banniere.connect(ui.annonce)
 	P.choix_a_faire.connect(ouvre_choix)
 	P.finie.connect(_finie)
 	P.rencontre.connect(_rencontre)
+	P.sort_du_hub.connect(_porte)
 	rendu.branche(P)
 	ui.dessus.P = P
 	ui.plan.P = P
@@ -65,7 +72,96 @@ func menu() -> void:
 	ui.txt.record.text = "%d pièces" % garage.argent + ("      Record : %s, %d épaves%s" % [Outil.duree(record.t), record.k, ", Léviathan abattu" if record.b else ""] if record.t > 0 else "")
 
 
-func lance(vers_boss := false, en_aventure := false) -> void:
+## Le hub : le petit désert où habitent les gens.
+func hub() -> void:
+	aventure = false
+	_nouvelle("hub")
+	P.paye = false
+	if garage.remorque != "": P.ajoute(garage.remorque, P.m.lv, true)
+	ui.dessus.noms.clear()
+	for id in P.hub.gens: ui.dessus.noms[id] = Dialogues.de(P.hub.gens[id].gens).nom
+	clic = false
+	ui.montre("")
+	ui.annonce("Le hub", "Arrête-toi près des gens pour leur parler")
+
+
+## Parler à quelqu'un du hub.
+func _aborde(id: String) -> void:
+	if P.hub == null or P.mode != "jeu" or id == "": return
+	qui = id
+	posees = []
+	P.mode = "parle"
+	P.cab.v = 0.0
+	sons.joue("choix")
+	texte = Dialogues.de(P.hub.gens[id].gens)
+	ui.parole.ouvre(P.hub.gens[id].gens, texte.nom, texte.lieu)
+	ui.montre("parle")
+	_dit(texte.bonjour)
+
+
+## Il dit ses phrases, puis on peut poser une question, prendre son arme ou partir.
+func _dit(l: Array, montre := "", legende := "") -> void:
+	var r := []
+	suites = []
+	for q in texte.questions:
+		if q[0] in posees: continue
+		r.append(q[0])
+		suites.append(func():
+			posees.append(q[0])
+			_dit(q[1]))
+	var fort := r.size()
+	if garage.remorque != qui:
+		r.append(("Je pars avec : " if P.acquis.has(qui) else "Tu me donnes ton arme ? ") + Reglages.REM[qui].nom)
+		suites.append(_prend_arme)
+	r.append("Au revoir")
+	suites.append(func():
+		suites = [_ferme]
+		if texte["au revoir"].is_empty(): _ferme()
+		else: ui.parole.parle(texte["au revoir"], ["Partir"]))
+	ui.parole.parle(l, r, montre, legende, fort)
+
+
+func _prend_arme() -> void:
+	var neuf: bool = not P.acquis.has(qui)
+	P.acquis[qui] = true
+	garage.remorque = qui
+	garage.debloque(qui)
+	P.rem.clear()
+	P.ajoute(qui, P.m.lv, true)
+	sons.joue("niveau")
+	_dit(texte.arme if neuf else ["C'est accroché !"], qui, "Tu reçois" if neuf else "Accroché à ton camion")
+
+
+func _ferme() -> void:
+	P.mode = "jeu"
+	clic = false
+	ui.montre("")
+
+
+func _reponse(i: int) -> void:
+	if P.mode != "parle": return
+	if P.hub:
+		sons.joue("choix")
+		if i < suites.size(): suites[i].call()
+	else: _repond(i == 0)
+
+
+## La porte du hub.
+func _porte() -> void:
+	P.mode = "sortie"
+	sons.joue("choix")
+	ui.ouvre_sortie(garage.remorque)
+
+
+## On reste : le camion fait demi-tour.
+func _reste() -> void:
+	P.cab.a = (P.hub.taille() / 2.0 - P.cab.p).angle()
+	P.cab.v = 0.0
+	P.dehors = true
+	_ferme()
+
+
+func lance(vers_boss := false, en_aventure := false, avec := "") -> void:
 	aventure = en_aventure
 	_nouvelle("jeu")
 	if vers_boss:
@@ -78,6 +174,12 @@ func lance(vers_boss := false, en_aventure := false) -> void:
 		P.cab.maxi += 40
 		P.cab.hp = P.cab.maxi
 		P.direct = true
+	if avec != "":               # on arrive du hub, le wagon est déjà choisi
+		P.ajoute(avec, P.m.lv, true)
+		clic = false
+		ui.montre("")
+		if P.aventure: ui.annonce("Case " + Carte.nom(P.ici), "Suis la flèche bleue : quelqu'un a besoin de toi")
+		return
 	P.depart = true
 	ouvre_choix()
 
@@ -163,17 +265,20 @@ func _action(a: String) -> void:
 		return
 	match a:
 		"jouer": lance()
-		"aventure": lance(false, true)
+		"aventure", "hub": hub()
+		"parler": _aborde(P.proche)
+		"route_hub": lance(false, false, garage.remorque)
+		"desert_hub": lance(false, true, garage.remorque)
+		"rester": _reste()
 		"repartir": lance(false, P.aventure)
 		"carte": carte()
-		"oui": _repond(true)
-		"non": _repond(false)
 		"garage":
 			if P.mode != "menu": menu()
 			ui.remplit_garage(garage)
 			ui.montre("garage")
 		"boss": lance(true)
 		"menu": menu()
+		"editeur": get_tree().change_scene_to_file("res://atelier/editeur_hub.tscn")
 		"sortir": get_tree().quit()
 		"pause": pause(true)
 		"reprendre": pause(false)
@@ -211,14 +316,25 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE, KEY_P:
-				if P.mode == "parle": _repond(false)
+				if P.mode == "parle":
+					if P.hub: _ferme()
+					else: _repond(false)
+				elif P.mode == "sortie": _reste()
 				else: pause(P.mode != "pause")
-			KEY_ENTER, KEY_KP_ENTER: _repond(true)
+			KEY_ENTER, KEY_KP_ENTER, KEY_E:
+				if P.mode == "parle": ui.parole.avance()
+				elif P.hub: _aborde(P.proche)
 			KEY_F11: DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED if DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN else DisplayServer.WINDOW_MODE_FULLSCREEN)
 			KEY_TAB: carte()
-			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: _prend(e.physical_keycode - KEY_1)
-			KEY_KP_1, KEY_KP_2, KEY_KP_3: _prend(e.physical_keycode - KEY_KP_1)
+			KEY_1, KEY_2, KEY_3, KEY_4, KEY_5, KEY_6, KEY_7, KEY_8, KEY_9: _numero(e.physical_keycode - KEY_1)
+			KEY_KP_1, KEY_KP_2, KEY_KP_3, KEY_KP_4, KEY_KP_5: _numero(e.physical_keycode - KEY_KP_1)
 		if e.keycode == KEY_M: _action("son")
+
+
+## Une touche de chiffre : la réponse d'un dialogue, ou une carte.
+func _numero(i: int) -> void:
+	if P.mode == "parle": ui.parole.repond(i)
+	else: _prend(i)
 
 
 func _touche(l: Array) -> bool:

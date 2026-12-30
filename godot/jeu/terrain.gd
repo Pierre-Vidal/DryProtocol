@@ -1,3 +1,4 @@
+@tool
 class_name Terrain
 extends RefCounted
 ## Le désert du mode principal : plat le plus souvent, avec quelques bosses et quelques creux, et une route sans fin.

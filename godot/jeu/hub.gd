@@ -1,0 +1,225 @@
+@tool
+class_name Hub
+extends Terrain
+## Le hub : un petit désert fermé où habitent les gens. Tout est dans hub/hub.json, qu'on change avec l'éditeur du hub.
+##   sol : une ligne de lettres par rangée de carrés (voir SORTES)        objets : id du modèle, place, et cap en degrés (0 = tourné vers nous)
+##   Trois sortes d'objets sont spéciales : « depart » (le camion), « sortie » (la porte vers les parties), et les personnages.
+
+const FICHIER := "res://hub/hub.json"
+const CARRE := 24.0            # côté d'un carré de sol peint
+const MAXI := 250              # carrés par côté, au plus
+const SORTES := {".": "Sable", "r": "Goudron", "b": "Bande blanche", "#": "Falaise", "n": "Dune", "g": "Givre", "a": "Acide"}
+const VOIX := 230.0            # à cette distance, on peut parler
+const RSORTIE := 105.0
+const ECART := 2               # carrés sur lesquels falaises et dunes s'adoucissent
+
+var fichier := FICHIER
+var largeur := 60
+var hauteur := 40
+var cases := PackedByteArray()           # la lettre de chaque carré
+var objets: Array = []                   # [{id, x, y, a}]
+var roche := PackedFloat32Array()        # falaises adoucies
+var dune := PackedFloat32Array()
+var ondule := FastNoiseLite.new()
+var tuiles := {}                         # tuile de la partie -> objets du jeu
+var gens := {}                           # wagon donné -> {p, a, gens : modèle}
+var depart := Vector3.ZERO               # x, y, cap
+var sortie := Vector2.INF
+
+
+func _init(chemin := FICHIER) -> void:
+	super(1)
+	murs = true
+	fichier = chemin
+	ondule.seed = 3
+	ondule.frequency = 0.011
+	ondule.fractal_octaves = 2
+	charge()
+
+
+func charge() -> void:
+	var d = JSON.parse_string(FileAccess.get_file_as_string(fichier))
+	if not d is Dictionary: d = {}
+	var l: Array = d.get("sol", [])
+	largeur = clampi(int(d.get("largeur", 60)), 20, MAXI)
+	hauteur = clampi(int(d.get("hauteur", 40)), 20, MAXI)
+	cases.resize(largeur * hauteur)
+	cases.fill(".".unicode_at(0))
+	for j in mini(hauteur, l.size()):
+		for i in mini(largeur, str(l[j]).length()):
+			if SORTES.has(l[j][i]): cases[i + j * largeur] = l[j].unicode_at(i)
+	objets = []
+	for o in d.get("objets", []):
+		if o is Dictionary and o.has("id"): objets.append({"id": str(o.id), "x": float(o.get("x", 0)), "y": float(o.get("y", 0)), "a": float(o.get("a", 0))})
+	adoucit(Rect2i(0, 0, largeur, hauteur))
+	range_objets()
+
+
+func texte() -> String:
+	var l := PackedStringArray()
+	for j in hauteur: l.append('"%s"' % cases.slice(j * largeur, (j + 1) * largeur).get_string_from_ascii())
+	var o := PackedStringArray()
+	for q in objets: o.append('{"id": "%s", "x": %d, "y": %d, "a": %d}' % [q.id, roundi(q.x), roundi(q.y), posmod(roundi(q.a), 360)])
+	return '{\n"largeur": %d,\n"hauteur": %d,\n"sol": [\n%s\n],\n"objets": [\n%s\n]\n}\n' % [largeur, hauteur, ",\n".join(l), ",\n".join(o)]
+
+
+func taille() -> Vector2:
+	return Vector2(largeur, hauteur) * CARRE
+
+
+## Refait les pentes des falaises et des dunes dans cette zone de carrés.
+func adoucit(z: Rect2i) -> void:
+	if roche.size() != cases.size():
+		roche.resize(cases.size())
+		dune.resize(cases.size())
+	z = z.grow(ECART).intersection(Rect2i(0, 0, largeur, hauteur))
+	var R := "#".unicode_at(0)
+	var N := "n".unicode_at(0)
+	var large := z.grow_individual(0, ECART, 0, ECART).intersection(Rect2i(0, 0, largeur, hauteur))
+	var a := {}                          # sommes en largeur, puis en hauteur
+	for j in range(large.position.y, large.end.y):
+		for i in range(z.position.x, z.end.x):
+			var s := Vector2.ZERO
+			for k in range(-ECART, ECART + 1):
+				var c := cases[clampi(i + k, 0, largeur - 1) + j * largeur]
+				if c == R: s.x += 1.0
+				elif c == N: s.y += 1.0
+			if s != Vector2.ZERO: a[i + j * largeur] = s
+	const T := (ECART * 2 + 1) * (ECART * 2 + 1)
+	for j in range(z.position.y, z.end.y):
+		for i in range(z.position.x, z.end.x):
+			var s := Vector2.ZERO
+			for k in range(-ECART, ECART + 1): s += a.get(i + clampi(j + k, 0, hauteur - 1) * largeur, Vector2.ZERO)
+			roche[i + j * largeur] = s.x / T
+			dune[i + j * largeur] = s.y / T
+
+
+func _lisse(t: PackedFloat32Array, x: float, y: float) -> float:
+	x = clampf(x / CARRE - 0.5, 0.0, largeur - 1.001)
+	y = clampf(y / CARRE - 0.5, 0.0, hauteur - 1.001)
+	var i := int(x)
+	var j := int(y)
+	var k := i + j * largeur
+	return lerpf(lerpf(t[k], t[k + 1], x - i), lerpf(t[k + largeur], t[k + largeur + 1], x - i), y - j)
+
+
+func _roche(x: float, y: float) -> float:
+	return clampf((_lisse(roche, x + ondule.get_noise_2d(x, y) * 34.0, y + ondule.get_noise_2d(y + 500.0, x) * 34.0) - 0.3) / 0.6, 0.0, 1.0)
+
+
+## Le bord de la carte arrête aussi le camion.
+func falaise(x: float, y: float) -> float:
+	var bord := minf(minf(x, y), minf(largeur * CARRE - x, hauteur * CARRE - y))
+	return maxf(_roche(x, y), clampf((100.0 - bord) / 70.0, 0.0, 1.0))
+
+
+func carre(p: Vector2) -> Vector2i:
+	return Vector2i((p / CARRE).floor())
+
+
+func lettre(c: Vector2i) -> String:
+	return char(cases[clampi(c.x, 0, largeur - 1) + clampi(c.y, 0, hauteur - 1) * largeur])
+
+
+func sol(x: float, y: float) -> Vector2:
+	var f := _roche(x, y)
+	var h := snappedf(_lisse(dune, x, y) * 26.0, MARCHE)
+	if f > 0.0: h += 24.0 * smoothstep(0.05, 0.22, f) + 54.0 * smoothstep(0.52, 0.74, f)
+	if f > 0.06: return Vector2(h, 2.0)
+	var l := lettre(carre(Vector2(x, y)))
+	if l != "b":               # les bords des taches sont un peu irréguliers, les bandes restent droites
+		l = lettre(carre(Vector2(x + ondule.get_noise_2d(x * 2.0, y) * 12.0, y + ondule.get_noise_2d(y, x * 2.0) * 12.0)))
+	match l:
+		"r", "b": return Vector2(h, 1.0 if l == "r" else 1.4)
+		"g": return Vector2(h, 4.0)
+		"a": return Vector2(h - 6.0, 3.0)
+	return Vector2(h, 0.0)
+
+
+func ecart_route(_p: Vector2) -> float:
+	return 0.0
+
+
+# ---------------- les objets, pour la partie ----------------
+static func cap(degres: float) -> float:
+	var a := deg_to_rad(degres + 90.0)
+	return a if not is_zero_approx(a) else TAU
+
+
+## Le wagon que donne ce personnage, ou "".
+static func wagon_de(modele: String) -> String:
+	for id in Lieux.TOUS:
+		if Lieux.TOUS[id].gens == modele: return id
+	return ""
+
+
+func range_objets() -> void:
+	tuiles.clear()
+	gens.clear()
+	depart = Vector3(taille().x / 2.0, taille().y / 2.0, 0.0)
+	sortie = Vector2.INF
+	for q in objets:
+		var p := Vector2(q.x, q.y)
+		var w := wagon_de(q.id)
+		if q.id == "depart": depart = Vector3(q.x, q.y, cap(q.a))
+		elif q.id == "sortie": sortie = p
+		elif w != "":
+			gens[w] = {"p": p, "a": cap(q.a), "gens": q.id}
+			_ajoute("", p, 0.0, 10.0, 2)
+		else:
+			var r := Formes.rond(q.id)
+			_ajoute(q.id, p, cap(q.a), r[0], r[1]).bar = q.id == "baril"
+			for m in Formes.murs(q.id): _ajoute("", p + Vector2(m[0], m[1]).rotated(deg_to_rad(q.a)), 0.0, m[2], 2)
+
+
+func _ajoute(id: String, p: Vector2, a: float, r: float, dur: int) -> Objet:
+	var o := Objet.new()
+	o.id = id
+	o.p = p
+	o.a = a
+	o.r = r
+	o.dur = dur
+	var c := Vector2i((p / Partie.TUILE).floor())
+	if not tuiles.has(c): tuiles[c] = []
+	tuiles[c].append(o)
+	return o
+
+
+# ---------------- la vie du hub ----------------
+var tic := 0.0
+
+
+## Le personnage à qui on peut parler, ou "".
+func proche(p: Vector2) -> String:
+	var bon := ""
+	for id in gens:
+		var d: float = gens[id].p.distance_to(p)
+		if d < VOIX and (bon == "" or d < gens[bon].p.distance_to(p)): bon = id
+	return bon
+
+
+## Fumées, flammes et éclairs des bâtiments.
+func souffle(P: Partie, dt: float) -> void:
+	tic -= dt
+	if tic > 0.0: return
+	tic = 0.1
+	for q in objets:
+		var c := Vector2(q.x, q.y)
+		if c.distance_to(P.cab.p) > P.vue_r + 420.0: continue
+		var la := func(x: float, y: float) -> Vector2: return c + Vector2(x, y).rotated(deg_to_rad(q.a))
+		match q.id:
+			"givree":
+				P.puff("givre", la.call([-24, 24].pick_random(), -28), 13, 1.6, {"z": 84.0, "vz": 22.0, "gr": 8.0, "v": Vector2(18, 0)})
+				P.puff("givre", la.call([-50, 50].pick_random(), randf_range(-10, 40)), 9, 1.0, {"z": 12.0, "gr": 6.0})
+			"bombardier":
+				for x in [-52.0, 52.0]: P.puff("vio", la.call(x, -20) + Outil.hasard(10), 13, 1.8, {"z": 10.0, "vz": 8.0, "gr": 12.0, "v": Outil.cap(deg_to_rad(q.a) - PI / 2.0) * 50.0})
+			"cargo_arriere":
+				if randf() < 0.4: P.puff("fum", la.call(0, -74), 12, 2.0, {"z": 88.0, "vz": 26.0, "gr": 9.0, "v": Vector2(20, 0)})
+			"petrolier_arriere":
+				P.puff("fum", la.call(0, -76), 15, 2.4, {"z": 90.0, "vz": 28.0, "gr": 12.0, "v": Vector2(20, 0)})
+				P.puff("feu", la.call([-32, 32].pick_random(), -80), 9, 0.5, {"z": 106.0, "vz": 36.0, "gr": 5.0, "a": 1.0})
+			"piscine": P.puff("acide", la.call(randf_range(-40, 40), randf_range(-50, 50)), 11, 1.6, {"z": 46.0, "vz": 24.0, "gr": 8.0, "v": Vector2(14, 0)})
+			"feu_de_camp": P.puff("feu", c, 8, 0.5, {"z": 8.0, "vz": 30.0, "gr": 4.0, "a": 1.0})
+			"tour_volt":
+				var b := c + Outil.hasard(46.0)
+				if randf() < 0.6: P.arcs.append({"pts": [Vector3(c.x, c.y, 190.0), Vector3(b.x, b.y, 190.0 + randf_range(-20, 20))], "t": 0.12})

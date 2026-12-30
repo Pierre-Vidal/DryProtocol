@@ -1,10 +1,10 @@
+@tool
 class_name Sol
 extends Node3D
 ## Le sol en blocs, fabriqué par morceaux autour de la caméra, dans des fils séparés pour ne pas ralentir le jeu.
 ## Les hauteurs sont aussi gardées dans une texture qui se répète tous les 256 blocs : les marques au sol s'en servent.
 
 const M := 32                  # blocs par côté dans un morceau
-const N := 256                 # blocs par côté dans la texture
 const COTE := M * Terrain.BLOC
 const V := 0.1
 
@@ -12,26 +12,43 @@ var terrain: Terrain
 var matiere: ShaderMaterial
 var morceaux := {}             # Vector2i -> MeshInstance3D
 var taches := {}               # Vector2i -> {n : numéro, r : résultat}
-var image := Image.create(N, N, false, Image.FORMAT_RGF)
+var n := 256                   # blocs par côté dans la texture (plus grand dans l'éditeur du hub, qui montre toute la carte)
+var image: Image
 var texture: ImageTexture
 
 
-func _init() -> void:
+func _init(blocs := 256) -> void:
+	n = blocs
+	image = Image.create(n, n, false, Image.FORMAT_RGF)
 	texture = ImageTexture.create_from_image(image)
-	Figurine.relief.resize(N * N)
+	if n == 256: Figurine.relief.resize(n * n)
 
 
 ## Nouvelle partie, nouveau terrain : tout le sol visible est fait tout de suite.
-func change(t: Terrain, centre: Vector2, rayon: float) -> void:
+func change(t: Terrain, centre: Vector2, rayon: float, tout := Vector2.ZERO) -> void:      # tout : la demi-taille d'une carte à montrer en entier
 	for c in taches: WorkerThreadPool.wait_for_task_completion(taches[c].n)
 	taches.clear()
 	for m in morceaux.values(): m.queue_free()
 	morceaux.clear()
 	terrain = t
-	_demande(centre, rayon, 99)
+	if tout == Vector2.ZERO: _demande(centre, Vector2(rayon, rayon), 99)
+	else: _demande(centre, tout, 9999)
 	for c in taches: WorkerThreadPool.wait_for_task_completion(taches[c].n)
 	for c in taches: _pose(c, taches[c].r)
 	taches.clear()
+	texture.update(image)
+
+
+## Le terrain a changé ici : on refait ces morceaux tout de suite (éditeur du hub).
+func refait(zone: Rect2) -> void:
+	for x in range(floori(zone.position.x / COTE), floori(zone.end.x / COTE) + 1):
+		for y in range(floori(zone.position.y / COTE), floori(zone.end.y / COTE) + 1):
+			var c := Vector2i(x, y)
+			if not morceaux.has(c): continue
+			var r := {}
+			calcule(terrain, c, r)
+			morceaux[c].queue_free()
+			_pose(c, r)
 	texture.update(image)
 
 
@@ -48,12 +65,12 @@ func suit(centre: Vector2, rayon: float) -> void:
 			taches.erase(c)
 			texture.update(image)
 			break                                      # un seul par image
-	_demande(centre, rayon, 3)
+	_demande(centre, Vector2(rayon, rayon), 3)
 
 
-func _demande(centre: Vector2, rayon: float, maxi_: int) -> void:
-	var a := Vector2i(((centre - Vector2(rayon, rayon)) / COTE).floor())
-	var b := Vector2i(((centre + Vector2(rayon, rayon)) / COTE).floor())
+func _demande(centre: Vector2, rayon: Vector2, maxi_: int) -> void:
+	var a := Vector2i(((centre - rayon) / COTE).floor())
+	var b := Vector2i(((centre + rayon) / COTE).floor())
 	var l := []
 	for x in range(a.x, b.x + 1):
 		for y in range(a.y, b.y + 1):
@@ -77,12 +94,13 @@ func _pose(c: Vector2i, r: Dictionary) -> void:
 	m.position = Vector3(c.x, 0, c.y) * COTE * V
 	add_child(m)
 	morceaux[c] = m
-	image.blit_rect(Image.create_from_data(M, M, false, Image.FORMAT_RGF, r.pixels), Rect2i(0, 0, M, M), Vector2i(posmod(c.x * M, N), posmod(c.y * M, N)))
-	var x := posmod(c.x * M, N)
-	var y := posmod(c.y * M, N)
+	image.blit_rect(Image.create_from_data(M, M, false, Image.FORMAT_RGF, r.pixels), Rect2i(0, 0, M, M), Vector2i(posmod(c.x * M, n), posmod(c.y * M, n)))
+	if n != 256: return
+	var x := posmod(c.x * M, n)
+	var y := posmod(c.y * M, n)
 	for j in M:
 		for i in M:
-			Figurine.relief[x + i + (y + j) * N] = r.haut[i + j * (M + 1)]
+			Figurine.relief[x + i + (y + j) * n] = r.haut[i + j * (M + 1)]
 
 
 func _exit_tree() -> void:

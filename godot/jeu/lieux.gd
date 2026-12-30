@@ -1,3 +1,4 @@
+@tool
 class_name Lieux
 extends RefCounted
 ## Les gens de l'aventure : où ils habitent, ce qu'ils demandent, et le wagon qu'ils donnent en échange.
@@ -34,12 +35,12 @@ const TOUS := {
 		"decor": [["bombardier", -430, 230, 4, 0, 2], ["hangar", -120, -70, 1, 0, 2], ["hangar", 40, -70, 1, 0, 2], ["mirador", 250, -90, 1, 26, 2], ["manche_a_air", 420, 50, 1, 8, 2], ["baril", 150, 0, 0, 11, 0], ["baril", 172, 12, 0, 11, 0]],
 		"murs": [[-430, 230, 40], [-370, 230, 24], [-440, 150, 30], [-440, 310, 30], [-120, -70, 52], [40, -70, 52]],
 	},
-	"rep": {
+	"fla": {
 		"case": Vector2i(1, 3), "gens": "soudeur", "nom": "Chalumeau", "lieu": "Le cargo échoué", "place": Vector2(20, 112),
 		"genre": "toles", "n": 6, "but": "Ramasse les tôles, puis rapporte-les à Chalumeau",
 		"bonjour": "Bienvenue à bord ! On est quarante à vivre dans ce cargo. Il rouille plus vite que je ne soude.",
 		"demande": "Trouve-moi six paquets de tôles autour d'ici, et je m'occupe de ton convoi.",
-		"merci": "Avec ça, on tiendra encore un hiver. Mon atelier roulant est à toi : il répare tout pendant que tu roules.",
+		"merci": "Avec ça, on tiendra encore un hiver. Mon lance-flammes est à toi. Vise loin de la barbe !",
 		"decor": [["cargo_avant", -95, 0, 2, 0, 2], ["cargo_arriere", 95, 0, 2, 0, 2], ["maisona", -190, 160, 1, 46, 2], ["maisonb", 200, 150, 1, 46, 2], ["tente", 110, 190, 1.2, 24, 2], ["chateau_d_eau", 285, 60, 1, 20, 2], ["epave", -290, 40, 0.4, 22, 1]],
 		"murs": [[-150, 0, 40], [-100, 0, 46], [-50, 0, 46], [0, 0, 46], [50, 0, 46], [100, 0, 46], [150, 0, 42]],
 	},

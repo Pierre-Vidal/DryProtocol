@@ -1,0 +1,17 @@
+nom: Volt
+lieu: La tour électrique
+== bonjour
+Bzzt… pardon. Je dis toujours bonjour en étincelles.
+Monte ! Ah non, tu as un camion. Alors je descends.
+== Tu es un robot ?
+En partie. Les cheveux sont à moi. Le reste, ça dépend des jours.
+Je me répare avec ce qui tombe du ciel. Et il tombe beaucoup de choses.
+== Pourquoi vivre dans une tour ?
+Là-haut, j'attrape la foudre. Un bel orage, et je suis réveillé pour un mois.
+Et la nuit, je vois des lumières très loin. Des milliers de petites lumières rouges, bien rangées.
+Personne ne m'a jamais dit ce que c'était.
+== arme
+Ma bobine ? Prends-la. L'éclair saute d'un ennemi à l'autre, comme un ricochet.
+Règle numéro un : ne pas la toucher. Règle numéro deux : vraiment pas.
+== au revoir
+Bonne route. Évite les flaques. Il n'y en a plus, je sais. Mais évite-les.

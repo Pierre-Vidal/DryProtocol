@@ -5,6 +5,7 @@ extends Control
 var P: Partie
 var R: Rendu
 var police: Font
+var noms := {}                 # hub : wagon -> nom de la personne
 
 
 func _process(_dt: float) -> void:
@@ -42,6 +43,20 @@ func _draw() -> void:
 				for t in [[1.0, Color("1d0f09")], [0.68, q[1]]]:
 					draw_colored_polygon(PackedVector2Array([s + Vector2(0, 15) * t[0], s + Vector2(-17, -13) * t[0], s + Vector2(17, -13) * t[0]]), t[1])
 			else: _fleche((P.terrain as Carte).vers(P.cab.p, q[0]), q[1], true)
+	if P.hub and P.mode == "jeu":
+		for id in P.hub.gens:      # le nom des gens, au-dessus d'eux
+			var q: Dictionary = P.hub.gens[id]
+			var d := P.cab.p.distance_to(q.p)
+			if d > 620.0: continue
+			var s := R.a_l_ecran(q.p, 74)
+			var al := clampf((620.0 - d) / 160.0, 0, 1)
+			draw_string_outline(police, s - Vector2(150, 0), noms.get(id, ""), HORIZONTAL_ALIGNMENT_CENTER, 300, 24, 8, Color(0.11, 0.06, 0.035, al))
+			draw_string(police, s - Vector2(150, 0), noms.get(id, ""), HORIZONTAL_ALIGNMENT_CENTER, 300, 24, Color(Color("ffd84a"), al))
+		var bon := ""
+		for id in P.hub.gens:      # une flèche vers la personne la plus proche dont on n'a pas l'arme
+			if not P.acquis.has(id) and (bon == "" or P.cab.p.distance_to(P.hub.gens[id].p) < P.cab.p.distance_to(P.hub.gens[bon].p)): bon = id
+		if bon != "" and P.proche == "": _fleche(P.hub.gens[bon].p, Color("4fe0d4"))
+		if P.hub.sortie != Vector2.INF: _fleche(P.hub.sortie, Color("ffb02e"))
 	for e in P.ens:
 		if e.id == "elite" or e.id == "bosst": _fleche(e.p, Color("ff3a20"))
 

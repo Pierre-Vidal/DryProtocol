@@ -105,7 +105,7 @@ func _gens() -> void:
 	P.ens.clear()
 	P.cab.p = Lieux.place("azo") + Vector2(0, 150)
 	await images(4)
-	verifie(P.mode == "parle" and j.ui.ecrans.parle.visible and j.ui.parle.nom.text == "Frigo", "s'approcher de Frigo ouvre la conversation")
+	verifie(P.mode == "parle" and j.ui.ecrans.parle.visible and j.ui.parole.nom.text == "Frigo", "s'approcher de Frigo ouvre la conversation")
 	await get_tree().create_timer(0.4).timeout
 	touche(KEY_ESCAPE, true); touche(KEY_ESCAPE, false)
 	await images(4)
@@ -114,7 +114,9 @@ func _gens() -> void:
 	P.cab.p = Lieux.place("azo") + Vector2(0, 150)
 	await images(4)
 	await get_tree().create_timer(0.4).timeout
-	await clique(j.ui.parle.oui)
+	for i in 6: j.ui.parole.avance()
+	await images(3)
+	await clique(j.ui.parole.reponses.get_child(0))
 	verifie(P.mode == "jeu" and P.missions.active == "azo" and P.missions.points.size() == 3, "« J'accepte » lance la mission des trois voleurs")
 	for q in P.missions.points: q.fait = true
 	P.missions.loin.azo = true
@@ -127,8 +129,9 @@ func _gens() -> void:
 	P.cab.p = Lieux.place("azo") + Vector2(0, 150)
 	await images(4)
 	await get_tree().create_timer(0.4).timeout
-	touche(KEY_ENTER, true); touche(KEY_ENTER, false)
-	await images(4)
+	for i in 2:
+		touche(KEY_ENTER, true); touche(KEY_ENTER, false)
+		await images(4)
 	verifie(P.rem.any(func(r): return r.id == "azo") and j.garage.acquis.has("azo"), "Entrée : Frigo donne le canon à azote, gardé pour les parties suivantes")
 	var Q := Partie.new("jeu", false, true)
 	verifie(not Choix.remorques(Q).has("azo"), "sans la mission, pas de canon à azote")
@@ -212,8 +215,12 @@ func _ready() -> void:
 	verifie(j.garage.niveau("gun") == 0 and j.garage.argent == 20, "pas assez d'argent : pas d'achat")
 	# l'aventure
 	await clique(j.ui.ecrans.garage.find_children("*", "Button", true, false).filter(func(b): return b.text == "Aventure")[0])
-	verifie(j.P.aventure and j.P.mode == "choix", "« Aventure » propose une première remorque")
-	verifie(j.cartes.size() == 5 and j.cartes.all(func(q): return not Lieux.TOUS.has(q.mod)), "seules les armes de base sont proposées (%d)" % j.cartes.size())
+	verifie(j.P.hub != null and j.P.mode == "jeu", "« Aventure » ouvre le hub")
+	j.P.cab.p = j.P.hub.sortie
+	await images(4)
+	await clique(bouton("Le grand désert"))
+	verifie(j.P.aventure and j.P.mode == "choix", "sans wagon accroché, le grand désert propose une première remorque")
+	verifie(j.cartes.size() == 4 and j.cartes.all(func(q): return not Lieux.TOUS.has(q.mod)), "seules les armes de base sont proposées (%d)" % j.cartes.size())
 	verifie(j.P.cab.maxi == 135 and j.P.m.spd > 1.03, "le camion part avec ses améliorations")
 	await get_tree().create_timer(0.3).timeout
 	touche(KEY_2, true); touche(KEY_2, false)
@@ -231,7 +238,7 @@ func _ready() -> void:
 	j.P.argent = 57.0
 	touche(KEY_ESCAPE, true); touche(KEY_ESCAPE, false)
 	await images(3)
-	await clique(bouton("Abandonner"))
+	await clique(bouton("Menu"))
 	verifie(j.P.mode == "menu" and j.garage.argent == 77, "abandonner garde l'argent gagné")
 	# mémoire : dix parties de suite ne doivent rien laisser derrière elles
 	var avant := 0

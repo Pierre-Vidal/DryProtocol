@@ -12,7 +12,7 @@ var chemin: Chemin
 
 func _init(partie: Partie) -> void:
 	P = partie
-	if P.terrain.murs: chemin = Chemin.new(P.terrain, (P.terrain as Carte).noeuds[Carte.DEPART])
+	if P.aventure: chemin = Chemin.new(P.terrain, (P.terrain as Carte).noeuds[Carte.DEPART])
 
 
 func cree(id: String, p: Vector2) -> Engin:
@@ -80,7 +80,7 @@ func _evenement(i: int) -> void:
 
 
 func _vagues(dt: float) -> void:
-	if P.fin or P.mode != "jeu":
+	if P.fin or P.hub or P.mode != "jeu":
 		return
 	if P.aventure:
 		_patrouilles(dt)

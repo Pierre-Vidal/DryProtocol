@@ -333,7 +333,7 @@ func _ambiance(dt: float) -> void:
 				P.puff("givre", c + Vector2([-50, 50].pick_random(), randf_range(-10, 40)), 9, 1.0, {"z": 12.0, "gr": 6.0})
 			"gaz":
 				for y in [178.0, 285.0]: P.puff("vio", c + Vector2(-450, y) + Outil.hasard(10), 13, 1.8, {"z": 10.0, "vz": 8.0, "gr": 12.0, "v": Vector2(-50, 0)})
-			"rep":
+			"fla":
 				if randf() < 0.4: P.puff("fum", c + Vector2(169, 0), 12, 2.0, {"z": 88.0, "vz": 26.0, "gr": 9.0, "v": Vector2(20, 0)})
 			"bar":
 				P.puff("fum", c + Vector2(-171, 0), 15, 2.4, {"z": 90.0, "vz": 28.0, "gr": 12.0, "v": Vector2(20, 0)})

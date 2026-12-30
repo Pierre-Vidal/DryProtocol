@@ -1,3 +1,4 @@
+@tool
 class_name Objet
 extends RefCounted
 ## Un élément du décor. dur : 0 = s'écrase sans gêner, 1 = se casse, 2 = solide.

@@ -136,7 +136,7 @@ func branche(partie: Partie) -> void:
 	i_tr = 0
 	i_br = 0
 	zoom = _zoom_voulu()
-	sol.matiere.set_shader_parameter("grande_route", not P.aventure)
+	sol.matiere.set_shader_parameter("grande_route", not P.aventure and P.hub == null)
 	sol.change(P.terrain, P.cam, RAYON)
 	cam_h = Figurine.sol(P.cam) * V
 
@@ -155,6 +155,7 @@ func maj(dt: float) -> void:
 	_vehicules()
 	_decor()
 	if P.missions: _missions()
+	if P.hub: _hub()
 	_au_sol()
 	_tirs()
 	_particules()
@@ -212,6 +213,7 @@ func a_l_ecran(p: Vector2, z := 0.0) -> Vector2:
 func _lumiere() -> void:
 	jour = 0.42 if P.mode == "menu" else clampf((P.t - P.cyc0) / Reglages.TBOSS, 0, 1)
 	if P.cycle > 0: jour = 1.0
+	if P.hub: jour = 0.34
 	if P.aventure: jour = 0.5 - 0.5 * cos(P.t / 130.0)      # le jour et la nuit se suivent
 	var a := clampf(jour / 0.55, 0, 1)
 	var b := clampf((jour - 0.55) / 0.45, 0, 1)
@@ -336,33 +338,49 @@ func _decor() -> void:
 			decor.erase(o)
 
 
+## Une personne debout : elle se tourne vers le camion, et saute sur place pour faire signe.
+func _personne(cle: String, modele: String, p: Vector2, cap: float, signe: bool) -> void:
+	var la := p.distance_to(P.cam) < P.vue_r + 120.0
+	if la and not gens.has(cle):
+		var m := MeshInstance3D.new()
+		m.mesh = Figurine.modele(modele)
+		add_child(m)
+		gens[cle] = m
+	elif not la and gens.has(cle):
+		gens[cle].queue_free()
+		gens.erase(cle)
+	if not la: return
+	var d := p.distance_to(P.cab.p)
+	gens[cle].position = Figurine.m3(p, absf(sin(P.rt * 6.0)) * 7.0 if signe and d < 520.0 else 0.0)
+	gens[cle].rotation.y = -((P.cab.p - p).angle() if d < 520.0 else cap) - PI / 2.0
+	if signe: _rond(p, 34 + 3 * sin(P.rt * 4.0), Color(0.31, 0.88, 0.83, 0.8), 1, 0.14, 1.3)
+
+
+## Le hub : ses habitants, les abeilles de la Ruche, et la porte de sortie.
+func _hub() -> void:
+	for id in P.hub.gens:
+		var q: Dictionary = P.hub.gens[id]
+		_personne(id, q.gens, q.p, q.a, not P.acquis.has(id) or P.proche == id)
+	for q in P.hub.objets:
+		if q.id == "ruche": _abeilles(Vector2(q.x, q.y))
+	if P.hub.sortie != Vector2.INF and P.hub.sortie.distance_to(P.cam) < P.vue_r + 200.0:
+		for i in 3: _rond(P.hub.sortie, Hub.RSORTIE * (0.4 + 0.6 * fposmod(P.rt * 0.5 + i / 3.0, 1.0)), Color(1.0, 0.72, 0.2, 0.85), 1, 0.06, 1.4)
+
+
+func _abeilles(r: Vector2) -> void:
+	if r.distance_to(P.cam) > P.vue_r + 260.0: return
+	for i in 5:
+		var a := P.rt * (0.7 + 0.12 * i) + i * 1.9
+		var p := r + Vector2(cos(a) * (110 + 16 * i), sin(a) * (80 + 14 * i))
+		lots.drone.pose(Transform3D(Figurine.cap3(a + PI / 2.0), Figurine.m3(p, 78 + i * 9 + sin(P.rt * 3 + i) * 5)))
+
+
 ## Les gens de l'aventure, leurs drones, et ce que demande la mission en cours.
 func _missions() -> void:
 	var M := P.missions
 	for id in Lieux.TOUS:
-		var p := Lieux.place(id)
-		var d := p.distance_to(P.cab.p)
-		var la := p.distance_to(P.cam) < P.vue_r + 120.0
-		if la and not gens.has(id):
-			var m := MeshInstance3D.new()
-			m.mesh = Figurine.modele(Lieux.TOUS[id].gens)
-			add_child(m)
-			gens[id] = m
-		elif not la and gens.has(id):
-			gens[id].queue_free()
-			gens.erase(id)
-		if not la: continue
-		var fait: bool = M.etat[id] == Missions.FINIE
-		var saut := absf(sin(P.rt * 6.0)) * 7.0 if not fait and d < 520.0 else 0.0      # il te fait signe
-		gens[id].position = Figurine.m3(p, saut)
-		gens[id].rotation.y = -(P.cab.p - p).angle() - PI / 2.0 if d < 520.0 else PI
-		if not fait: _rond(p, 34 + 3 * sin(P.rt * 4.0), Color(0.31, 0.88, 0.83, 0.8), 1, 0.14, 1.3)
-	var r := Lieux.centre("dro")
-	if r.distance_to(P.cam) < P.vue_r + 260.0:
-		for i in 5:
-			var a := P.rt * (0.7 + 0.12 * i) + i * 1.9
-			var p := r + Vector2(cos(a) * (110 + 16 * i), sin(a) * (80 + 14 * i))
-			lots.drone.pose(Transform3D(Figurine.cap3(a + PI / 2.0), Figurine.m3(p, 78 + i * 9 + sin(P.rt * 3 + i) * 5)))
+		_personne(id, Lieux.TOUS[id].gens, Lieux.place(id), PI / 2.0, M.etat[id] != Missions.FINIE)
+	_abeilles(Lieux.centre("dro"))
 	var z := M.zone()
 	if z.z > 0.0:
 		var ok := M.en_zone()
