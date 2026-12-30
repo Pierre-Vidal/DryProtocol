@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://dted251vj87xv"
+path="res://.godot/imported/givree.vox-5f7f90f107ce0980f1739891272f2b7b.res"
+
+[deps]
+
+source_file="res://modeles/lieux/givree.vox"
+dest_files=["res://.godot/imported/givree.vox-5f7f90f107ce0980f1739891272f2b7b.res"]
+
+[params]
+
+echelle=0.1

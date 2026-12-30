@@ -9,6 +9,7 @@ const SABLE := ["d99a58", "cf8b49", "e2a868", "c47f42"]
 const FEU := ["fff6cf", "ffd45a", "ff9a2e", "f0561a", "a8280f"]
 const FUMEE := ["6b574b", "57463d", "806a5b"]
 const GIVRE := ["e4faff", "b4ecff", "84d4f4"]
+const VIOLET := ["b06ad8", "8a4cb4", "6d5479"]
 const ACIDE := ["d8ff5a", "a6e02e", "7cb81f"]
 
 var P: Partie
@@ -41,10 +42,12 @@ var c_feu: Array[Color] = []
 var c_fum: Array[Color] = []
 var c_givre: Array[Color] = []
 var c_acide: Array[Color] = []
+var c_vio: Array[Color] = []
+var gens := {}                # id du lieu -> MeshInstance3D du personnage
 
 
 func _ready() -> void:
-	for q in [[SABLE, c_sable], [FEU, c_feu], [FUMEE, c_fum], [GIVRE, c_givre], [ACIDE, c_acide]]:
+	for q in [[SABLE, c_sable], [FEU, c_feu], [FUMEE, c_fum], [GIVRE, c_givre], [ACIDE, c_acide], [VIOLET, c_vio]]:
 		for h in q[0]:
 			q[1].append(Color(h))
 	cam.fov = FOV
@@ -107,8 +110,8 @@ func _ready() -> void:
 	cubes = Lot.neuf(self, cube, 3600, _shader("cubes"), true)
 	voiles = Lot.neuf(self, cube, 700, _shader("voile", 2), true)
 	traits = Lot.neuf(self, cube, 900, _shader("cubes"), true)
-	for q in [["balle", 420], ["balle_e", 420], ["obus", 60], ["roquette", 90], ["lame", 40], ["glacon", 120], ["xp1", 300], ["xp5", 300], ["caisse", 12], ["bidon", 30], ["drone", 48], ["mine", 100], ["fut", 40]]:
-		lots[q[0]] = Lot.neuf(self, Figurine.modele(q[0]), q[1], null, false, q[0] in ["caisse", "bidon", "drone", "fut", "obus"])
+	for q in [["balle", 420], ["balle_e", 420], ["obus", 60], ["roquette", 90], ["lame", 40], ["glacon", 120], ["xp1", 300], ["xp5", 300], ["caisse", 12], ["bidon", 30], ["drone", 48], ["mine", 100], ["fut", 40], ["bonbonne", 8], ["tole", 12], ["fanion", 24]]:
+		lots[q[0]] = Lot.neuf(self, Figurine.modele(q[0]), q[1], null, false, q[0] in ["caisse", "bidon", "drone", "fut", "obus", "bonbonne", "tole", "fanion"])
 
 
 func _shader(nom: String, ordre := 0) -> ShaderMaterial:
@@ -123,8 +126,10 @@ func branche(partie: Partie) -> void:
 	P = partie
 	for f in figs.values(): f.queue_free()
 	for m in decor.values(): m.queue_free()
+	for m in gens.values(): m.queue_free()
 	figs.clear()
 	decor.clear()
+	gens.clear()
 	for l: Lot in [traces, brulures]:
 		for i in l.cap:
 			l.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
@@ -149,6 +154,7 @@ func maj(dt: float) -> void:
 	_lumiere()
 	_vehicules()
 	_decor()
+	if P.missions: _missions()
 	_au_sol()
 	_tirs()
 	_particules()
@@ -309,7 +315,7 @@ func _vehicules() -> void:
 func _decor() -> void:
 	var la := {}
 	for o in P.objets(P.cam, P.vue_r + 160):
-		if o.p.distance_to(P.cam) > P.vue_r + 160: continue
+		if o.id == "" or o.p.distance_to(P.cam) > P.vue_r + 160: continue
 		la[o] = true
 		var m: MeshInstance3D = decor.get(o)
 		if m == null:
@@ -328,6 +334,60 @@ func _decor() -> void:
 		if not la.has(o):
 			decor[o].queue_free()
 			decor.erase(o)
+
+
+## Les gens de l'aventure, leurs drones, et ce que demande la mission en cours.
+func _missions() -> void:
+	var M := P.missions
+	for id in Lieux.TOUS:
+		var p := Lieux.place(id)
+		var d := p.distance_to(P.cab.p)
+		var la := p.distance_to(P.cam) < P.vue_r + 120.0
+		if la and not gens.has(id):
+			var m := MeshInstance3D.new()
+			m.mesh = Figurine.modele(Lieux.TOUS[id].gens)
+			add_child(m)
+			gens[id] = m
+		elif not la and gens.has(id):
+			gens[id].queue_free()
+			gens.erase(id)
+		if not la: continue
+		var fait: bool = M.etat[id] == Missions.FINIE
+		var saut := absf(sin(P.rt * 6.0)) * 7.0 if not fait and d < 520.0 else 0.0      # il te fait signe
+		gens[id].position = Figurine.m3(p, saut)
+		gens[id].rotation.y = -(P.cab.p - p).angle() - PI / 2.0 if d < 520.0 else PI
+		if not fait: _rond(p, 34 + 3 * sin(P.rt * 4.0), Color(0.31, 0.88, 0.83, 0.8), 1, 0.14, 1.3)
+	var r := Lieux.centre("dro")
+	if r.distance_to(P.cam) < P.vue_r + 260.0:
+		for i in 5:
+			var a := P.rt * (0.7 + 0.12 * i) + i * 1.9
+			var p := r + Vector2(cos(a) * (110 + 16 * i), sin(a) * (80 + 14 * i))
+			lots.drone.pose(Transform3D(Figurine.cap3(a + PI / 2.0), Figurine.m3(p, 78 + i * 9 + sin(P.rt * 3 + i) * 5)))
+	var z := M.zone()
+	if z.z > 0.0:
+		var ok := M.en_zone()
+		_rond(Vector2(z.x, z.y), z.z, Color(1.0, 0.85, 0.3, 0.9 if ok else 0.5), 1, 0.012, 0.25)
+		if ok: _rond(Vector2(z.x, z.y), z.z, Color(1.0, 0.85, 0.3, 0.05), 0, 0, 0.3)
+	var n := 0
+	for q in M.points:
+		if q.fait: continue
+		n += 1
+		if q.p.distance_to(P.cam) > P.vue_r + 200.0 and not q.get("e"): continue
+		match q.k:
+			"objet":
+				var mod := "bonbonne" if M.active == "azo" else "tole"
+				lots[mod].pose(Transform3D(Basis(Vector3.UP, P.rt * 1.6) * Basis.from_scale(Vector3.ONE * 1.5), Figurine.m3(q.p, 8 + sin(P.rt * 4) * 3)))
+				_rond(q.p, 40 + 4 * sin(P.rt * 5), Color(1.0, 0.86, 0.45, 0.8), 1, 0.12, 1.6)
+			"garde":
+				if q.get("e") and M.active == "azo":       # le voleur porte la bonbonne sur son dos
+					lots.bonbonne.pose(Transform3D(Figurine.cap3(q.e.a), Figurine.m3(q.e.p - q.e.dir() * 8.0, 20)))
+			"porte":
+				var c := Lieux.centre(M.active)
+				var t: Vector2 = (q.p - c).normalized() * 74.0
+				for k in [-1.0, 1.0]: lots.fanion.pose(Transform3D(Basis(Vector3.UP, PI) * Basis.from_scale(Vector3.ONE * (2.3 if n == 1 else 1.5)), Figurine.m3(q.p + t * k)))
+				if n == 1: _ligne(q.p - t, q.p + t, 22, Color(1.0, 0.85, 0.3, 0.55 + 0.25 * sin(P.rt * 8)), 1.4)
+			"relais":
+				_rond(q.p, 66 + 5 * sin(P.rt * 4), Color(0.35, 0.94, 0.89, 0.8), 1, 0.08, 1.5)
 
 
 # ---------------- au sol ----------------
@@ -533,6 +593,10 @@ func _particules() -> void:
 				t = r * 0.75 * (1.0 - f)
 				c = c_acide[int(h * 7) % 3]
 				lum = 0.5
+			"vio":
+				t = r * 0.8 * (1.0 - f)
+				c = c_vio[int(h * 7) % 3]
+				lum = 0.25
 			"gaz", "tox":
 				t = r * 0.7 * (1.0 - f)
 				c = c_acide[1 + int(h * 7) % 2].darkened(0.2)

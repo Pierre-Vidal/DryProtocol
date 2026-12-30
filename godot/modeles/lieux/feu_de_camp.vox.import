@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://j3gnqaogbmbc"
+path="res://.godot/imported/feu_de_camp.vox-8977a2a4c67939e7c8ea9d3fdb6d88a4.res"
+
+[deps]
+
+source_file="res://modeles/lieux/feu_de_camp.vox"
+dest_files=["res://.godot/imported/feu_de_camp.vox-8977a2a4c67939e7c8ea9d3fdb6d88a4.res"]
+
+[params]
+
+echelle=0.1

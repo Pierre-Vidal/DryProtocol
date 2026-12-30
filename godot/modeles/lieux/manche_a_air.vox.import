@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://04st5e2gfp4u"
+path="res://.godot/imported/manche_a_air.vox-6d042f2061aa60189c1ea8a06b9fe4e0.res"
+
+[deps]
+
+source_file="res://modeles/lieux/manche_a_air.vox"
+dest_files=["res://.godot/imported/manche_a_air.vox-6d042f2061aa60189c1ea8a06b9fe4e0.res"]
+
+[params]
+
+echelle=0.1

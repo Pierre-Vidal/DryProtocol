@@ -8,6 +8,8 @@ const N := 57                  # cases par côté, le camion au milieu
 const LOT := 280               # cases calculées par pas de jeu, pour ne pas faire d'à-coup
 const VOISINS := [Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
 
+const COINS := [Vector2(20, 20), Vector2(-20, 20), Vector2(20, -20), Vector2(-20, -20)]
+
 var terrain: Terrain
 var murs := {}                 # case du monde -> vrai si c'est de la roche
 var o := Vector2i.ZERO         # coin de la grille en service
@@ -34,6 +36,11 @@ func mur(c: Vector2i) -> bool:
 	var p := (Vector2(c) + Vector2(0.5, 0.5)) * PAS
 	if not terrain.pret(p): return false
 	var m := terrain.falaise(p.x, p.y) > 0.0
+	if not m:                  # une pointe de roche peut passer à côté du milieu
+		for q in COINS:
+			if terrain.falaise(p.x + q.x, p.y + q.y) > 0.06:
+				m = true
+				break
 	murs[c] = m
 	return m
 
@@ -111,6 +118,7 @@ func etape(p: Vector2) -> Vector2:
 		for v: Vector2i in VOISINS:
 			var q := c + v
 			if q.x < 0 or q.y < 0 or q.x >= N or q.y >= N: continue
+			if v.x != 0 and v.y != 0 and (mur(o + Vector2i(q.x, c.y)) or mur(o + Vector2i(c.x, q.y))): continue      # pas à travers un coin de roche
 			if dist[q.x + q.y * N] < d:
 				d = dist[q.x + q.y * N]
 				m = q

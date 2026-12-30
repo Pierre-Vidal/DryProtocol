@@ -1,0 +1,11 @@
+{
+	"pieces": [
+		{"id": 475, "brique": "lieux/navires/coque_arriere", "pos": [0, 0, 0]},
+		{"id": 476, "brique": "lieux/navires/cabane", "pos": [22, -72, 35]},
+		{"id": 477, "brique": "lieux/navires/cabane", "pos": [22, -34, 35]},
+		{"id": 478, "brique": "lieux/navires/cabane", "pos": [0, -52, 65], "taille": 0.9},
+		{"id": 479, "brique": "lieux/navires/chateau", "pos": [0, 38, 35]},
+		{"id": 480, "brique": "lieux/navires/cheminee", "pos": [0, 74, 53]},
+		{"id": 481, "brique": "lieux/navires/mat", "pos": [0, 44, 95], "taille": 0.6}
+	]
+}

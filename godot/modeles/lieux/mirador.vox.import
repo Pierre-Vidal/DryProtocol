@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://bghaqq4e4exys"
+path="res://.godot/imported/mirador.vox-bb2b62899a6ceaa6435c63d5d44f45fe.res"
+
+[deps]
+
+source_file="res://modeles/lieux/mirador.vox"
+dest_files=["res://.godot/imported/mirador.vox-bb2b62899a6ceaa6435c63d5d44f45fe.res"]
+
+[params]
+
+echelle=0.1

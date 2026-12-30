@@ -34,6 +34,9 @@ var ban := VBoxContainer.new()
 var ban_t := 0.0
 var cartes := GridContainer.new()
 var plan := Plan.new()
+var but := PanelContainer.new()          # la mission en cours
+var j_but: Jauge
+var parle := {}                          # l'écran de conversation
 var achats := {}               # id -> {b : bouton, crans, l : cadre}
 var t_ouvert := 0
 
@@ -66,6 +69,7 @@ func _ready() -> void:
 	_fin()
 	_garage()
 	_plan()
+	_parle()
 
 
 func _police(p: int) -> Font:
@@ -159,7 +163,7 @@ func _ecran(nom: String, sombre := true) -> VBoxContainer:
 
 func montre(nom: String) -> void:
 	for e in ecrans: ecrans[e].visible = e == nom
-	ath.visible = not nom in ["menu", "garage", "carte"]
+	ath.visible = not nom in ["menu", "garage", "carte", "parle"]
 	t_ouvert = Time.get_ticks_msec()
 	if nom != "": ban.modulate.a = 0.0
 
@@ -238,11 +242,11 @@ func _choix() -> void:
 func ouvre_choix(P: Partie, l: Array[Dictionary]) -> void:
 	txt.titre_choix.texte = "Accroche ta première remorque" if P.depart else ("Équipe ton convoi" if P.direct else "Niveau %d" % (P.lvl - P.attente + 1)) if P.attente else "Caisse de butin"
 	txt.titre_choix.bloc = 6.0 if P.depart else 8.0
-	txt.sous_choix.text = "Toutes les armes sont là. Tu en gagneras d'autres en montant de niveau." if P.depart else ("Encore %d améliorations à choisir." % P.attente if P.attente > 1 else "Choisis une amélioration.")
+	txt.sous_choix.text = ("Les autres wagons sont chez les gens du désert : finis leurs missions pour les avoir." if P.aventure and P.acquis.size() < Lieux.TOUS.size() else "Toutes les armes sont là. Tu en gagneras d'autres en montant de niveau.") if P.depart else ("Encore %d améliorations à choisir." % P.attente if P.attente > 1 else "Choisis une amélioration.")
 	txt.relance.visible = not P.depart and P.relances > 0
 	txt.relance.text = "Relancer (%d)" % P.relances
 	for c in cartes.get_children(): c.queue_free()
-	cartes.columns = 6 if P.depart else 3
+	cartes.columns = mini(6, l.size()) if P.depart else 3
 	for i in l.size(): cartes.add_child(_carte(l[i], i, P.depart))
 	montre("choix")
 	if P.depart: ath.visible = false
@@ -309,7 +313,7 @@ func ouvre_fin(P: Partie, nouveau_record: bool, bourse := 0) -> void:
 	txt.titre_fin.texte = "Léviathan abattu" if P.gagne else "Convoi détruit"
 	txt.sous_fin.text = ("La route est à toi." if P.gagne else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "") + ("\n+%d pièces, tu en as %d à dépenser au garage." % [int(P.argent), bourse] if P.paye else "\nL'accès direct au boss ne rapporte pas d'argent.")
 	for c in txt.stats.get_children() + txt.degats.get_children(): c.queue_free()
-	for q in [[Outil.duree(P.t), "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]] + ([[str(P.vues.size()), "cases visitées"]] if P.aventure else []):
+	for q in [[Outil.duree(P.t), "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]] + ([[str(P.vues.size()), "cases visitées"], ["%d / %d" % [P.missions.faites(), Lieux.TOUS.size()], "missions"]] if P.aventure else []):
 		var b := VBoxContainer.new()
 		for l in [ecrit(q[0], 46, OS_, gras), ecrit(q[1], 20, Color("e8c99a"))]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -394,11 +398,68 @@ func _plan() -> void:
 	var v := _ecran("carte")
 	v.add_child(titre("La carte", 7))
 	plan.police = gras
-	plan.custom_minimum_size = Vector2(1500, 560)
+	plan.custom_minimum_size = Vector2(1060, 690)
 	plan.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	plan.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(plan)
 	_rang(v, [bouton("Reprendre la route", "reprendre", ROUGE, 24)])
+
+
+# ---------------- les gens de l'aventure ----------------
+func _parle() -> void:
+	var v := _ecran("parle")
+	ecrans.parle.color = Color(ENCRE, 0.35)
+	v.alignment = BoxContainer.ALIGNMENT_END
+	var p := PanelContainer.new()
+	p.add_theme_stylebox_override("panel", boite(Color("43251a"), Color("2a160d"), 16, 10))
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(p)
+	var vide := Control.new()
+	vide.custom_minimum_size.y = 40
+	v.add_child(vide)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 26)
+	p.add_child(h)
+	parle.gens = MarginContainer.new()
+	parle.wagon = VBoxContainer.new()
+	parle.wagon.alignment = BoxContainer.ALIGNMENT_CENTER
+	var c := VBoxContainer.new()
+	c.add_theme_constant_override("separation", 12)
+	c.alignment = BoxContainer.ALIGNMENT_CENTER
+	c.custom_minimum_size.x = 660
+	for q in [parle.gens, c, parle.wagon]: h.add_child(q)
+	parle.nom = ecrit("", 38, Color("ffd84a"), gras)
+	parle.dit = ecrit("", 26)
+	parle.demande = ecrit("", 24, Color("ffb45e"), gras)
+	for l in [parle.dit, parle.demande]:
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 660
+	for q in [parle.nom, parle.dit, parle.demande]: c.add_child(q)
+	parle.oui = bouton("", "oui", ROUGE, 24)
+	parle.non = bouton("Plus tard (Échap)", "non")
+	for b: Button in [parle.oui, parle.non]: b.focus_mode = Control.FOCUS_NONE
+	_rang(c, [parle.oui, parle.non]).alignment = BoxContainer.ALIGNMENT_BEGIN
+
+
+func ouvre_parle(P: Partie, id: String) -> void:
+	var l: Dictionary = Lieux.TOUS[id]
+	var M := P.missions
+	var fini: bool = M.etat[id] == Missions.A_RENDRE
+	for c in parle.gens.get_children() + parle.wagon.get_children(): c.queue_free()
+	parle.gens.add_child(Portrait.neuf(l.gens, 0, Vector2i(270, 330)))
+	parle.wagon.add_child(Portrait.neuf(id, 2, Vector2i(250, 200)))
+	for t in [["Ta récompense" if not fini else "Tu reçois", 18, Color("e8c99a")], [Reglages.REM[id].nom, 22, OS_]]:
+		var q := ecrit(t[0], t[1], t[2], gras)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		parle.wagon.add_child(q)
+	parle.nom.text = l.nom
+	parle.dit.text = l.merci if fini else l.bonjour
+	parle.demande.text = "" if fini else l.demande
+	if not fini and M.active != "": parle.demande.text += "  (Tu laisseras tomber la mission de %s.)" % Lieux.TOUS[M.active].nom
+	parle.demande.visible = not fini
+	parle.oui.text = "Merci ! (Entrée)" if fini else "J'accepte (Entrée)"
+	parle.non.visible = not fini
+	montre("parle")
 
 
 # ---------------- tableau de bord ----------------
@@ -439,6 +500,18 @@ func _ath() -> void:
 	hd.add_child(bouton("Pause", "pause", Color("2c1810"), 18))
 	for b: Button in hd.get_children(): b.focus_mode = Control.FOCUS_NONE
 	_coin(hd, Control.PRESET_TOP_RIGHT, Rect2(-460, 26, 440, 50))
+	# la mission en cours, à droite
+	but.add_theme_stylebox_override("panel", boite(Color(ENCRE, 0.72), ENCRE, 6, 5))
+	var bv := VBoxContainer.new()
+	bv.add_theme_constant_override("separation", 5)
+	txt.but_nom = ecrit("", 23, Color("ffd84a"), gras)
+	txt.but_texte = ecrit("", 19)
+	txt.but_texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	txt.but_texte.custom_minimum_size.x = 300
+	j_but = Jauge.neuve(300, 10, Color("ffd84a"))
+	for c in [txt.but_nom, txt.but_texte, j_but]: bv.add_child(c)
+	but.add_child(bv)
+	_coin(but, Control.PRESET_TOP_RIGHT, Rect2(-364, 92, 344, 0))
 	# cabine et nitro, en bas à gauche
 	var g := VBoxContainer.new()
 	g.add_theme_constant_override("separation", 7)
@@ -492,7 +565,14 @@ func maj(P: Partie, dt: float) -> void:
 	txt.temps.text = Carte.nom(P.ici) if P.aventure else Outil.duree(P.t)
 	txt.but.visible = P.boss.is_empty()
 	txt.but.text = "Boss dans " + Outil.duree(maxf(0, Reglages.TBOSS - tc)) if tc < Reglages.TBOSS else ""
-	if P.aventure: txt.but.text = "%d case%s visitée%s sur 300" % [P.vues.size(), "s" if P.vues.size() > 1 else "", "s" if P.vues.size() > 1 else ""]
+	if P.aventure: txt.but.text = "%d mission%s sur %d" % [P.missions.faites(), "s" if P.missions.faites() > 1 else "", Lieux.TOUS.size()]
+	but.visible = P.aventure
+	if P.aventure:
+		var q := P.missions.resume()
+		txt.but_nom.text = q[0]
+		txt.but_texte.text = q[1]
+		j_but.visible = q[2] >= 0.0
+		j_but.part = clampf(q[2], 0, 1)
 	txt.pv.text = "Cabine  %d / %d" % [ceili(P.cab.hp), P.cab.maxi]
 	j_vie.part = P.cab.hp / P.cab.maxi
 	j_vie.part2 = P.sh / P.sh_max if P.sh_max > 0 else 0.0

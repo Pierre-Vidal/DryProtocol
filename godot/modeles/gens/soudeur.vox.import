@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://cio4qgam4p6q3"
+path="res://.godot/imported/soudeur.vox-6ac1aa79556722dbe318a1feced3c78d.res"
+
+[deps]
+
+source_file="res://modeles/gens/soudeur.vox"
+dest_files=["res://.godot/imported/soudeur.vox-6ac1aa79556722dbe318a1feced3c78d.res"]
+
+[params]
+
+echelle=0.1

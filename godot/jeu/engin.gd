@@ -64,6 +64,7 @@ var n := 0
 var ass := 0.0                 # assaut (option physique)
 var proie: Engin = null
 var bruit := 0.0
+var mission := false            # il fait partie d'une mission de l'aventure
 
 # --- éléments ---
 var lent := 0.0

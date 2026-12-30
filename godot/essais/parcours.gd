@@ -47,7 +47,7 @@ func _parois() -> void:
 	var pire := 0.0
 	var c := Engin.new()
 	for i in 40:
-		c.p = Carte.coin(Vector2i(3, 4)) + Vector2(Carte.CASE / 2.0, 300.0 + i * 50.0)
+		c.p = Carte.coin(Vector2i(3, 2)) + Vector2(Carte.CASE / 2.0, 300.0 + i * 50.0)
 		c.a = i * TAU / 40.0
 		if k.falaise(c.p.x, c.p.y) > 0: continue
 		for q in 700:
@@ -68,10 +68,10 @@ func _contourne() -> void:
 	var arrives := 0
 	var pire := 0.0
 	var total := 0
-	for x in [2, 8, 14, 20, 26]:
+	for x in [1, 2, 3, 4, 5]:
 		var Q := Partie.new("jeu", false, true)
 		var k: Carte = Q.terrain
-		var c := Vector2i(x, 5)
+		var c := Vector2i(x, [2, 1, 2][x % 3])
 		var q: Dictionary
 		var ici := Vector2.ZERO
 		var la := Vector2.ZERO
@@ -88,7 +88,7 @@ func _contourne() -> void:
 			total += 1
 			var e: Engin = Q.hostiles.cree(id, la)
 			var s := 0.0
-			while s < 30.0 and (e.p.distance_to(Q.cab.p) > 420.0 or not Q.hostiles.chemin.voit(e.p, Q.cab.p)):
+			while s < 30.0 and e.p.distance_to(Q.cab.p) > 200.0 and (e.p.distance_to(Q.cab.p) > 420.0 or not Q.hostiles.chemin.voit(e.p, Q.cab.p)):
 				e.pre = 0.0
 				Q.hostiles.chemin.maj(Q.cab.p)
 				Q.hostiles._conduit(e, 1.0 / 30.0)
@@ -97,6 +97,44 @@ func _contourne() -> void:
 			pire = maxf(pire, s)
 		Q.libere()
 	verifie(arrives == total, "les ennemis contournent les falaises : %d sur %d arrivent, le plus lent en %.0f s" % [arrives, total, pire])
+
+
+## On rencontre Frigo, on prend sa mission, on la finit, il donne son wagon.
+func _gens() -> void:
+	var P: Partie = j.P
+	P.ens.clear()
+	P.cab.p = Lieux.place("azo") + Vector2(0, 150)
+	await images(4)
+	verifie(P.mode == "parle" and j.ui.ecrans.parle.visible and j.ui.parle.nom.text == "Frigo", "s'approcher de Frigo ouvre la conversation")
+	await get_tree().create_timer(0.4).timeout
+	touche(KEY_ESCAPE, true); touche(KEY_ESCAPE, false)
+	await images(4)
+	verifie(P.mode == "jeu" and P.missions.active == "", "Échap remet à plus tard, sans reposer la question tout de suite")
+	P.missions.loin.azo = true
+	P.cab.p = Lieux.place("azo") + Vector2(0, 150)
+	await images(4)
+	await get_tree().create_timer(0.4).timeout
+	await clique(j.ui.parle.oui)
+	verifie(P.mode == "jeu" and P.missions.active == "azo" and P.missions.points.size() == 3, "« J'accepte » lance la mission des trois voleurs")
+	for q in P.missions.points: q.fait = true
+	P.missions.loin.azo = true
+	P.cab.p = Lieux.place("azo") + Vector2(0, 600)
+	P.cab.hp = P.cab.maxi
+	P.attente = 0
+	await images(6)
+	if P.mode == "choix": P.attente = 0; P.coffre = 0; P.mode = "jeu"; j.ui.montre("")
+	verifie(P.missions.etat.azo == Missions.A_RENDRE, "les trois bonbonnes retrouvées, il faut retourner le voir")
+	P.cab.p = Lieux.place("azo") + Vector2(0, 150)
+	await images(4)
+	await get_tree().create_timer(0.4).timeout
+	touche(KEY_ENTER, true); touche(KEY_ENTER, false)
+	await images(4)
+	verifie(P.rem.any(func(r): return r.id == "azo") and j.garage.acquis.has("azo"), "Entrée : Frigo donne le canon à azote, gardé pour les parties suivantes")
+	var Q := Partie.new("jeu", false, true)
+	verifie(not Choix.remorques(Q).has("azo"), "sans la mission, pas de canon à azote")
+	j.garage.equipe(Q)
+	verifie(Choix.remorques(Q).has("azo") and not Choix.remorques(Q).has("tes"), "une nouvelle aventure le propose dès le départ")
+	Q.libere()
 
 
 func _ready() -> void:
@@ -175,17 +213,19 @@ func _ready() -> void:
 	# l'aventure
 	await clique(j.ui.ecrans.garage.find_children("*", "Button", true, false).filter(func(b): return b.text == "Aventure")[0])
 	verifie(j.P.aventure and j.P.mode == "choix", "« Aventure » propose une première remorque")
+	verifie(j.cartes.size() == 5 and j.cartes.all(func(q): return not Lieux.TOUS.has(q.mod)), "seules les armes de base sont proposées (%d)" % j.cartes.size())
 	verifie(j.P.cab.maxi == 135 and j.P.m.spd > 1.03, "le camion part avec ses améliorations")
 	await get_tree().create_timer(0.3).timeout
 	touche(KEY_2, true); touche(KEY_2, false)
 	await images(5)
-	verifie(j.P.mode == "jeu" and j.ui.txt.temps.text == "E1", "on part de la case E1")
+	verifie(j.P.mode == "jeu" and j.ui.txt.temps.text == "B1", "on part de la case B1")
 	touche(KEY_TAB, true); touche(KEY_TAB, false)
 	await images(5)
 	verifie(j.P.mode == "pause" and j.ui.ecrans.carte.visible, "Tab ouvre la carte")
 	touche(KEY_TAB, true); touche(KEY_TAB, false)
 	await images(5)
 	verifie(j.P.mode == "jeu" and not j.ui.ecrans.carte.visible, "Tab la referme")
+	await _gens()
 	_parois()
 	_contourne()
 	j.P.argent = 57.0

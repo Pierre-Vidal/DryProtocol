@@ -9,6 +9,8 @@ uniform vec3 roche2 : source_color = vec3(0.430, 0.175, 0.100);
 uniform vec3 roche3 : source_color = vec3(0.635, 0.315, 0.175);
 uniform vec3 asphalte : source_color = vec3(0.125, 0.112, 0.110);
 uniform vec3 bande : source_color = vec3(0.900, 0.760, 0.520);
+uniform vec3 acide : source_color = vec3(0.560, 0.860, 0.100);
+uniform vec3 givre : source_color = vec3(0.800, 0.900, 0.950);
 uniform sampler2D relief : filter_nearest, repeat_enable;
 uniform float bloc = 6.0;
 uniform bool grande_route = true;
@@ -43,7 +45,12 @@ void fragment() {
 	// la roche : des couches de couleurs, comme un canyon
 	float couche = mod(floor(q.y / 6.0) + floor(bruit(c * 0.05) * 2.0), 5.0);
 	vec3 r3 = couche < 1.0 ? roche2 : (couche < 3.0 ? roche1 : (couche < 4.0 ? roche3 : roche1 * 0.9));
-	col = mix(col, mix(r3, mix(roche1, roche3, 0.35 + 0.65 * step(0.45, bruit(c * 0.11))), haut * 0.8), step(1.5, sorte));
+	col = mix(col, mix(r3, mix(roche1, roche3, 0.35 + 0.65 * step(0.45, bruit(c * 0.11))), haut * 0.8), step(1.5, sorte) * step(sorte, 2.5));
+	// autour des maisons : les rigoles d'acide et le givre
+	float ac = step(2.5, sorte) * step(sorte, 3.5);
+	col = mix(col, acide * (0.85 + 0.35 * step(0.55, bruit(c * 0.13 + vec2(TIME * 0.5, 0.0)))), ac);
+	col = mix(col, givre, step(3.5, sorte) * (0.55 + 0.4 * step(0.4, bruit(c * 0.2))));
+	EMISSION = acide * 0.45 * ac;
 	// le goudron, usé et un peu ensablé
 	float usure = bruit(c * 0.09 + 90.0);
 	float dessus = mix(0.80, 0.97, step(0.24, usure));

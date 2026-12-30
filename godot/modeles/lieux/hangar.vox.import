@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://d3i456iyon1ws"
+path="res://.godot/imported/hangar.vox-bbd7c8d1dab0675aacebaeafb7654912.res"
+
+[deps]
+
+source_file="res://modeles/lieux/hangar.vox"
+dest_files=["res://.godot/imported/hangar.vox-bbd7c8d1dab0675aacebaeafb7654912.res"]
+
+[params]
+
+echelle=0.1

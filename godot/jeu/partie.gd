@@ -8,6 +8,7 @@ signal banniere(titre: String, sous: String)
 signal choix_a_faire
 signal finie
 signal combo_trouve(nom: String)
+signal rencontre(id: String)           # un personnage de l'aventure veut te parler
 
 const PAS := 5.0
 const ECART := 60.0
@@ -26,6 +27,8 @@ var mur_t := 0.0
 var armes: Armes
 var elem: Elements
 var hostiles: Ennemis
+var missions: Missions         # aventure seulement
+var acquis := {}               # wagons gagnés auprès des gens de l'aventure
 
 var t := 0.0
 var rt := 0.0
@@ -113,6 +116,7 @@ func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false)
 	armes = Armes.new(self)
 	elem = Elements.new(self)
 	hostiles = Ennemis.new(self)
+	if aventure: missions = Missions.new(self)
 	cab.cab = true
 	cab.id = "cab"
 	cab.a = -0.35
@@ -143,6 +147,9 @@ func libere() -> void:
 	armes.P = null
 	elem.P = null
 	hostiles.P = null
+	if missions:
+		missions.P = null
+		missions.points.clear()
 	for e in ens:
 		e.cible = null
 		e.proie = null
@@ -196,11 +203,12 @@ func tuile(c: Vector2i) -> Array:
 
 ## Le décor de la grande carte : clairsemé, jamais sur une piste ni dans une falaise.
 func _seme(c: Vector2i, l: Array[Objet], al: RandomNumberGenerator) -> Array:
+	for o: Objet in missions.decor.get(c, []): l.append(o)
 	for q in int(al.randf() * 2.6):
 		var p := (Vector2(c) + Vector2(al.randf(), al.randf())) * TUILE
 		var u := al.randf()
 		var a := al.randf() * TAU
-		if terrain.ecart_route(p) < 130.0 or p.distance_to(cab.p) < 260.0: continue
+		if terrain.ecart_route(p) < 130.0 or p.distance_to((terrain as Carte).noeuds[Carte.DEPART]) < 260.0 or (terrain as Carte).ecart_lieu(p) < 860.0: continue
 		if u < 0.40:
 			var k := al.randi() % 9
 			_pose(l, "roc%d" % k, p, 0.0, [22, 35, 55][k % 3], 2)
@@ -447,6 +455,7 @@ func tue(e: Engin) -> void:
 		return
 	e.mort = true
 	kills += 1
+	if missions: missions.tue(e)
 	gagne_argent(Reglages.PRIME.get(e.id, 1))
 	combo += 1
 	combo_t = 2.2
@@ -482,7 +491,7 @@ func gagne_argent(v: float) -> void:
 ## 0 au départ, puis 1 de plus par case parcourue : les ennemis durcissent avec la distance.
 func danger() -> int:
 	var d := (ici - Carte.DEPART).abs()
-	return maxi(d.x, d.y)
+	return maxi(d.x, d.y) + (missions.faites() / 2 if missions else 0)
 
 
 func durete() -> float:
@@ -498,6 +507,8 @@ func _explore() -> void:
 	if vues.has(c): return
 	vues[c] = true
 	gagne_argent(Reglages.PRIME_CASE)
+	var id := Lieux.dans(c)
+	if id != "": banniere.emit(Lieux.TOUS[id].lieu, "Case " + Carte.nom(c))
 	texte(cab.p, "Case %s : +%d pièces" % [Carte.nom(c), roundi(Reglages.PRIME_CASE * m.gain)] if paye else "Case " + Carte.nom(c), "ffd84a", 24, 1.8)
 	son.emit("choix", 1.0)
 
@@ -640,7 +651,7 @@ func _boucle(dt: float) -> void:
 		if absf(aire / 2.0) < 9000.0:
 			continue
 		var vis := ens.filter(func(e: Engin): return not e.mort and Outil.dans_poly(pts, e.p))
-		if vis.is_empty():
+		if (missions.encercle(pts) if missions else 0) + vis.size() == 0:
 			bcd = 0.5
 			return
 		bcd = 2.5
@@ -658,7 +669,7 @@ func _boucle(dt: float) -> void:
 		for g in gems:
 			if Outil.dans_poly(pts, g.p):
 				g.tire = true
-		texte(cab.p, "Encerclement ×%d" % vis.size(), "ffd84a", 30, 1.4)
+		if not vis.is_empty(): texte(cab.p, "Encerclement ×%d" % vis.size(), "ffd84a", 30, 1.4)
 		return
 
 
@@ -708,6 +719,7 @@ func maj(dt0: float) -> void:
 	elem.maj(dt)
 	_dangers(dt)
 	_ramasse(dt)
+	if missions and not cab.mort: missions.maj(dt)
 	_particules(dt)
 	tempete -= dt
 	temp_v += ((1.0 if tempete > 0.0 else 0.0) - temp_v) * minf(1.0, 0.5 * dt)

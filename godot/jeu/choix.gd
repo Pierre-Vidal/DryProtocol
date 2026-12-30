@@ -53,9 +53,10 @@ static func carte_remorque(P: Partie, id: String, lv := 1) -> Dictionary:
 	return {"rar": 0, "mod": id, "lv": lv, "tag": "Nouvelle remorque, " + ("arme" if R.has("arme") else "soutien"), "nom": R.nom, "tx": R.niv[0].t, "f": func(): P.ajoute(id, lv)}
 
 
-## Les remorques qu'on peut trouver. En aventure l'XP vient toute seule : la grue magnétique ne sert à rien.
+## Les remorques qu'on peut trouver. En aventure, certaines sont chez les gens : il faut d'abord finir leur mission.
+## Et l'XP y vient toute seule : la grue magnétique ne sert à rien.
 static func remorques(P: Partie) -> Array:
-	return Reglages.REM.keys().filter(func(i): return i != "aim" or not P.aventure)
+	return Reglages.REM.keys().filter(func(i): return not P.aventure or (i != "aim" and (P.acquis.has(i) or not Lieux.TOUS.has(i))))
 
 
 static func _ameliore(P: Partie, i: int) -> Dictionary:
@@ -74,7 +75,7 @@ static func propose(P: Partie) -> Array[Dictionary]:
 	var vu := {}
 	var n := P.rem.size()
 	if P.depart:
-		for id in Reglages.REM:            # toutes les armes, au choix
+		for id in remorques(P):            # toutes les armes connues, au choix
 			if Reglages.REM[id].has("arme"): out.append(carte_remorque(P, id, P.m.lv))
 		return out
 	var mini_rar := 1 if P.coffre and not P.attente else 0

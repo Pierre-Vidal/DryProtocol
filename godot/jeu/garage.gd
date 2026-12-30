@@ -19,6 +19,7 @@ const LISTE := {
 
 var argent := 0
 var niveaux := {}
+var acquis := {}               # wagons gagnés en aventure : disponibles dès le départ des parties suivantes
 var garde := true              # faux dans les essais : rien n'est écrit
 
 
@@ -27,6 +28,8 @@ func charge() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(FICHIER))
 	if d is Dictionary:
 		argent = int(d.get("argent", 0))
+		for id in d.get("wagons", []):
+			if Lieux.TOUS.has(id): acquis[id] = true
 		for id in d.get("niveaux", {}):
 			if LISTE.has(id): niveaux[id] = clampi(int(d.niveaux[id]), 0, LISTE[id][3])
 
@@ -34,7 +37,7 @@ func charge() -> void:
 func ecrit() -> void:
 	if not garde: return
 	var f := FileAccess.open(FICHIER, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"argent": argent, "niveaux": niveaux}))
+	if f: f.store_string(JSON.stringify({"argent": argent, "niveaux": niveaux, "wagons": acquis.keys()}))
 
 
 func niveau(id: String) -> int:
@@ -62,9 +65,15 @@ func gagne(v: int) -> void:
 	ecrit()
 
 
+func debloque(id: String) -> void:
+	acquis[id] = true
+	ecrit()
+
+
 ## Prépare le camion d'une nouvelle partie.
 func equipe(P: Partie) -> void:
 	var m := P.m
+	P.acquis = acquis.duplicate()
 	P.cab.maxi += 15.0 * niveau("bli")
 	P.cab.hp = P.cab.maxi
 	m.spd += 0.04 * niveau("v8")

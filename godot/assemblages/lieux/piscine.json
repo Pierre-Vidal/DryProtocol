@@ -1,0 +1,9 @@
+{
+	"pieces": [
+		{"id": 545, "brique": "lieux/piscine/batiment", "pos": [0, 0, 0]},
+		{"id": 546, "brique": "lieux/piscine/verriere", "pos": [0, 3, 30]},
+		{"id": 547, "brique": "lieux/piscine/enseigne", "pos": [0, -76, 20], "miroir": false},
+		{"id": 548, "brique": "lieux/piscine/cuve_d_acide", "pos": [70, -40, 0]},
+		{"id": 549, "brique": "lieux/piscine/cuve_d_acide", "pos": [69, -6, 0], "taille": 0.8}
+	]
+}

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://de0efxklpr50t"
+path="res://.godot/imported/docteur.vox-a35dacb95b43ca26dbc01974ec9eb599.res"
+
+[deps]
+
+source_file="res://modeles/gens/docteur.vox"
+dest_files=["res://.godot/imported/docteur.vox-a35dacb95b43ca26dbc01974ec9eb599.res"]
+
+[params]
+
+echelle=0.1

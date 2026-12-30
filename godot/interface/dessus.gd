@@ -35,16 +35,32 @@ func _draw() -> void:
 		draw_string(police, p, q.s, HORIZONTAL_ALIGNMENT_LEFT, -1, t, Color(q.c, al))
 	for q in P.gems:
 		if q.k != "xp": _fleche(q.p, Color("4fe0d4"))
+	if P.missions and P.mode == "jeu":
+		for q in P.missions.reperes():
+			var s := R.a_l_ecran(q[0], 62 + 6 * sin(P.rt * 5))
+			if P.cab.p.distance_to(q[0]) < P.vue_r and Rect2(Vector2(40, 100), size - Vector2(80, 200)).has_point(s):
+				for t in [[1.0, Color("1d0f09")], [0.68, q[1]]]:
+					draw_colored_polygon(PackedVector2Array([s + Vector2(0, 15) * t[0], s + Vector2(-17, -13) * t[0], s + Vector2(17, -13) * t[0]]), t[1])
+			else: _fleche((P.terrain as Carte).vers(P.cab.p, q[0]), q[1], true)
 	for e in P.ens:
 		if e.id == "elite" or e.id == "bosst": _fleche(e.p, Color("ff3a20"))
 
 
-func _fleche(p: Vector2, c: Color) -> void:
+func _fleche(p: Vector2, c: Color, toujours := false) -> void:
 	var s := R.a_l_ecran(p)
 	if R.cam.is_position_behind(Figurine.m3(p)): s = size - s
-	if Rect2(Vector2(20, 20), size - Vector2(40, 40)).has_point(s): return
+	if Rect2(Vector2(20, 20), size - Vector2(40, 40)).has_point(s):
+		if not toujours: return
+		# le passage est à l'écran : la flèche flotte dessus
+		draw_set_transform(s, (s - R.a_l_ecran(P.cab.p)).angle())
+		for t in [[1.0, Color("1d0f09")], [0.72, c]]:
+			draw_colored_polygon(PackedVector2Array([Vector2(26, 0) * t[0], Vector2(-14, -20) * t[0], Vector2(-14, 20) * t[0]]), t[1])
+		draw_set_transform(Vector2.ZERO)
+		return
 	var a := (s - size / 2).angle()
 	var q := s.clamp(Vector2(46, 90), size - Vector2(46, 70))
+	if q.x < 380.0: q.y = clampf(q.y, 150.0, size.y - 180.0)              # pas sous les jauges ni sous le panneau de mission
+	elif q.x > size.x - 400.0: q.y = maxf(q.y, 215.0)
 	for t in [[1.0, Color("1d0f09")], [0.72, c]]:
 		draw_set_transform(q, a, Vector2.ONE * t[0])
 		draw_colored_polygon(PackedVector2Array([Vector2(26, 0), Vector2(-14, -20), Vector2(-14, 20)]), t[1])

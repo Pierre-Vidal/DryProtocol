@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://begfhvhtvpswh"
+path="res://.godot/imported/etendard.vox-55b3ee90ab3e3355ff824e723fe324ad.res"
+
+[deps]
+
+source_file="res://modeles/lieux/etendard.vox"
+dest_files=["res://.godot/imported/etendard.vox-55b3ee90ab3e3355ff824e723fe324ad.res"]
+
+[params]
+
+echelle=0.1

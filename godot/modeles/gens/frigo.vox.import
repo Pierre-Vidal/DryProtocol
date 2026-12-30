@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://dyb442iu4aw2w"
+path="res://.godot/imported/frigo.vox-76d551611fa06e3298e5a1726b96cd3d.res"
+
+[deps]
+
+source_file="res://modeles/gens/frigo.vox"
+dest_files=["res://.godot/imported/frigo.vox-76d551611fa06e3298e5a1726b96cd3d.res"]
+
+[params]
+
+echelle=0.1

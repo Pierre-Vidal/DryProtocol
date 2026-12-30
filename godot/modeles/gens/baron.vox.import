@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://dmu2v62hbusgk"
+path="res://.godot/imported/baron.vox-1a26c1ff6ea76f52e804425ab342c25f.res"
+
+[deps]
+
+source_file="res://modeles/gens/baron.vox"
+dest_files=["res://.godot/imported/baron.vox-1a26c1ff6ea76f52e804425ab342c25f.res"]
+
+[params]
+
+echelle=0.1

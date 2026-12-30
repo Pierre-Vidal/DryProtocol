@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://chwmxj50s4gcu"
+path="res://.godot/imported/cargo_avant.vox-faae7d3f0654c0acbbe9b2ba99b508c7.res"
+
+[deps]
+
+source_file="res://modeles/lieux/cargo_avant.vox"
+dest_files=["res://.godot/imported/cargo_avant.vox-faae7d3f0654c0acbbe9b2ba99b508c7.res"]
+
+[params]
+
+echelle=0.1

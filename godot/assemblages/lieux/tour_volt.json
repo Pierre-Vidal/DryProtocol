@@ -1,0 +1,15 @@
+{
+	"pieces": [
+		{"id": 550, "brique": "lieux/tour_volt/etage_bas", "pos": [0, 0, 0]},
+		{"id": 551, "brique": "lieux/tour_volt/etage_milieu", "pos": [0, 0, 51]},
+		{"id": 552, "brique": "lieux/tour_volt/etage_haut", "pos": [0, 0, 97]},
+		{"id": 553, "brique": "lieux/tour_volt/batterie", "pos": [44, -30, 0]},
+		{"id": 554, "brique": "lieux/tour_volt/batterie", "pos": [44, 32, 0]},
+		{"id": 555, "brique": "lieux/tour_volt/carlingue", "pos": [38, 0, 30], "taille": 0.9},
+		{"id": 556, "brique": "lieux/navires/cabane", "pos": [0, -16, 50], "taille": 0.8},
+		{"id": 557, "brique": "lieux/navires/cabane", "pos": [17, 12, 96], "taille": 0.62},
+		{"id": 558, "brique": "lieux/tour_volt/couronne", "pos": [0, 0, 133]},
+		{"id": 559, "brique": "lieux/tour_volt/bobine", "pos": [15, -13, 133], "taille": 0.8},
+		{"id": 560, "brique": "lieux/tour_volt/bobine", "pos": [15, 13, 133], "taille": 0.8}
+	]
+}

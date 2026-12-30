@@ -6,6 +6,7 @@ var vue := SubViewport.new()
 var pied := Node3D.new()
 var tourne := true
 var t := 0.0
+var face := false             # un personnage : il nous regarde en se balançant
 var lames: Array[Node3D] = []
 
 
@@ -64,7 +65,8 @@ func _monte(id: String, lv: int, taille: Vector2i) -> void:
 	var d := r / tan(deg_to_rad(12)) * (0.86 if tourne else 0.80)
 	c.position = Vector3(0, sin(0.5), cos(0.5)) * d
 	c.look_at_from_position(c.position, Vector3.ZERO)
-	pied.rotation.y = 0.75
+	face = ResourceLoader.exists("res://modeles/gens/%s.vox" % id)
+	pied.rotation.y = PI - 0.4 if face else 0.75
 
 
 func _piece(id: String, p: Vector3) -> AABB:
@@ -80,6 +82,6 @@ func _piece(id: String, p: Vector3) -> AABB:
 func _process(dt: float) -> void:
 	if not tourne: return
 	t += dt
-	pied.rotation.y = 0.75 + t * 0.8
+	pied.rotation.y = PI + 0.4 * sin(t * 0.9 - 1.57) if face else 0.75 + t * 0.8
 	for i in lames.size():
 		lames[i].rotation.y += dt * 9 * (1 if i else -1)

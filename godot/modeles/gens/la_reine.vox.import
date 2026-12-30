@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://wjbn2ir4dxcy"
+path="res://.godot/imported/la_reine.vox-42fd9b9bb5e69e841bcdaa87fd4a1833.res"
+
+[deps]
+
+source_file="res://modeles/gens/la_reine.vox"
+dest_files=["res://.godot/imported/la_reine.vox-42fd9b9bb5e69e841bcdaa87fd4a1833.res"]
+
+[params]
+
+echelle=0.1

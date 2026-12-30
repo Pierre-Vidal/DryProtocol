@@ -1,0 +1,14 @@
+{
+	"pieces": [
+		{"id": 420, "brique": "lieux/ruche/alveole", "pos": [30, 0, 0]},
+		{"id": 421, "brique": "lieux/ruche/alveole", "pos": [0, 2, 47]},
+		{"id": 422, "brique": "lieux/ruche/panneau_solaire", "pos": [0, -10, 94]},
+		{"id": 423, "brique": "lieux/ruche/panneau_solaire", "pos": [0, 18, 94]},
+		{"id": 424, "brique": "lieux/ruche/parabole", "pos": [38, -10, 47]},
+		{"id": 425, "brique": "lieux/ruche/antenne_de_toit", "pos": [40, 25, 47]},
+		{"id": 426, "brique": "lieux/ruche/balcon", "pos": [0, -43, 30]},
+		{"id": 427, "brique": "lieux/ruche/escalier", "pos": [0, -67, 16]},
+		{"id": 428, "brique": "lieux/ruche/enseigne", "pos": [0, -32, 81]},
+		{"id": 429, "brique": "pieces/cheminees/cheminee", "pos": [22, 30, 86]}
+	]
+}

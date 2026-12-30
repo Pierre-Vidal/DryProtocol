@@ -1,0 +1,14 @@
+{
+	"pieces": [
+		{"id": 494, "brique": "lieux/avion/fuselage", "pos": [0, 0, 14]},
+		{"id": 495, "brique": "lieux/avion/aile", "pos": [0, -14, 23]},
+		{"id": 496, "brique": "lieux/avion/empennage", "pos": [0, 70, 28]},
+		{"id": 497, "brique": "lieux/avion/derive", "pos": [0, 66, 34]},
+		{"id": 498, "brique": "lieux/avion/moteur", "pos": [37, -42, 9]},
+		{"id": 499, "brique": "lieux/avion/moteur", "pos": [71, -36, 10]},
+		{"id": 500, "brique": "lieux/avion/train", "pos": [26, -24, 0]},
+		{"id": 501, "brique": "lieux/avion/bonbonne_de_gaz", "pos": [55, -12, 8]},
+		{"id": 502, "brique": "lieux/avion/bonbonne_de_gaz", "pos": [92, -8, 9]},
+		{"id": 503, "brique": "lieux/avion/bonbonne_de_gaz", "pos": [10, -2, 0]}
+	]
+}

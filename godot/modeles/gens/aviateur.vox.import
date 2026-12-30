@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://cirl0812nwiff"
+path="res://.godot/imported/aviateur.vox-393c4d4c9fb73ded6a9e3a6d39c788a0.res"
+
+[deps]
+
+source_file="res://modeles/gens/aviateur.vox"
+dest_files=["res://.godot/imported/aviateur.vox-393c4d4c9fb73ded6a9e3a6d39c788a0.res"]
+
+[params]
+
+echelle=0.1

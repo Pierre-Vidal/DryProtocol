@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://bx7aomlb587mh"
+path="res://.godot/imported/relais.vox-3febd94437c5c58b9961ed19cf634854.res"
+
+[deps]
+
+source_file="res://modeles/lieux/relais.vox"
+dest_files=["res://.godot/imported/relais.vox-3febd94437c5c58b9961ed19cf634854.res"]
+
+[params]
+
+echelle=0.1

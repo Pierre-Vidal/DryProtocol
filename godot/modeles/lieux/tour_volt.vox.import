@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://b8r6q4ciqe3s0"
+path="res://.godot/imported/tour_volt.vox-354ad3abe6bb60b90f7fed9ff22b9907.res"
+
+[deps]
+
+source_file="res://modeles/lieux/tour_volt.vox"
+dest_files=["res://.godot/imported/tour_volt.vox-354ad3abe6bb60b90f7fed9ff22b9907.res"]
+
+[params]
+
+echelle=0.1

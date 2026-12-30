@@ -1,0 +1,10 @@
+{
+	"pieces": [
+		{"id": 430, "brique": "lieux/givree/maison", "pos": [0, 16, 0]},
+		{"id": 431, "brique": "lieux/givree/citerne", "pos": [50, -14, 0]},
+		{"id": 432, "brique": "lieux/givree/serpentin", "pos": [0, -15, 0]},
+		{"id": 433, "brique": "lieux/givree/cheminee_de_toit", "pos": [24, 28, 55]},
+		{"id": 434, "brique": "lieux/givree/cheminee_de_toit", "pos": [15, 2, 55], "taille": 0.7},
+		{"id": 435, "brique": "chargement/caisses/bagages", "pos": [0, 18, 55]}
+	]
+}

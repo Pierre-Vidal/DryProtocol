@@ -17,7 +17,7 @@ var pente := Vector2.ZERO
 static func modele(id: String) -> Mesh:
 	if not _cache.has(id):
 		_cache[id] = null
-		for d in ["camion", "wagons", "tourelles", "ennemis", "boss", "decor", "objets", "icones", "zombies", "aventure"]:
+		for d in ["camion", "wagons", "tourelles", "ennemis", "boss", "decor", "objets", "icones", "zombies", "aventure", "lieux", "gens"]:
 			var f := "res://modeles/%s/%s.vox" % [d, id]
 			if ResourceLoader.exists(f):
 				_cache[id] = load(f)

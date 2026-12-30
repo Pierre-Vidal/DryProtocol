@@ -1,6 +1,6 @@
 class_name Plan
 extends Control
-## La grande carte dessinée : 30 cases sur 10, comme sur du papier. On ne voit que les cases déjà visitées.
+## La carte dessinée, comme sur du papier. On ne voit que les cases déjà visitées, et un « ? » là où quelqu'un habite.
 
 const SABLE := Color("d9a866")
 const CACHE := Color("a97b49")
@@ -23,7 +23,7 @@ func _process(dt: float) -> void:
 func _draw() -> void:
 	if P == null or not P.aventure: return
 	var k: Carte = P.terrain
-	const B := 34.0
+	const B := 38.0
 	var c := minf((size.x - 2 * B) / Carte.COLS, (size.y - 2 * B) / Carte.LIGNES)
 	var o := (size - Vector2(Carte.COLS, Carte.LIGNES) * c) / 2.0
 	var e := c / Carte.CASE
@@ -48,6 +48,7 @@ func _draw() -> void:
 	for q: Vector2i in P.vues:
 		for v: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
 			_paroi(k, q, v, o, c, e)
+	_lieux(o, c, e)
 	var d: Vector2 = o + (k.noeuds[Carte.DEPART] - Carte.ORIGINE) * e
 	draw_rect(Rect2(d - Vector2(5, 5), Vector2(10, 10)), ENCRE)
 	draw_rect(Rect2(d - Vector2(3, 3), Vector2(6, 6)), Color("4fe0d4"))
@@ -56,6 +57,30 @@ func _draw() -> void:
 	for z in [[1.0, ENCRE], [0.68, Color("e2321b")]]:
 		draw_colored_polygon(PackedVector2Array([Vector2(17, 0) * z[0], Vector2(-10, -12) * z[0], Vector2(-10, 12) * z[0]]), z[1])
 	draw_set_transform(Vector2.ZERO)
+
+
+## Les maisons et leurs habitants, puis ce que demande la mission en cours.
+func _lieux(o: Vector2, c: float, e: float) -> void:
+	var M := P.missions
+	for id in Lieux.TOUS:
+		var l: Dictionary = Lieux.TOUS[id]
+		var p := o + (Lieux.centre(id) - Carte.ORIGINE) * e
+		var n: int = M.etat[id]
+		var connu: bool = P.vues.has(l.case)
+		var col: Color = {Missions.A_FAIRE: Color("4fe0d4"), Missions.EN_COURS: Color("ffd84a"), Missions.A_RENDRE: Color("ff6a3a"), Missions.FINIE: Color("8fbf2a")}[n]
+		var r := 17.0 + (3.0 * sin(t * 5.0) if id == M.active else 0.0)
+		draw_rect(Rect2(p - Vector2(r, r), Vector2(r, r) * 2), ENCRE)
+		draw_rect(Rect2(p - Vector2(r - 4, r - 4), Vector2(r - 4, r - 4) * 2), col)
+		var s := "?" if not connu else "✓" if n == Missions.FINIE else "!"
+		draw_string(police, p + Vector2(-20, 9), s, HORIZONTAL_ALIGNMENT_CENTER, 40, 25, ENCRE)
+		if connu:
+			draw_string_outline(police, p + Vector2(-c, 36), l.nom, HORIZONTAL_ALIGNMENT_CENTER, c * 2, 17, 6, PAPIER)
+			draw_string(police, p + Vector2(-c, 36), l.nom, HORIZONTAL_ALIGNMENT_CENTER, c * 2, 17, ENCRE)
+	if M.active == "" or M.etat[M.active] != Missions.EN_COURS: return
+	for q in M.reperes():
+		var p: Vector2 = o + (q[0] - Carte.ORIGINE) * e
+		for z in [[11.0 + 2.0 * sin(t * 5.0), ENCRE], [7.0, q[1]]]:
+			draw_colored_polygon(PackedVector2Array([p + Vector2(0, -z[0]), p + Vector2(z[0], 0), p + Vector2(0, z[0]), p + Vector2(-z[0], 0)]), z[1])
 
 
 ## Un côté de case : un trait de roche, coupé là où il y a un passage.

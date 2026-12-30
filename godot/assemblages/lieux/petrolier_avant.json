@@ -1,0 +1,9 @@
+{
+	"pieces": [
+		{"id": 482, "brique": "lieux/navires/coque_avant", "pos": [0, 0, 0]},
+		{"id": 483, "brique": "lieux/navires/tuyaux", "pos": [12, 8, 35], "taille": 0.8},
+		{"id": 484, "brique": "lieux/navires/mat", "pos": [0, -74, 35]},
+		{"id": 485, "brique": "lieux/navires/cabane", "pos": [29, 42, 35], "taille": 0.72},
+		{"id": 486, "brique": "lieux/navires/cabane", "pos": [29, 10, 35], "taille": 0.72}
+	]
+}
