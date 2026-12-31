@@ -1,0 +1,38 @@
+Ce que disent les passants quand le camion passe lentement à côté d'eux. Une phrase par ligne, choisie au hasard.
+== passant
+Belle tôle !
+Il paraît que le mécano fait des miracles.
+Tu vas dehors ? Bon courage.
+Chaud, hein ?
+== voyageur
+Je suis arrivé hier. Ou avant-hier.
+J'ai traversé tout le désert. Il y a du sable.
+Suis la route, tu verras la grande porte.
+== passante
+Attention aux chèvres !
+Mon linge a séché en deux minutes.
+Tu vas voir les gens ? Ils ont tous une arme de trop.
+== ouvrier
+Pousse-toi, ça soude !
+Il me manque encore un boulon.
+Ne t'appuie pas là.
+== frileux
+Brrr… quel bonheur.
+Referme derrière toi !
+Un peu de neige ?
+== chevre
+Bêêê.
+Mêêê ?
+== poule
+Cot.
+Cot cot !
+== chien
+Ouaf !
+Ouaf ouaf !
+== motard
+Pousse ta caisse !
+Vroum !
+== peur
+Hé ! Doucement !
+Oh là !
+Regarde devant toi !

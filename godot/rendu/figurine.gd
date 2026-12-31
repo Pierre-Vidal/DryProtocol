@@ -19,7 +19,7 @@ static func modele(id: String) -> Mesh:
 	if not _cache.has(id):
 		_cache[id] = null
 		if id.contains("/"): _cache[id] = load("res://modeles/%s.vox" % id) if ResourceLoader.exists("res://modeles/%s.vox" % id) else null      # un de « mes modèles »
-		for d in ["camion", "wagons", "tourelles", "ennemis", "boss", "decor", "objets", "icones", "zombies", "aventure", "lieux", "gens"]:
+		for d in ["camion", "wagons", "tourelles", "ennemis", "boss", "decor", "objets", "icones", "zombies", "aventure", "lieux", "gens", "vie"]:
 			var f := "res://modeles/%s/%s.vox" % [d, id]
 			if _cache[id] == null and ResourceLoader.exists(f):
 				_cache[id] = load(f)

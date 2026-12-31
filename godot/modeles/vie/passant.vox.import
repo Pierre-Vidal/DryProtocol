@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://i2qt1nsqdq4u"
+path="res://.godot/imported/passant.vox-6f79c4e48b528dbd38c285e427323256.res"
+
+[deps]
+
+source_file="res://modeles/vie/passant.vox"
+dest_files=["res://.godot/imported/passant.vox-6f79c4e48b528dbd38c285e427323256.res"]
+
+[params]
+
+echelle=0.1

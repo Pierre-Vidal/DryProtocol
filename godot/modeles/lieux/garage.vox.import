@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://b37rkmdbocdep"
+path="res://.godot/imported/garage.vox-39ddd5413e6f7a4866754a770a5cb690.res"
+
+[deps]
+
+source_file="res://modeles/lieux/garage.vox"
+dest_files=["res://.godot/imported/garage.vox-39ddd5413e6f7a4866754a770a5cb690.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://c7whlsxplu3i7"
+path="res://.godot/imported/ouvrier.vox-05f67984672f973d0d6baa8e1b39936a.res"
+
+[deps]
+
+source_file="res://modeles/vie/ouvrier.vox"
+dest_files=["res://.godot/imported/ouvrier.vox-05f67984672f973d0d6baa8e1b39936a.res"]
+
+[params]
+
+echelle=0.1

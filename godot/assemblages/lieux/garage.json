@@ -1,0 +1,22 @@
+{
+	"pieces": [
+		{"id": 2601, "brique": "lieux/garage/atelier", "pos": [-14, 14, 0], "miroir": false},
+		{"id": 2602, "brique": "lieux/garage/enseigne", "pos": [-14, -19, 41], "miroir": false},
+		{"id": 2603, "brique": "lieux/tour_volt/petite_maison", "pos": [26, 20, 46], "miroir": false},
+		{"id": 2604, "brique": "lieux/ruche/parabole", "pos": [-46, 22, 50], "miroir": false, "taille": 0.7},
+		{"id": 2605, "brique": "lieux/garage/cle", "pos": [44, -16, 0], "miroir": false, "taille": 1.4},
+		{"id": 2606, "brique": "lieux/garage/portique", "pos": [72, -6, 0], "miroir": false},
+		{"id": 2607, "brique": "decor/desert/epave", "pos": [72, 22, 0], "miroir": false},
+		{"id": 2608, "brique": "lieux/garage/pile_de_pneus", "pos": [50, -28, 0], "miroir": false},
+		{"id": 2609, "brique": "lieux/garage/petite_pile_de_pneus", "pos": [52, -46, 0], "miroir": false},
+		{"id": 2610, "brique": "lieux/garage/pompe", "pos": [-76, -26, 0], "miroir": false},
+		{"id": 2611, "brique": "lieux/garage/etabli", "pos": [-80, 2, 0], "miroir": false},
+		{"id": 2612, "brique": "lieux/garage/outils", "pos": [-80, 12, 8], "miroir": false},
+		{"id": 2613, "brique": "lieux/commun/auvent", "pos": [-80, 0, 30], "miroir": false, "taille": 1.5},
+		{"id": 2614, "brique": "lieux/commun/fut_bleu", "pos": [-60, -20, 0], "miroir": false},
+		{"id": 2615, "brique": "lieux/commun/fut_rouille", "pos": [92, 14, 0], "miroir": false},
+		{"id": 2616, "brique": "lieux/commun/fut_bleu", "pos": [94, 28, 0], "miroir": false},
+		{"id": 2617, "brique": "lieux/commun/caisse", "pos": [-14, 30, 1], "miroir": false},
+		{"id": 2618, "brique": "lieux/commun/cheminee_a_chapeau", "pos": [-30, 30, 50], "miroir": false}
+	]
+}

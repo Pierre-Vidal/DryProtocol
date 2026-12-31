@@ -17,17 +17,29 @@ func _init() -> void:
 		for i in range(-1, 2):
 			for j in range(-1, 2):
 				for o in H.tuiles.get(Vector2i((p / Partie.TUILE).floor()) + Vector2i(i, j), []):
-					if o.dur == 2 and o.p.distance_to(p) < o.r + 26.0: return false
+					if o.dur == 2 and not o.mort and o.p.distance_to(p) < o.r + 26.0: return false
 		return true
-	var vus := {}
-	var file := [Vector2i((Vector2(H.depart.x, H.depart.y) / PAS).floor())]
-	vus[file[0]] = true
-	while file.size():
-		var c: Vector2i = file.pop_back()
-		for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			if not vus.has(c + d) and libre.call(c + d):
-				vus[c + d] = true
-				file.append(c + d)
+	# avant de casser les planches : seulement le mécano
+	var tour := func() -> Dictionary:
+		var l := {}
+		var f := [Vector2i((Vector2(H.depart.x, H.depart.y) / PAS).floor())]
+		l[f[0]] = true
+		while f.size():
+			var c: Vector2i = f.pop_back()
+			for d in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if not l.has(c + d) and libre.call(c + d):
+					l[c + d] = true
+					f.append(c + d)
+		return l
+	var pres := func(l: Dictionary, p: Vector2, r: float) -> bool: return l.keys().any(func(c): return ((Vector2(c) + Vector2(0.5, 0.5)) * PAS).distance_to(p) < r)
+	var debut_: Dictionary = tour.call()
+	for id in H.gens.keys() + ["sortie"]:
+		var p: Vector2 = H.sortie if id == "sortie" else H.gens[id].p
+		if pres.call(debut_, p, 150.0) != (id == "mecano"):
+			rates += 1
+			print("ECHEC  derrière les planches, on ne doit voir que le mécano : ", id)
+	H.casse(H.barriere())
+	var vus: Dictionary = tour.call()
 	for id in H.gens.keys() + ["sortie"]:
 		var p: Vector2 = H.sortie if id == "sortie" else H.gens[id].p
 		var r := Hub.RSORTIE * 0.7 if id == "sortie" else Hub.VOIX * 0.8

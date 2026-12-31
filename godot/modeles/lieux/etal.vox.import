@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://bhkieo3mek8mj"
+path="res://.godot/imported/etal.vox-de6248e40b7e060c427eff1d2aaa5b70.res"
+
+[deps]
+
+source_file="res://modeles/lieux/etal.vox"
+dest_files=["res://.godot/imported/etal.vox-de6248e40b7e060c427eff1d2aaa5b70.res"]
+
+[params]
+
+echelle=0.1

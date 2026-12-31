@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://b6kdbaacqsv5f"
+path="res://.godot/imported/frileux.vox-64ce7bde30a67f753a444dfa18a7c15b.res"
+
+[deps]
+
+source_file="res://modeles/vie/frileux.vox"
+dest_files=["res://.godot/imported/frileux.vox-64ce7bde30a67f753a444dfa18a7c15b.res"]
+
+[params]
+
+echelle=0.1

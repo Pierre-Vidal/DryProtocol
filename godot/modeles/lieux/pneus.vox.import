@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://dij6fqjcpfp64"
+path="res://.godot/imported/pneus.vox-8c64f519e939a485b5c7552b4e3c99d4.res"
+
+[deps]
+
+source_file="res://modeles/lieux/pneus.vox"
+dest_files=["res://.godot/imported/pneus.vox-8c64f519e939a485b5c7552b4e3c99d4.res"]
+
+[params]
+
+echelle=0.1

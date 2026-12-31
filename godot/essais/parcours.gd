@@ -75,6 +75,7 @@ func _contourne() -> void:
 		var q: Dictionary
 		var ici := Vector2.ZERO
 		var la := Vector2.ZERO
+		k.prepare(Rect2(k.passages(c)[0].p, Vector2.ZERO).grow(3400.0))      # comme en jeu : la carte est dessinée autour du camion
 		for essai in 400:              # deux endroits libres, face à face, que la falaise sépare
 			q = k.passages(c).pick_random()
 			var t: Vector2 = q.n.orthogonal() * randf_range(-900.0, 900.0)
@@ -150,8 +151,8 @@ func _ready() -> void:
 	j.sons.muet = true
 	await images(20)
 	verifie(j.P.mode == "menu", "le menu s'affiche")
-	await clique(bouton("Prendre la route"))
-	verifie(j.P.mode == "choix" and j.ui.cartes.get_child_count() == 12, "« Prendre la route » propose les 12 armes")
+	await clique(bouton("Partie rapide"))
+	verifie(j.P.mode == "choix" and j.ui.cartes.get_child_count() == 12, "« Partie rapide » propose les 12 armes")
 	verifie(not Reglages.REM.has("har"), "le harpon n'existe plus")
 	await get_tree().create_timer(0.4).timeout
 	var c = j.ui.cartes.get_children().filter(func(q): return not q.is_queued_for_deletion())
@@ -206,16 +207,24 @@ func _ready() -> void:
 	verifie(j.P.mode == "menu", "retour au menu")
 	# le garage
 	j.garage.argent = 200
+	j.garage.boost = false
 	await clique(bouton("Garage"))
-	verifie(j.ui.ecrans.garage.visible, "le garage s'ouvre")
+	verifie(j.P.hub != null and j.P.mode == "jeu" and not j.P.boost, "sans boost, « Garage » nous met sur la route du mécano")
+	j.menu()
+	await images(3)
+	j.garage.boost = true
+	await clique(bouton("Garage"))
+	verifie(j.ui.ecrans.garage.visible and j.P.hub != null, "le garage s'ouvre, chez le mécano")
 	await clique(j.ui.achats.bli.b)
 	await clique(j.ui.achats.v8.b)
 	verifie(j.garage.niveau("bli") == 1 and j.garage.niveau("v8") == 1 and j.garage.argent == 20, "deux achats payés au bon prix")
 	await clique(j.ui.achats.gun.b)
 	verifie(j.garage.niveau("gun") == 0 and j.garage.argent == 20, "pas assez d'argent : pas d'achat")
 	# l'aventure
-	await clique(j.ui.ecrans.garage.find_children("*", "Button", true, false).filter(func(b): return b.text == "Aventure")[0])
-	verifie(j.P.hub != null and j.P.mode == "jeu", "« Aventure » ouvre le hub")
+	await clique(bouton("C'est bon, je repars"))
+	verifie(j.P.hub != null and j.P.mode == "jeu" and j.P.cab.maxi == 135 and j.P.m.spd < 1.05, "on ressort du garage avec le camion amélioré, une seule fois")
+	j._sors_garage()
+	verifie(j.P.cab.maxi == 135 and j.P.m.spd < 1.05, "ressortir deux fois n'améliore pas deux fois")
 	j.P.cab.p = j.P.hub.sortie
 	await images(4)
 	await clique(bouton("Le grand désert"))

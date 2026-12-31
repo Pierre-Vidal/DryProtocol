@@ -9,6 +9,7 @@ signal choix_a_faire
 signal finie
 signal combo_trouve(nom: String)
 signal sort_du_hub
+signal barre_cassee(cle: String)
 signal rencontre(id: String)           # un personnage de l'aventure veut te parler
 
 const PAS := 5.0
@@ -31,6 +32,9 @@ var hostiles: Ennemis
 var missions: Missions         # aventure seulement
 var hub: Hub                   # le petit désert où habitent les gens : pas d'ennemis
 var proche := ""               # hub : la personne à qui on peut parler
+var boost := true              # le camion a-t-il son boost ? (au début du hub : non)
+var regard := 0.0              # hub : 1 quand on est près de quelqu'un, la caméra montre alors son bâtiment
+var gronde := 0.0
 var dehors := false            # hub : on est devant la porte de sortie
 var acquis := {}               # wagons gagnés auprès des gens de l'aventure
 
@@ -103,6 +107,8 @@ var bot := false
 var m := {"spd": 1.0, "turn": 1.0, "rate": 1.0, "dmg": 1.0, "range": 1.0, "ram": 1.0, "ramRes": 0.0, "nitro": 1.0, "crit": 0.05, "loop": 1.0, "loopL": 1.0, "dust": 0.0, "gun": 1.0, "hpr": 1.0, "soin": 0.0, "mag": 0.0, "gain": 1.0, "lv": 1}
 var eff := {"mag": 0.0, "xp": 1.0, "heal": 0.0, "fix": 1.0, "vit": 1.0, "lent": false, "pul": false, "cage": false, "volt": 0}
 
+var neuf := {}                 # les valeurs de m avant les améliorations du garage
+
 # commandes, remplies par l'écran principal
 var cmd_tourne := 0.0          # -1 gauche, 1 droite
 var cmd_vise := Vector2.INF    # point du sol visé à la souris
@@ -153,6 +159,17 @@ func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false,
 		var l := ["gat", "fla", "can", "tes", "roq", "bou"]
 		for i in l.size():
 			ajoute(l[i], [3, 5, 3, 4, 1, 3][i], true)
+
+
+## Pose le camion ailleurs, à l'arrêt, avec une trace toute neuve derrière lui.
+func pose_camion(q: Vector3) -> void:
+	cab.p = Vector2(q.x, q.y)
+	cab.a = q.z
+	cab.ta = cab.a
+	cab.v = 0.0
+	cam = cab.p + cab.dir() * 95.0
+	path.clear()
+	for i in range(420, 0, -1): path.append(cab.p - cab.dir() * i * PAS)
 
 
 ## À appeler quand on abandonne la partie : coupe les références croisées.
@@ -518,12 +535,49 @@ func durete() -> float:
 ## Le hub : qui est à côté, et la porte de sortie.
 func _au_hub(dt: float) -> void:
 	hub.souffle(self, dt)
+	hub.vie.maj(self, dt)
 	proche = hub.proche(cab.p)
+	gronde -= dt
+	var pres := INF
+	var qui := ""
+	for id in hub.gens:
+		var l: float = hub.gens[id].p.distance_to(cab.p)
+		if l < pres:
+			pres = l
+			qui = id
+	regard = lerpf(regard, smoothstep(520.0, 210.0, pres), minf(1.0, 1.6 * dt))
+	if pres < 480.0 and not hub.vus.has(qui):
+		hub.vus[qui] = true
+		var t := Dialogues.de(hub.gens[qui].gens)
+		banniere.emit(t.lieu, "Chez " + t.nom if not t.nom.begins_with("Le ") else "Chez l" + t.nom.substr(1))
+	if not boost:                  # il tousse et il fume
+		if randf() < dt * 9.0: puff("fum", cab.p + cab.dir() * 20.0, randf_range(4, 8), 1.4, {"z": 30.0, "vz": 30.0, "gr": 9.0, "v": Vector2(VENT.x, 0) - cab.dir() * 20.0, "a": 0.6})
+		if cmd_nitro and gronde <= 0.0:
+			gronde = 2.2
+			texte(cab.p, ["Pas de boost…", "Teuf… teuf…", "Clong !"].pick_random(), "ffb45e", 21, 1.4)
+			debris(cab.p, 2, ["8b8680", "76674e"], 0.5)
+			son.emit("panne", 0.5)
 	var d := cab.p.distance_to(hub.sortie) if hub.sortie != Vector2.INF else INF
 	if d < Hub.RSORTIE and not dehors:
 		dehors = true
 		sort_du_hub.emit()
 	elif d > Hub.RSORTIE * 1.5: dehors = false
+
+
+## Le camion traverse les planches.
+func casse_barre(cle: String) -> void:
+	var b: Dictionary = hub.barres[cle]
+	hub.casse(cle)
+	for i in 34:
+		var p: Vector2 = b.p + Vector2(randf_range(-58, 58), 0).rotated(b.a) * b.t
+		deb.append({"p": p, "z": randf_range(8, 70), "v": cab.dir().rotated(randf_range(-0.7, 0.7)) * randf_range(120, 520), "vz": randf_range(60, 330), "w": randf_range(6, 10), "a": randf() * TAU, "va": randf_range(-14, 14), "c": Color(["a17f60", "8a5f38", "6e4526", "c2a06a", "ffcf23"].pick_random()), "vie": randf_range(1.6, 3.2), "long": randf_range(2.5, 6.0)})
+	for i in 14: poussiere(b.p + Vector2(randf_range(-55, 55), 0).rotated(b.a) * b.t, cab.a + PI, 2.2)
+	anneau(b.p, 30, 220, 0.45, "ffd9a0")
+	secoue(16)
+	nitro = minf(1.0, nitro + 0.4)
+	son.emit("boum", 0.8)
+	son.emit("choc", 1.0)
+	barre_cassee.emit(cle)
 
 
 func _explore() -> void:
@@ -756,7 +810,7 @@ func maj(dt0: float) -> void:
 		for c: Vector2i in monde.keys():
 			if ((Vector2(c) + Vector2(0.5, 0.5)) * TUILE).distance_to(cab.p) > 2600.0:
 				monde.erase(c)
-	cam += (cab.p + cab.dir() * (-130.0 if mode == "menu" else 95.0) - cam) * minf(1.0, 3.2 * dt0)
+	cam += (cab.p + cab.dir() * (-130.0 if mode == "menu" else 95.0 * (1.0 - 0.6 * regard)) + Vector2(0, -225.0 * regard) - cam) * minf(1.0, 3.2 * dt0)
 	if mode == "jeu" and not fin and (attente > 0 or coffre > 0):
 		choix_a_faire.emit()
 
@@ -764,12 +818,13 @@ func maj(dt0: float) -> void:
 func _conduit(dt: float) -> void:
 	var c := cab
 	var frein := cmd_frein and not bot
-	sur_nitro = not bot and cmd_nitro and nitro > (0.0 if sur_nitro else 0.12) and not fin
+	sur_nitro = boost and not bot and cmd_nitro and nitro > (0.0 if sur_nitro else 0.12) and not fin
 	if sur_nitro:
 		nitro = maxf(0.0, nitro - dt / (1.7 * m.nitro))
 	else:
 		nitro = minf(1.0, nitro + dt / 6.0 * m.nitro)
 	var vm: float = 176.0 * m.spd * (1.95 if sur_nitro else 0.55 if frein else 1.0)
+	if not boost: vm *= 0.72 + 0.1 * sin(rt * 9.0)
 	if hub and (frein or (cmd_tourne == 0.0 and not sur_nitro and cmd_vise != Vector2.INF and cmd_vise.distance_to(c.p) < 70.0)): vm = 0.0      # au hub, on peut s'arrêter
 	c.v += (vm - c.v) * minf(1.0, (5.0 if sur_nitro else 2.6) * dt)
 	var tour: float = 2.75 * m.turn * (0.85 if sur_nitro else 1.25 if frein else 1.0)
@@ -805,6 +860,14 @@ func _conduit(dt: float) -> void:
 		if o.bar:
 			baril(o)
 			continue
+		if o.barre != "":              # des planches : il faut le boost
+			if sur_nitro or (boost and c.v > 250.0):
+				casse_barre(o.barre)
+				continue
+			if gronde <= 0.0:
+				gronde = 2.0
+				texte(c.p, "Fonce avec le boost : Espace !" if boost else "Trop solide !", "ffd84a", 22, 1.8)
+				son.emit("choc", 0.5)
 		if o.dur == 1:
 			casse(o)
 			c.v *= 0.75
@@ -1067,7 +1130,7 @@ func _particules(dt: float) -> void:
 	deb = deb.filter(func(d): return d.vie > 0.0)
 	for q in txt:
 		q.vie -= dt
-		q.z += 34.0 * dt
+		q.z += q.get("monte", 34.0) * dt
 	txt = txt.filter(func(q): return q.vie > 0.0)
 	for q in ring:
 		q.t += dt

@@ -11,7 +11,7 @@ const GLOBAUX := {
 	"deg": ["Poudre noire", "Tous les dégâts +%d %%.", [12]],
 	"por": ["Longue-vue", "Portée des armes +%d %%.", [12]],
 	"buf": ["Pare-buffle", "Percuter fait +%d %% de dégâts, et te blesse moins.", [50]],
-	"nit": ["Bonbonnes de nitro", "Réserve et recharge de nitro +%d %%.", [30]],
+	"nit": ["Bonbonnes de boost", "Réserve et recharge du boost +%d %%.", [30]],
 	"cri": ["Œil de tireur", "Chance de coup critique +%d %% (dégâts ×2,5).", [6]],
 	"las": ["Lasso de poussière", "Encerclement : dégâts +%d %%, trace +%d %%.", [40, 20]],
 	"pou": ["Poussière acide", "Ta traînée ronge et ralentit (%d dégâts/s).", [9]],

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://b7wkxc8s70f0v"
+path="res://.godot/imported/fleche_haut.vox-3d3fbf622b90918fa07eec2cf05452fb.res"
+
+[deps]
+
+source_file="res://modeles/lieux/fleche_haut.vox"
+dest_files=["res://.godot/imported/fleche_haut.vox-3d3fbf622b90918fa07eec2cf05452fb.res"]
+
+[params]
+
+echelle=0.1

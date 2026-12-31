@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://djkmsnxsne81n"
+path="res://.godot/imported/lampadaire.vox-f5c96b840700a9014790349c63452ad7.res"
+
+[deps]
+
+source_file="res://modeles/lieux/lampadaire.vox"
+dest_files=["res://.godot/imported/lampadaire.vox-f5c96b840700a9014790349c63452ad7.res"]
+
+[params]
+
+echelle=0.1

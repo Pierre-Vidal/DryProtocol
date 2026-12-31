@@ -10,8 +10,8 @@ const Vue := preload("vue_hub.gd")
 const Mini := preload("mini.gd")
 const Arbo := preload("arbo.gd")
 const SOLS := [[".", "d9a35c"], ["r", "4a4038"], ["b", "e6c285"], ["#", "9a4a2a"], ["n", "e8b873"], ["g", "cfe4ee"], ["a", "a6e01a"]]
-const FAMILLES := {"Personnages": ["gens"], "Bâtiments": ["lieux", "aventure"], "Décor": ["decor", "objets"], "Véhicules": ["ennemis"], "Zombies": ["zombies"]}
-const PRISES := ["camion", "wagons", "tourelles", "ennemis", "boss", "decor", "objets", "icones", "zombies", "aventure", "lieux", "gens", "scenes"]
+const FAMILLES := {"Personnages": ["gens"], "Bâtiments": ["lieux", "aventure"], "Vie": ["vie"], "Décor": ["decor", "objets"], "Véhicules": ["ennemis"], "Zombies": ["zombies"]}
+const PRISES := ["camion", "wagons", "tourelles", "ennemis", "boss", "decor", "objets", "icones", "zombies", "aventure", "lieux", "gens", "vie", "scenes"]
 const AIDE := "Clic : choisir   ·   Tirer : déplacer   ·   Clic droit tiré : bouger la vue   ·   Molette : zoom   ·   R : tourner   ·   + et - : taille   ·   Suppr : enlever"
 const TOUCHES := "OBJETS
 Clic sur une image à gauche, puis clic sur la carte : poser
@@ -341,7 +341,8 @@ func _nombre(ou: Control, t: String, a: float, b: float, f: Callable) -> SpinBox
 func nom_de(id: String) -> String:
 	if id == "depart": return "Départ du camion"
 	if id == "sortie": return "Sortie du hub"
-	if Hub.wagon_de(id) != "": return Dialogues.de(id).nom
+	if id == "reprise": return "Retour du camion"
+	if Hub.personne(id): return Dialogues.de(id).nom
 	if id.begins_with("roc") and id.substr(3).is_valid_int(): return "Rocher %d" % (id.substr(3).to_int() + 1)
 	return Arbo.NOMS.get(id.get_file(), Arbo.joli(id))
 
@@ -360,25 +361,26 @@ func _remplit() -> void:
 	var l := []
 	if cherche.text.strip_edges() != "":
 		for k in FAMILLES: l.append_array(_modeles(FAMILLES[k]))
-		l.append_array(["depart", "sortie"])
+		l.append_array(Hub.REPERES)
 		var c := cherche.text.strip_edges().to_lower()
 		l = l.filter(func(i: String) -> bool: return i.contains(c) or nom_de(i).to_lower().contains(c))
-	elif f == "Repères": l = ["depart", "sortie"]
+	elif f == "Repères": l = Hub.REPERES.duplicate()
 	elif f == "Mes modèles": l = _modeles(Array(DirAccess.get_directories_at("res://modeles")).filter(func(d: String) -> bool: return not d in PRISES))
 	else: l = _modeles(FAMILLES[f])
 	for id: String in l:
 		var i := liste.add_item(nom_de(id), images.get(id))
 		liste.set_item_metadata(i, id)
 		liste.set_item_tooltip(i, nom_de(id))
-		if not images.has(id) and id != "sortie" and not mini.file.has(id): mini.file.append("cab" if id == "depart" else id)
+		if not images.has(id) and id != "sortie" and not mini.file.has(id): mini.file.append("cab0" if id == "depart" else "cab" if id == "reprise" else id)
 	if l.is_empty(): liste.add_item("Rien ici pour l'instant", null, false)
 
 
 func _image(id: String, t: Texture2D) -> void:
 	images[id] = t
-	if id == "cab": images["depart"] = t
+	if id == "cab": images["reprise"] = t
+	if id == "cab0": images["depart"] = t
 	for i in liste.item_count:
-		if liste.get_item_metadata(i) == id or (id == "cab" and liste.get_item_metadata(i) == "depart"): liste.set_item_icon(i, t)
+		if liste.get_item_metadata(i) == id or (id == "cab" and liste.get_item_metadata(i) == "reprise") or (id == "cab0" and liste.get_item_metadata(i) == "depart"): liste.set_item_icon(i, t)
 
 
 ## Prend un modèle en main : le prochain clic le pose.
@@ -430,7 +432,7 @@ func _objet(k: int) -> Dictionary:
 
 
 func unique(id: String) -> bool:
-	return id in ["depart", "sortie"] or Hub.wagon_de(id) != ""
+	return id in Hub.REPERES or Hub.personne(id)
 
 
 func pose(id: String, p: Vector2, a := 0.0, t := 1.0) -> int:
@@ -565,11 +567,11 @@ func _fiche() -> void:
 		c_x.value = q.x
 		c_y.value = q.y
 		c_a.value = q.a
-	var parle: bool = not q.is_empty() and Hub.wagon_de(q.id) != ""
+	var parle: bool = not q.is_empty() and Hub.personne(q.id)
 	bloc_texte.visible = parle
 	if parle:
 		ecrit.text = textes.get(q.id, FileAccess.get_file_as_string(dossier_textes + q.id + ".txt"))
-		titre_fiche.text += ", donne : " + Reglages.REM[Hub.wagon_de(q.id)].nom
+		titre_fiche.text += ", donne : " + ("le boost" if q.id == Hub.MECANO else Reglages.REM[Hub.wagon_de(q.id)].nom)
 	c_large.value = hub.largeur
 	c_haut.value = hub.hauteur
 	_calme = false
@@ -837,6 +839,7 @@ func _maj() -> void:
 		if not hub.objets.any(func(q: Dictionary) -> bool: return q.id == Lieux.TOUS[id].gens): m.append(nom_de(Lieux.TOUS[id].gens))
 	var t := []
 	if m.size(): t.append("Pas sur la carte : " + ", ".join(m) + ".")
+	if not hub.objets.any(func(q: Dictionary) -> bool: return q.id == Hub.MECANO): t.append("Pas sur la carte : le mécano. Sans lui, pas de boost.")
 	for q in ["depart", "sortie"]:
 		if not hub.objets.any(func(o: Dictionary) -> bool: return o.id == q): t.append("Il manque : " + nom_de(q) + ".")
 	for q in hub.objets:

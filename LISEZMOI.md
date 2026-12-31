@@ -11,11 +11,13 @@ Un camion de guerre, une file de remorques armées, et tout le désert à tes tr
 Le mode principal est converti : 15 remorques à 5 niveaux, toutes disponibles à chaque partie, combos, ennemis, événements, Léviathan, mode sans fin, option physique.
 Pas encore convertis : zombies, tutoriel, carnet des combos (leurs modèles sont déjà faits).
 
-Commandes : Q et D, flèches ou souris pour tourner, Espace ou clic pour la nitro, S pour freiner, Échap pour la pause, M pour le son, F11 pour le plein écran, Tab pour la carte en aventure.
+Commandes : Q et D, flèches ou souris pour tourner, Espace ou clic pour le boost, S pour freiner, Échap pour la pause, M pour le son, F11 pour le plein écran, Tab pour la carte en aventure.
 
 **Le sol** est en voxel : plat presque partout, avec de petites bosses et de petits creux. Ils ne changent pas la conduite, sauf les falaises de l'aventure, qui bloquent tout le monde. Les réglages sont dans `godot/jeu/terrain.gd`.
 
 **Le garage.** Chaque ennemi détruit rapporte des pièces, gardées même si on perd. Elles achètent des améliorations du camion qui restent pour toutes les parties. Noms, effets et prix sont dans `LISTE`, en haut de `godot/jeu/garage.gd`.
+
+**Le hub.** On commence avec un camion tout cassé, sans boost. Le mécano, dans son garage, pose le boost ; il sert à casser les planches qui ferment la route. Derrière : huit personnes, leurs armes, et la grande porte pour partir. La carte est dans `godot/hub/hub.json` et se change dans l'éditeur du hub. Ce que disent les gens est dans `godot/hub/dialogues`, les petites phrases des passants dans `godot/hub/passants.txt`. Le dessin du mécano se pose dans `godot/dessins/gens/mecano.png`, son décor dans `godot/dessins/lieux/mecano.jpg`.
 
 **L'aventure.** Une carte de 30 cases sur 10 (A1 à J30), refaite au hasard à chaque départ. Des falaises séparent les cases, avec un ou plusieurs passages. Une route de goudron traverse la carte, du départ jusqu'au bord droit. La ferraille (XP) vient toute seule, donc la grue magnétique n'y est pas proposée. Une case découverte rapporte 15 pièces, et les ennemis sont plus durs loin du départ. Il n'y a pas encore de lieux spéciaux. Le code est dans `godot/jeu/carte.gd`. La taille d'une case est `CASE`, en haut du fichier.
 

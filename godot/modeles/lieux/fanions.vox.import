@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://ccorsc8iuyhw4"
+path="res://.godot/imported/fanions.vox-25c7f01cf87188bb163c2951b414408f.res"
+
+[deps]
+
+source_file="res://modeles/lieux/fanions.vox"
+dest_files=["res://.godot/imported/fanions.vox-25c7f01cf87188bb163c2951b414408f.res"]
+
+[params]
+
+echelle=0.1

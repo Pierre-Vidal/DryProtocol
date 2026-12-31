@@ -7,7 +7,7 @@ const FICHIER := "user://garage.json"
 const LISTE := {
 	"bli": ["Blindage", "Cabine +15 PV", "i_bli", 8, 80, 1.45],
 	"v8": ["Moteur", "Vitesse et direction +4 %", "i_v8", 5, 100, 1.6],
-	"nit": ["Nitro", "Réserve et recharge +15 %", "i_nit", 5, 80, 1.5],
+	"nit": ["Boost", "Réserve et recharge +15 %", "i_nit", 5, 80, 1.5],
 	"gun": ["Canon de toit", "Dégâts du canon +25 %", "i_gun", 6, 90, 1.5],
 	"buf": ["Pare-buffle", "Percuter : dégâts +20 %", "i_buf", 5, 70, 1.5],
 	"rep": ["Outils", "Répare 0,3 PV par seconde", "i_rep", 5, 110, 1.6],
@@ -21,6 +21,8 @@ var argent := 0
 var niveaux := {}
 var acquis := {}               # wagons gagnés en aventure : disponibles dès le départ des parties suivantes
 var remorque := ""             # hub : le wagon accroché au camion
+var boost := false             # le mécano a posé le boost
+var cassees := []              # hub : les barrières de planches déjà cassées
 var garde := true              # faux dans les essais : rien n'est écrit
 
 
@@ -30,6 +32,8 @@ func charge() -> void:
 	if d is Dictionary:
 		argent = int(d.get("argent", 0))
 		if Reglages.REM.has(d.get("remorque", "")): remorque = d.remorque
+		boost = bool(d.get("boost", false))
+		cassees = Array(d.get("planches", []))
 		for id in d.get("wagons", []):
 			if Lieux.TOUS.has(id): acquis[id] = true
 		for id in d.get("niveaux", {}):
@@ -39,7 +43,18 @@ func charge() -> void:
 func ecrit() -> void:
 	if not garde: return
 	var f := FileAccess.open(FICHIER, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"argent": argent, "niveaux": niveaux, "wagons": acquis.keys(), "remorque": remorque}))
+	if f: f.store_string(JSON.stringify({"argent": argent, "niveaux": niveaux, "wagons": acquis.keys(), "remorque": remorque, "boost": boost, "planches": cassees}))
+
+
+## Tout recommencer : plus d'argent, plus d'améliorations, plus de wagons, plus de boost.
+func recommence() -> void:
+	argent = 0
+	niveaux = {}
+	acquis = {}
+	remorque = ""
+	boost = false
+	cassees = []
+	ecrit()
 
 
 func niveau(id: String) -> int:
@@ -75,8 +90,10 @@ func debloque(id: String) -> void:
 ## Prépare le camion d'une nouvelle partie.
 func equipe(P: Partie) -> void:
 	var m := P.m
+	if P.neuf.is_empty(): P.neuf = m.duplicate()
+	m.merge(P.neuf, true)          # on repart du camion sans amélioration : on peut acheter pendant la partie
 	P.acquis = acquis.duplicate()
-	P.cab.maxi += 15.0 * niveau("bli")
+	P.cab.maxi = 120.0 + 15.0 * niveau("bli")
 	P.cab.hp = P.cab.maxi
 	m.spd += 0.04 * niveau("v8")
 	m.turn += 0.04 * niveau("v8")
@@ -87,4 +104,4 @@ func equipe(P: Partie) -> void:
 	m.dmg += 0.05 * niveau("deg")
 	m.mag += 26.0 * niveau("mag")
 	m.lv = 1 + niveau("lv")
-	P.relances += niveau("rel")
+	P.relances = 3 + niveau("rel")

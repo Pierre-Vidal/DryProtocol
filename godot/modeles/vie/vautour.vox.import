@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://cpdfdtdgch625"
+path="res://.godot/imported/vautour.vox-f88f94aee1e26a0827231363041aeab5.res"
+
+[deps]
+
+source_file="res://modeles/vie/vautour.vox"
+dest_files=["res://.godot/imported/vautour.vox-f88f94aee1e26a0827231363041aeab5.res"]
+
+[params]
+
+echelle=0.1

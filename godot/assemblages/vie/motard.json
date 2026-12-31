@@ -1,0 +1,10 @@
+{
+	"pieces": [
+		{"id": 2651, "brique": "vehicules/ennemis/moto", "pos": [0, 2, 4]},
+		{"id": 2652, "brique": "pieces/roues/roue_moto", "pos": [0, 10, 0]},
+		{"id": 2653, "brique": "pieces/roues/roue_moto", "pos": [0, -10, 0]},
+		{"id": 2654, "brique": "personnages/pilotes/pilote_moto", "pos": [0, 0, 9]},
+		{"id": 2655, "brique": "personnages/pilotes/tete_pilote", "pos": [0, 2, 18]},
+		{"id": 2656, "brique": "personnages/pilotes/crete", "pos": [0, 4, 23]}
+	]
+}

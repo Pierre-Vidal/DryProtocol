@@ -1,0 +1,17 @@
+nom: Le Mécano
+lieu: Le garage
+== bonjour
+Alors ça… ça roule encore, ce truc ?
+Pose ton camion là. Chez moi, on répare tout. Même ce qui ne veut pas.
+== Qu'est-ce qui cloche avec mon camion ?
+Le moteur tousse, les roues boudent, et le pare-chocs est une planche.
+Mais le châssis est bon. On peut en faire quelque chose.
+== C'est quoi, ces planches sur la route ?
+Une barrière contre les pillards. Personne ne sait plus où est la clé. Je crois qu'il n'y en a jamais eu.
+Avec un bon boost, tu passes à travers. Et derrière, il y a tout le monde.
+== boost
+Tiens, j'ai ça au fond de l'atelier. Un boost ! Un vrai !
+Voilà, c'est branché. J'ai aussi donné un coup de peinture. Ne me remercie pas.
+Maintenant, fonce dans les planches avec la barre Espace. Et reviens me voir avec des pièces : je l'améliorerai.
+== au revoir
+Et ne me le ramène pas en morceaux !

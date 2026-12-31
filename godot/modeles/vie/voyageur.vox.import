@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://c0qvig2s1dx2u"
+path="res://.godot/imported/voyageur.vox-c4e19367b937cca99d04dc00074a7df6.res"
+
+[deps]
+
+source_file="res://modeles/vie/voyageur.vox"
+dest_files=["res://.godot/imported/voyageur.vox-c4e19367b937cca99d04dc00074a7df6.res"]
+
+[params]
+
+echelle=0.1

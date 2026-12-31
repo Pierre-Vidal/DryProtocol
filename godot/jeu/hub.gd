@@ -3,7 +3,8 @@ class_name Hub
 extends Terrain
 ## Le hub : un petit désert fermé où habitent les gens. Tout est dans hub/hub.json, qu'on change avec l'éditeur du hub.
 ##   sol : une ligne de lettres par rangée de carrés (voir SORTES)        objets : id du modèle, place, cap en degrés (0 = tourné vers nous), et t s'il est agrandi (2 = deux fois plus grand)
-##   Trois sortes d'objets sont spéciales : « depart » (le camion), « sortie » (la porte vers les parties), et les personnages.
+##   Objets spéciaux : « depart » (le camion au tout début), « reprise » (où il revient ensuite), « sortie » (la porte vers les parties), « planches » (à casser avec le boost),
+##   les personnages, et tout ce qui vit (voir vie.gd).
 
 const FICHIER := "res://hub/hub.json"
 const CARRE := 24.0            # côté d'un carré de sol peint
@@ -11,6 +12,10 @@ const MAXI := 250              # carrés par côté, au plus
 const SORTES := {".": "Sable", "r": "Goudron", "b": "Bande blanche", "#": "Falaise", "n": "Dune", "g": "Givre", "a": "Acide"}
 const VOIX := 230.0            # à cette distance, on peut parler
 const RSORTIE := 105.0
+const MECANO := "mecano"
+const REPERES := ["depart", "reprise", "sortie"]
+## L'ordre dans lequel on propose d'aller voir les gens, du plus près au plus loin.
+const ORDRE := ["fla", "azo", "dro", "sci", "tes", "gaz", "aci", "bar"]
 const PETIT := 0.3             # tailles permises
 const GRAND := 4.0
 const ECART := 2               # carrés sur lesquels falaises et dunes s'adoucissent
@@ -27,6 +32,10 @@ var tuiles := {}                         # tuile de la partie -> objets du jeu
 var gens := {}                           # wagon donné -> {p, a, gens : modèle}
 var depart := Vector3.ZERO               # x, y, cap
 var sortie := Vector2.INF
+var reprise := Vector3.INF
+var barres := {}                         # barrières de planches : clé -> {p, a, l : ronds solides, cassee}
+var vie: Vie
+var vus := {}                            # les lieux déjà annoncés
 var rmax := 0.0                          # le plus gros rond solide
 var tmax := 1.0                          # le plus grand agrandissement
 
@@ -152,6 +161,11 @@ static func cap(degres: float) -> float:
 	return a if not is_zero_approx(a) else TAU
 
 
+## Quelqu'un à qui on peut parler ?
+static func personne(modele: String) -> bool:
+	return modele == MECANO or wagon_de(modele) != ""
+
+
 ## Le wagon que donne ce personnage, ou "".
 static func wagon_de(modele: String) -> String:
 	for id in Lieux.TOUS:
@@ -164,15 +178,20 @@ func range_objets() -> void:
 	rmax = 0.0
 	tmax = 1.0
 	gens.clear()
+	barres.clear()
+	reprise = Vector3.INF
+	vie = Vie.new()
 	depart = Vector3(taille().x / 2.0, taille().y / 2.0, 0.0)
 	sortie = Vector2.INF
 	for q in objets:
 		var p := Vector2(q.x, q.y)
 		var w := wagon_de(q.id)
 		if q.id == "depart": depart = Vector3(q.x, q.y, cap(q.a))
+		elif q.id == "reprise": reprise = Vector3(q.x, q.y, cap(q.a))
 		elif q.id == "sortie": sortie = p
-		elif w != "":
-			gens[w] = {"p": p, "a": cap(q.a), "gens": q.id}
+		elif Vie.SORTES.has(q.id): vie.pose(q)
+		elif personne(q.id):
+			gens[w if w != "" else MECANO] = {"p": p, "a": cap(q.a), "gens": q.id}
 			_ajoute("", p, 0.0, 10.0, 2)
 		else:
 			var t: float = q.get("t", 1.0)
@@ -181,7 +200,17 @@ func range_objets() -> void:
 			o.bar = q.id == "baril"
 			o.t = t
 			tmax = maxf(tmax, t)
-			for m in Formes.murs(q.id): _ajoute("", p + Vector2(m[0], m[1]).rotated(deg_to_rad(q.a)) * t, 0.0, m[2] * t, 2)
+			var cle := ""
+			if q.id == "planches":
+				cle = "%d,%d" % [roundi(q.x), roundi(q.y)]
+				o.barre = cle
+				o.r = 8.0 * t
+				barres[cle] = {"p": p, "a": deg_to_rad(q.a), "t": t, "l": [o], "cassee": false}
+			for m in Formes.murs(q.id):
+				var mur := _ajoute("", p + Vector2(m[0], m[1]).rotated(deg_to_rad(q.a)) * t, 0.0, m[2] * t, 2)
+				if cle != "":
+					mur.barre = cle
+					barres[cle].l.append(mur)
 
 
 func _ajoute(id: String, p: Vector2, a: float, r: float, dur: int) -> Objet:
@@ -196,6 +225,39 @@ func _ajoute(id: String, p: Vector2, a: float, r: float, dur: int) -> Objet:
 	if not tuiles.has(c): tuiles[c] = []
 	tuiles[c].append(o)
 	return o
+
+
+# ---------------- le chemin du joueur ----------------
+## Les planches déjà cassées ne reviennent pas.
+func ouvre(cassees: Array) -> void:
+	for cle in cassees: casse(cle)
+
+
+func casse(cle: String) -> void:
+	if not barres.has(cle): return
+	barres[cle].cassee = true
+	for o in barres[cle].l: o.mort = true
+
+
+## La première barrière : la plus proche de l'endroit où le camion revient. "" dès qu'on a cassé des planches, ou s'il n'y en a pas.
+func barriere() -> String:
+	if not gens.has(MECANO): return ""
+	var la: Vector2 = Vector2(reprise.x, reprise.y) if reprise != Vector3.INF else gens[MECANO].p
+	var bon := ""
+	for c in barres:
+		if barres[c].cassee: return ""
+		if bon == "" or barres[c].p.distance_to(la) < barres[bon].p.distance_to(la): bon = c
+	return bon
+
+
+## Ce qu'il faut faire maintenant : {etape, qui, p}.
+func suite(boost: bool, acquis: Dictionary) -> Dictionary:
+	if not boost and gens.has(MECANO): return {"etape": "mecano", "qui": MECANO, "p": gens[MECANO].p}
+	var b := barriere()
+	if b != "": return {"etape": "planches", "qui": "", "p": barres[b].p}
+	for id in ORDRE:
+		if gens.has(id) and not acquis.has(id): return {"etape": "gens", "qui": id, "p": gens[id].p}
+	return {"etape": "partir", "qui": "", "p": sortie}
 
 
 # ---------------- la vie du hub ----------------
@@ -224,15 +286,21 @@ func souffle(P: Partie, dt: float) -> void:
 		match q.id:
 			"givree":
 				P.puff("givre", la.call([4, 40, -28].pick_random(), randf_range(-14, 4)), 11 * t, 1.6, {"z": 100.0 * t, "vz": 22.0, "gr": 8.0 * t, "v": Vector2(18, 0)})
+				P.puff("givre", c + Outil.hasard(1.0) * Vector2(230, 170) * t * 0.6, randf_range(3, 6), 2.6, {"z": randf_range(90, 170), "vz": -48.0, "v": Vector2(16, 0)})
 				P.puff("givre", la.call(randf_range(-6, 54), randf_range(44, 60)), 8 * t, 1.0, {"z": 12.0 * t, "gr": 6.0 * t})
 			"ruche":
 				if randf() < 0.4: P.puff("fum", la.call(-56, -30), 7 * t, 1.8, {"z": 92.0 * t, "vz": 22.0, "gr": 6.0 * t, "v": Vector2(16, 0)})
+			"garage":
+				if randf() < 0.4: P.puff("fum", la.call(16, -30), 5 * t, 1.6, {"z": 74.0 * t, "vz": 24.0, "gr": 5.0 * t, "v": Vector2(14, 0)})
+				if fmod(P.rt, 3.0) < 1.1: P.etincelles(la.call(randf_range(10, 14), -6), 3)
 			"bombardier":
 				for x in [-14.0, 14.0, -98.0, 98.0]:
 					if randf() < 0.6: P.puff("vio", la.call(x, 58 if absf(x) < 50 else 16) + Outil.hasard(8), 11 * t, 1.8, {"z": (10.0 if absf(x) < 50 else 20.0) * t, "vz": 8.0, "gr": 12.0 * t, "v": Outil.cap(deg_to_rad(q.a) + (PI / 2.0 if absf(x) < 50 else -PI / 2.0)) * 40.0})
 			"cargo_arriere":
 				if randf() < 0.4: P.puff("fum", la.call(0, -62), 12 * t, 2.0, {"z": 150.0 * t, "vz": 26.0, "gr": 9.0 * t, "v": Vector2(20, 0)})
 			"cargo_avant":
+				if fmod(P.rt + 1.0, 4.0) < 1.6:                   # quelqu'un soude la coque
+					for i in 3: P.puff("eti", la.call(47, 20), randf_range(2, 4), randf_range(0.15, 0.4), {"z": 26.0 * t, "v": Vector2(randf_range(-60, 60), randf_range(10, 90)), "vz": randf_range(-60, 60), "a": 1.0})
 				if randf() < 0.3: P.puff("fum", la.call(8, -60), 7 * t, 1.8, {"z": 165.0 * t, "vz": 22.0, "gr": 6.0 * t, "v": Vector2(16, 0)})
 			"petrolier_arriere":
 				P.puff("fum", la.call(0, -62), 15 * t, 2.4, {"z": 156.0 * t, "vz": 28.0, "gr": 12.0 * t, "v": Vector2(20, 0)})

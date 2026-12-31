@@ -217,12 +217,13 @@ func _menu() -> void:
 	txt.editeur = bouton("Éditeur du hub", "editeur", Color("3a2a22"))
 	txt.editeur.visible = OS.has_feature("editor")
 	txt.phys = bouton("", "physique", Color("3a2a22"))
+	txt.recom = bouton("Recommencer à zéro", "recommence", Color("3a2a22"))
 	txt.son = bouton("Son : oui", "son", Color("3a2a22"))
-	var r := _rang(b, [bouton("Prendre la route", "jouer", ROUGE, 28), bouton("Aventure", "aventure", Color("177d77"), 28), bouton("Garage", "garage", Color("9a5a1c"), 28), bouton("Direct au boss", "boss"), txt.editeur, txt.phys, txt.son, bouton("Quitter", "sortir", Color("3a2a22"))])
+	var r := _rang(b, [bouton("Jouer", "aventure", ROUGE, 28), bouton("Garage", "garage", Color("9a5a1c"), 28), bouton("Partie rapide", "jouer", Color("177d77")), bouton("Direct au boss", "boss"), txt.editeur, txt.phys, txt.son, txt.recom, bouton("Quitter", "sortir", Color("3a2a22"))])
 	r.alignment = BoxContainer.ALIGNMENT_BEGIN
 	txt.record = ecrit("", 21, Color("ffb45e"), gras)
 	b.add_child(txt.record)
-	var aide := ecrit("%s et %s, flèches ou souris : tourner      Espace ou clic : nitro, pour percuter      %s : freiner      Les armes tirent toutes seules      Boucle ta trace autour des ennemis pour les broyer" % [touche(KEY_A), touche(KEY_D), touche(KEY_S)], 19, Color("e8c99a"))
+	var aide := ecrit("%s et %s, flèches ou souris : tourner      Espace ou clic : boost, pour percuter      %s : freiner      Les armes tirent toutes seules      Boucle ta trace autour des ennemis pour les broyer" % [touche(KEY_A), touche(KEY_D), touche(KEY_S)], 19, Color("e8c99a"))
 	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	b.add_child(aide)
 
@@ -316,7 +317,7 @@ func _fin() -> void:
 
 func ouvre_fin(P: Partie, nouveau_record: bool, bourse := 0) -> void:
 	txt.titre_fin.texte = "Léviathan abattu" if P.gagne else "Convoi détruit"
-	txt.sous_fin.text = ("La route est à toi." if P.gagne else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "") + ("\n+%d pièces, tu en as %d à dépenser au garage." % [int(P.argent), bourse] if P.paye else "\nL'accès direct au boss ne rapporte pas d'argent.")
+	txt.sous_fin.text = ("La route est à toi." if P.gagne else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "") + ("\n+%d pièces, tu en as %d à dépenser chez le mécano." % [int(P.argent), bourse] if P.paye else "\nL'accès direct au boss ne rapporte pas d'argent.")
 	for c in txt.stats.get_children() + txt.degats.get_children(): c.queue_free()
 	for q in [[Outil.duree(P.t), "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]] + ([[str(P.vues.size()), "cases visitées"], ["%d / %d" % [P.missions.faites(), Lieux.TOUS.size()], "missions"]] if P.aventure else []):
 		var b := VBoxContainer.new()
@@ -343,7 +344,7 @@ func ouvre_fin(P: Partie, nouveau_record: bool, bourse := 0) -> void:
 # ---------------- garage ----------------
 func _garage() -> void:
 	var v := _ecran("garage")
-	v.add_child(titre("Garage", 9))
+	v.add_child(titre("Chez le mécano", 8))
 	txt.bourse = ecrit("", 27, Color("ffd84a"), gras)
 	txt.bourse.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(txt.bourse)
@@ -383,11 +384,11 @@ func _garage() -> void:
 		c.add_child(b)
 		achats[id] = {"b": b, "crans": h}
 		g.add_child(p)
-	_rang(v, [bouton("Prendre la route", "jouer", ROUGE, 24), bouton("Aventure", "aventure", Color("177d77"), 24), bouton("Menu", "menu")])
+	_rang(v, [bouton("C'est bon, je repars", "sors_garage", ROUGE, 24)])
 
 
 func remplit_garage(G: Garage) -> void:
-	txt.bourse.text = "%d pièces. Les améliorations restent pour toutes les parties." % G.argent
+	txt.bourse.text = "%d pièces. " % G.argent + ("Pars à l'aventure pour en gagner, puis reviens me voir." if G.argent < 60 else "Les améliorations restent pour toutes les parties.")
 	for id in achats:
 		var p := G.prix(id)
 		var b: Button = achats[id].b
@@ -516,7 +517,7 @@ func _ath() -> void:
 	g.alignment = BoxContainer.ALIGNMENT_END
 	txt.pv = _ombre(ecrit("", 21, OS_, gras))
 	j_vie = Jauge.neuve(290, 22, ROUGE)
-	txt.nitro = _ombre(ecrit("Nitro (Espace)", 19))
+	txt.nitro = _ombre(ecrit("Boost (Espace)", 19))
 	j_nitro = Jauge.neuve(290, 14, Color("ffb02e"))
 	for c in [txt.pv, j_vie, txt.nitro, j_nitro]: g.add_child(c)
 	_coin(g, Control.PRESET_BOTTOM_LEFT, Rect2(22, -140, 290, 116))
@@ -575,11 +576,17 @@ func maj(P: Partie, dt: float) -> void:
 		txt.temps.text = "Le hub"
 		txt.but.text = ""
 		if txt.b_parle.visible: txt.b_parle.text = ("Parler à %s (%s)" % [dessus.noms.get(P.proche, ""), touche(KEY_E)]).replace(" à Le ", " au ")
-		var a := P.hub.gens.keys().filter(func(i): return P.acquis.has(i)).size()
-		txt.but_nom.text = "Va voir les gens"
-		txt.but_texte.text = "%d arme%s sur %d. Passe par la grande porte, à droite, pour partir." % [a, "s" if a > 1 else "", P.hub.gens.size()]
-		j_but.visible = true
-		j_but.part = a / maxf(1.0, P.hub.gens.size())
+		var g := P.hub.gens.keys().filter(func(i): return i != Hub.MECANO)
+		var a := g.filter(func(i): return P.acquis.has(i)).size()
+		var q := P.hub.suite(P.boost, P.acquis)
+		match q.etape:
+			"mecano": _but("Un camion tout cassé", "Suis la route jusqu'au garage, et parle au mécano.")
+			"planches": _but("Casse les planches", "Prends de l'élan et fonce dedans avec le boost : Espace.")
+			"gens": _but("Va voir %s" % dessus.noms.get(q.qui, ""), "Il te manque %d arme%s sur %d. La grande porte est ouverte : pars quand tu veux." % [g.size() - a, "s" if g.size() - a > 1 else "", g.size()])
+			_: _but("À l'aventure !", "Tu as toutes les armes. Passe la grande porte.")
+		txt.but_nom.text = txt.but_nom.text.replace(" Le ", " le ")
+		j_but.visible = q.etape == "gens"
+		j_but.part = a / maxf(1.0, g.size())
 	but.visible = P.aventure or h
 	if P.aventure:
 		var q := P.missions.resume()
@@ -591,6 +598,8 @@ func maj(P: Partie, dt: float) -> void:
 	j_vie.part = P.cab.hp / P.cab.maxi
 	j_vie.part2 = P.sh / P.sh_max if P.sh_max > 0 else 0.0
 	j_nitro.part = P.nitro
+	j_nitro.visible = P.boost
+	txt.nitro.visible = P.boost
 	b_boss.visible = not P.boss.is_empty()
 	if b_boss.visible:
 		j_boss.part = P.boss.head.hp / P.boss.head.maxi
@@ -606,6 +615,11 @@ func maj(P: Partie, dt: float) -> void:
 		icones[i].part = 1 - r.ko / 9.0 if r.ko > 0 else r.hp / r.maxi
 		icones[i].couleur = Color("ffb45e") if r.ko > 0 else Color("4fe0d4")
 		icones[i].get_parent().modulate = Color(0.6, 0.45, 0.4) if r.ko > 0 else Color.WHITE
+
+
+func _but(nom: String, texte: String) -> void:
+	txt.but_nom.text = nom
+	txt.but_texte.text = texte
 
 
 func _file(P: Partie) -> void:
@@ -656,7 +670,10 @@ func _banniere() -> void:
 	ban.add_child(txt.ban2)
 
 
-func annonce(t: String, s: String) -> void:
+## petit : le nom d'un lieu, en haut, sans cacher l'action.
+func annonce(t: String, s: String, petit := false) -> void:
+	txt.ban.bloc = 5.0 if petit else 9.0
+	ban.offset_top = 122.0 if petit else 210.0
 	txt.ban.texte = t
 	txt.ban2.text = s
 	ban_t = 3.2

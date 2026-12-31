@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://if834uqm1l2b"
+path="res://.godot/imported/motard.vox-f53e67953d5765ed5b3598cde6d49529.res"
+
+[deps]
+
+source_file="res://modeles/vie/motard.vox"
+dest_files=["res://.godot/imported/motard.vox-f53e67953d5765ed5b3598cde6d49529.res"]
+
+[params]
+
+echelle=0.1

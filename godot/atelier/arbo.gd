@@ -2,16 +2,17 @@
 extends RefCounted
 ## Où ranger chaque modèle dans l'arbre de l'atelier, et sous quel nom l'afficher.
 
-const ORDRE := ["Mes modèles", "Convoi", "Ennemis", "Léviathan", "Zombies", "Lieux", "Personnages", "Campement", "Décor", "Objets", "Icônes"]
-const RANGS := {"camion": ["Convoi", "Camion"], "ennemis": ["Ennemis"], "boss": ["Léviathan"], "zombies": ["Zombies"], "aventure": ["Campement"], "lieux": ["Lieux"], "gens": ["Personnages"],
+const ORDRE := ["Mes modèles", "Convoi", "Ennemis", "Léviathan", "Zombies", "Lieux", "Personnages", "Vie du hub", "Campement", "Décor", "Objets", "Icônes"]
+const RANGS := {"camion": ["Convoi", "Camion"], "ennemis": ["Ennemis"], "boss": ["Léviathan"], "zombies": ["Zombies"], "aventure": ["Campement"], "lieux": ["Lieux"], "gens": ["Personnages"], "vie": ["Vie du hub"],
 	"decor": ["Décor"], "objets": ["Objets"], "icones": ["Icônes"]}
 const NOMS := {"base": "Base de tous les wagons", "_niveau3": "Blindage niveau 3", "_niveau5": "Blindage niveau 5",
 	"cab": "Camion", "tgun": "Canon de toit", "tjeep": "Mitrailleuse de jeep", "kami": "Kamikaze", "mort": "Mortier", "elite": "Élite",
 	"bosst": "Tête", "tboss": "Tourelle", "_base": "Base de ses wagons", "bosswg": "Wagon de tir", "bosswm": "Wagon mortier", "bosswf": "Wagon citerne", "bosswn": "Wagon hangar à motos",
 	"ruche": "La Ruche", "givree": "Maison givrée", "bombardier": "Bombardier", "cargo_avant": "Cargo, avant", "cargo_arriere": "Cargo, arrière", "petrolier_avant": "Pétrolier, avant", "petrolier_arriere": "Pétrolier, arrière",
 	"tour_volt": "Tour électrique", "chateau_d_eau": "Château d'eau", "manche_a_air": "Manche à air", "tole": "Tôles", "etendard": "Étendard", "punk": "Crête, le punk", "soudeur": "Chalumeau, le soudeur", "docteur": "Docteur Fiole", "baron": "Le Baron", "aviateur": "Capitaine Moustache",
+	"mecano": "Le Mécano", "garage": "Garage du mécano", "planches": "Planches à casser au boost", "cab0": "Camion du début", "moulin": "Éolienne", "fleche_droite": "Panneau, flèche à droite", "fleche_haut": "Panneau, flèche en haut", "etal": "Étal", "chevre": "Chèvre", "pales": "Pales d'éolienne", "virevoltant": "Boule d'herbe",
 	"os": "Ossements", "fut": "Tonneau qui roule", "baril": "Tonneau explosif", "xp1": "Écrou", "xp5": "Gros écrou", "balle_e": "Balle ennemie",
-	"i_v8": "Moteur V8", "i_bli": "Blindage", "i_cad": "Explosif", "i_deg": "Obus", "i_por": "Longue-vue", "i_buf": "Bélier", "i_nit": "Nitro", "i_cri": "Cible", "i_las": "Lasso",
+	"i_v8": "Moteur V8", "i_bli": "Blindage", "i_cad": "Explosif", "i_deg": "Obus", "i_por": "Longue-vue", "i_buf": "Bélier", "i_nit": "Boost", "i_cri": "Cible", "i_las": "Lasso",
 	"i_pou": "Poussière", "i_gun": "Mitrailleuse", "i_rep": "Soins"}
 const ACCENTS := {"a": "à", "chassis": "châssis", "reservoir": "réservoir", "reservoirs": "réservoirs", "cheminee": "cheminée", "cheminees": "cheminées", "lateral": "latéral", "vehicules": "véhicules", "pieces": "pièces",
 	"leviathan": "Léviathan", "affut": "affût", "arbalete": "arbalète", "generateur": "générateur", "electronique": "électronique", "energie": "énergie", "desert": "désert", "icones": "icônes",

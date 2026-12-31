@@ -153,9 +153,10 @@ func habille(n: Node3D, id: String) -> void:
 		m.material_override = _uni(Color("ffb02e"))
 		nom = "SORTIE"
 	else:
-		m.mesh = Figurine.modele("cab" if id == "depart" else id)
+		m.mesh = Figurine.modele("cab0" if id == "depart" else "cab" if id == "reprise" else id)
 		if id == "depart": nom = "DÉPART"
-		elif Hub.wagon_de(id) != "": nom = Dialogues.de(id).nom
+		elif id == "reprise": nom = "RETOUR"
+		elif Hub.personne(id): nom = Dialogues.de(id).nom
 	if nom != "":
 		var l := Label3D.new()
 		l.text = nom

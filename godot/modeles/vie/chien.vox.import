@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://c8631dlclr3fs"
+path="res://.godot/imported/chien.vox-ac12c6216cd450b07ff0428bcff5e3d5.res"
+
+[deps]
+
+source_file="res://modeles/vie/chien.vox"
+dest_files=["res://.godot/imported/chien.vox-ac12c6216cd450b07ff0428bcff5e3d5.res"]
+
+[params]
+
+echelle=0.1

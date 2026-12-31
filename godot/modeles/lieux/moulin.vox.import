@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://d4b36nld3njji"
+path="res://.godot/imported/moulin.vox-cd05b8f1156ce4fb1cba5d4f9170e75f.res"
+
+[deps]
+
+source_file="res://modeles/lieux/moulin.vox"
+dest_files=["res://.godot/imported/moulin.vox-cd05b8f1156ce4fb1cba5d4f9170e75f.res"]
+
+[params]
+
+echelle=0.1

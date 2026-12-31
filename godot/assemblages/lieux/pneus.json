@@ -1,0 +1,6 @@
+{
+	"pieces": [
+		{"id": 2639, "brique": "lieux/garage/pile_de_pneus", "pos": [-10, 0, 0], "miroir": false},
+		{"id": 2640, "brique": "lieux/garage/petite_pile_de_pneus", "pos": [10, -6, 0], "miroir": false}
+	]
+}

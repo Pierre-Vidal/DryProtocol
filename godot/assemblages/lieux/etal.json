@@ -1,0 +1,7 @@
+{
+	"pieces": [
+		{"id": 2636, "brique": "lieux/navires/etal", "pos": [0, 0, 0]},
+		{"id": 2637, "brique": "lieux/commun/caisse", "pos": [0, 14, 0], "taille": 0.6},
+		{"id": 2638, "brique": "lieux/commun/fut_rouille", "pos": [18, 4, 0], "miroir": false, "taille": 0.8}
+	]
+}

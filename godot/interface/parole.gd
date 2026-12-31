@@ -81,10 +81,21 @@ static func image(dossier: String, qui: String) -> Texture2D:
 	return null
 
 
+## Pas encore de dessin : un bonhomme en carrés bleus, en attendant dessins/gens/<nom>.png.
+static func _carres() -> Texture2D:
+	var i := Image.create(360, 700, false, Image.FORMAT_RGBA8)
+	for q in [[Rect2i(80, 0, 200, 200), "4a8fd0"], [Rect2i(60, 212, 240, 250), "4a8fd0"], [Rect2i(0, 224, 50, 210), "2f6fb1"], [Rect2i(310, 224, 50, 210), "2f6fb1"], [Rect2i(70, 474, 104, 226), "2f6fb1"], [Rect2i(186, 474, 104, 226), "2f6fb1"]]:
+		i.fill_rect(q[0], Color("1d3a5c"))
+		i.fill_rect(q[0].grow(-7), Color(q[1]))
+	return ImageTexture.create_from_image(i)
+
+
 ## Quelqu'un entre en scène.
 func ouvre(qui: String, son_nom: String, son_lieu: String) -> void:
 	fond.texture = image("lieux", qui)
 	gens.texture = image("gens", qui)
+	if gens.texture == null: gens.texture = _carres()
+	ombre.color.a = 0.22 if fond.texture else 0.45
 	nom.text = son_nom
 	lieu.text = son_lieu
 	lieu.visible = son_lieu != ""
@@ -102,7 +113,7 @@ func parle(l: Array, reponses_: Array, montre := "", legende := "", fort_ := 0) 
 	cadeau.visible = montre != ""
 	if montre != "":
 		cadeau.add_child(Portrait.neuf(montre, 2, Vector2i(230, 170)))
-		for q in [[legende, 18, Color("e8c99a")], [Reglages.REM[montre].nom, 22, Interface.OS_]]:
+		for q in [[legende, 18, Color("e8c99a")], [Reglages.REM[montre].nom if Reglages.REM.has(montre) else "Le boost", 22, Interface.OS_]]:
 			var e := I.ecrit(q[0], q[1], q[2], I.gras)
 			e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			cadeau.add_child(e)

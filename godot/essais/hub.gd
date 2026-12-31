@@ -71,7 +71,7 @@ func _ready() -> void:
 	j._action("aventure")
 	await images(5)
 	ok(j.P.hub != null and j.P.mode == "jeu", "« Aventure » ouvre le hub")
-	ok(j.P.hub.gens.size() == 8, "les huit personnes sont là (%d)" % j.P.hub.gens.size())
+	ok(j.P.hub.gens.size() == 9, "les huit personnes et le mécano sont là (%d)" % j.P.hub.gens.size())
 	for q in j.P.hub.gens: ok(j.P.hub.falaise(j.P.hub.gens[q].p.x, j.P.hub.gens[q].p.y) == 0.0, "%s n'est pas dans la roche" % j.ui.dessus.noms[q])
 	await images(30)
 	await photo("depart")
@@ -97,9 +97,76 @@ func _ready() -> void:
 			j._ferme()
 		get_tree().quit()
 		return
+	await _debut()
 	await _joue()
 	print("%d échec(s)" % rates)
 	get_tree().quit(rates)
+
+
+## Le tout début : pas de boost, le mécano, puis les planches.
+func _debut() -> void:
+	var P: Partie = j.P
+	var H: Hub = P.hub
+	ok(not P.boost and P.cab.p.distance_to(Vector2(H.depart.x, H.depart.y)) < 60.0, "le vieux camion est au départ, sans boost")
+	ok(H.suite(false, {}).qui == "mecano" and not j.ui.txt.nitro.visible, "on nous envoie d'abord chez le mécano")
+	var b := H.barriere()
+	var B: Vector2 = H.barres[b].p
+	va(B + Vector2(0, 170), -PI / 2.0)
+	P.bot = false
+	for i in 150:
+		P.cmd_nitro = true
+		P.cmd_tourne = 0.0
+		P.maj(1.0 / 60.0)
+	ok(P.cab.p.y > B.y + 20.0 and H.barriere() == b, "sans boost, les planches ne cassent pas")
+	va(H.gens.mecano.p + Vector2(0, 110))
+	await images(6)
+	ok(P.proche == "mecano", "on peut parler au mécano")
+	await touche(KEY_E)
+	ok(j.ui.parole.gens.texture != null and j.ui.parole.nom.text == "Le Mécano", "il parle, en carrés bleus")
+	await photo("mecano")
+	await _suite()
+	await clique(j.ui.parole.reponses.get_child(j.ui.parole.reponses.get_child_count() - 2))
+	ok(P.boost and j.garage.boost and j.ui.parole.phrases == j.texte.boost, "il pose le boost")
+	await images(20)
+	await photo("boost")
+	await _suite()
+	await clique(j.ui.parole.reponses.get_child(j.ui.parole.reponses.get_child_count() - 2))
+	ok(P.mode == "garage" and j.ui.ecrans.garage.visible, "ensuite, il améliore le camion")
+	await photo("garage")
+	await touche(KEY_ESCAPE)
+	ok(P.mode == "jeu" and H.suite(true, {}).etape == "planches", "Échap ressort ; il reste à casser les planches")
+	va(B + Vector2(0, 260), -PI / 2.0)
+	for i in 110:
+		P.cmd_vise = Vector2.INF
+		P.cmd_tourne = 0.0
+		P.cmd_nitro = true
+		P.maj(1.0 / 60.0)
+		if H.barriere() == "" and not o.has("vu"):
+			o.vu = "1"
+			for k in 5: P.maj(1.0 / 60.0)
+			await photo("planches")
+	ok(H.barriere() == "" and P.cab.p.y < B.y - 60.0, "avec le boost, le camion passe à travers")
+	ok(j.garage.cassees.has(b) and H.suite(true, {}).qui == "fla", "c'est retenu, et la suite est Chalumeau")
+	j._action("hub")
+	await images(5)
+	ok(j.P.hub.barriere() == "" and j.P.boost and j.P.cab.p.distance_to(Vector2(H.reprise.x, H.reprise.y)) < 60.0, "en revenant : planches toujours cassées, camion devant le garage")
+	# personne ne se fait écraser
+	var pire := INF
+	for e in j.P.hub.vie.etres.slice(0, 40):
+		if Vie.SORTES[e.id].has("genre"): continue
+		j.P.pose_camion(Vector3(e.p.x - 150.0, e.p.y, 0.0))
+		j.P.cab.v = 170.0
+		for i in 80:
+			j.P.maj(1.0 / 60.0)
+			var l: float = e.p.distance_to(j.P.cab.p)
+			if l < 24.0 and l < pire: print("       ", e.id, " touché vers ", e.p.round(), " image ", i, " mode ", j.P.mode)
+			pire = minf(pire, l)
+			if j.P.mode != "jeu": break
+		if j.P.mode != "jeu":
+			print("       mode ", j.P.mode, " vers ", j.P.cab.p.round())
+			j._ferme()
+	ok(pire > 24.0, "les passants et les bêtes sautent de côté (au plus près : %d)" % pire)
+	va(Vector2(j.P.hub.reprise.x, j.P.hub.reprise.y))
 
 
 func _suite() -> void:

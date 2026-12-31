@@ -96,7 +96,7 @@ func _ready() -> void:
 	await images(120)
 	await photo("tout")
 	var tm := Time.get_ticks_usec()
-	E._maj()
+	E.vue.place(trouve("frigo"))
 	print("vérifier la carte : %.1f ms" % ((Time.get_ticks_usec() - tm) / 1000.0))
 	# choisir et tirer
 	var f := trouve("frigo")
@@ -172,6 +172,8 @@ func _ready() -> void:
 	E._lache()
 	# agrandir
 	f = trouve("givree")
+	E.hub.objets.filter(func(q): return q.id == "frigo")[0].merge({"x": f.x, "y": f.y + 90}, true)      # Frigo est juste devant
+	f.t = 1.0
 	await clique(ecran(Vector2(f.x, f.y)) - Vector2(0, 20))
 	ok(E.choix == [f.k] and E.ligne_t.visible, "un clic choisit la maison givrée")
 	for i in 3: await touche(KEY_KP_ADD)
@@ -192,6 +194,9 @@ func _ready() -> void:
 	E.agrandit(1.5)
 	ok(absf(Vector2(ca.x, ca.y).distance_to(Vector2(cb.x, cb.y)) - ecart * 1.5) < 2.0 and ca.t == cb.t, "agrandi, ses deux moitiés restent collées")
 	# écrire et enregistrer
+	E.c_t.value = 100
+	trouve("frigo").y += 160
+	E.vue.place(trouve("frigo"))
 	await clique(ecran(Vector2(trouve("frigo").x, trouve("frigo").y)) - Vector2(0, 12))
 	E.ecrit.text = "nom: Frigo\nlieu: Ici\n\n== bonjour\nSalut toi !\n\n== Ça va ?\nNon.\n"
 	E.ecrit.text_changed.emit()

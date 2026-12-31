@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://8d3kva2wj548"
+path="res://.godot/imported/cab0.vox-1af2156b58b0b558d09e700a534294c4.res"
+
+[deps]
+
+source_file="res://modeles/camion/cab0.vox"
+dest_files=["res://.godot/imported/cab0.vox-1af2156b58b0b558d09e700a534294c4.res"]
+
+[params]
+
+echelle=0.1

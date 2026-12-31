@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://cw5yj7t6clxig"
+path="res://.godot/imported/virevoltant.vox-9fcbb6674fa3e0b7003ab159c611f876.res"
+
+[deps]
+
+source_file="res://modeles/vie/virevoltant.vox"
+dest_files=["res://.godot/imported/virevoltant.vox-9fcbb6674fa3e0b7003ab159c611f876.res"]
+
+[params]
+
+echelle=0.1

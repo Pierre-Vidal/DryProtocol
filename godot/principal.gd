@@ -52,9 +52,14 @@ func _nouvelle(mode: String) -> void:
 	if P: P.libere()
 	P = Partie.new(mode if mode != "hub" else "jeu", physique and mode != "hub", aventure and mode == "jeu", mode == "hub")
 	verse = 0
+	if P.hub:
+		P.boost = garage.boost
+		P.hub.ouvre(garage.cassees)
+		P.pose_camion(P.hub.reprise if garage.boost and P.hub.reprise != Vector3.INF else P.hub.depart)
+		P.barre_cassee.connect(_barre_cassee)
 	if mode != "menu": garage.equipe(P)
 	P.son.connect(func(n, v): if P.mode != "menu": sons.joue(n, v))
-	P.banniere.connect(ui.annonce)
+	P.banniere.connect(func(t: String, s: String) -> void: ui.annonce(t, s, P.hub != null))
 	P.choix_a_faire.connect(ouvre_choix)
 	P.finie.connect(_finie)
 	P.rencontre.connect(_rencontre)
@@ -69,6 +74,7 @@ func menu() -> void:
 	_nouvelle("menu")
 	ui.montre("menu")
 	ui.txt.phys.text = "Physique : " + ("oui" if physique else "non")
+	ui.txt.recom.text = "Recommencer à zéro"
 	ui.txt.record.text = "%d pièces" % garage.argent + ("      Record : %s, %d épaves%s" % [Outil.duree(record.t), record.k, ", Léviathan abattu" if record.b else ""] if record.t > 0 else "")
 
 
@@ -82,7 +88,18 @@ func hub() -> void:
 	for id in P.hub.gens: ui.dessus.noms[id] = Dialogues.de(P.hub.gens[id].gens).nom
 	clic = false
 	ui.montre("")
-	ui.annonce("Le hub", "Arrête-toi près des gens pour leur parler")
+	if garage.boost: ui.annonce("Le hub", "Arrête-toi près des gens pour leur parler")
+	else: ui.annonce("En panne ou presque", "Suis la route : il y a un garage pas loin")
+
+
+## Les planches ont cédé : on s'en souvient.
+func _barre_cassee(cle: String) -> void:
+	var etait_la := P.hub.barriere() == "" and not garage.cassees.has("ouvert")
+	garage.cassees.append(cle)
+	if etait_la:
+		garage.cassees.append("ouvert")
+		ui.annonce("La voie est libre !", "Va voir les gens, ou file vers la grande porte")
+	garage.ecrit()
 
 
 ## Parler à quelqu'un du hub.
@@ -110,7 +127,10 @@ func _dit(l: Array, montre := "", legende := "") -> void:
 			posees.append(q[0])
 			_dit(q[1]))
 	var fort := r.size()
-	if garage.remorque != qui:
+	if qui == Hub.MECANO:
+		r.append("Améliore mon camion" if garage.boost else "Tu peux réparer mon camion ?")
+		suites.append(_ouvre_garage if garage.boost else _prend_boost)
+	elif garage.remorque != qui:
 		r.append(("Je pars avec : " if P.acquis.has(qui) else "Tu me donnes ton arme ? ") + Reglages.REM[qui].nom)
 		suites.append(_prend_arme)
 	r.append("Au revoir")
@@ -119,6 +139,32 @@ func _dit(l: Array, montre := "", legende := "") -> void:
 		if texte["au revoir"].is_empty(): _ferme()
 		else: ui.parole.parle(texte["au revoir"], ["Partir"]))
 	ui.parole.parle(l, r, montre, legende, fort)
+
+
+## Le mécano répare le camion et pose le boost.
+func _prend_boost() -> void:
+	garage.boost = true
+	garage.ecrit()
+	P.boost = true
+	P.nitro = 1.0
+	P.anneau(P.cab.p, 20, 150, 0.6, "ffd84a")
+	P.etincelles(P.cab.p, 30)
+	sons.joue("niveau")
+	_dit(texte.boost, "i_nit", "Tu reçois")
+
+
+## Chez le mécano : on achète des améliorations.
+func _ouvre_garage() -> void:
+	P.mode = "garage"
+	P.cab.v = 0.0
+	ui.remplit_garage(garage)
+	ui.montre("garage")
+
+
+func _sors_garage() -> void:
+	garage.equipe(P)
+	P.etincelles(P.cab.p, 16)
+	_ferme()
 
 
 func _prend_arme() -> void:
@@ -272,10 +318,15 @@ func _action(a: String) -> void:
 		"rester": _reste()
 		"repartir": lance(false, P.aventure)
 		"carte": carte()
-		"garage":
-			if P.mode != "menu": menu()
-			ui.remplit_garage(garage)
-			ui.montre("garage")
+		"garage":                      # il est dans le hub, chez le mécano
+			hub()
+			if garage.boost: _ouvre_garage()
+		"sors_garage": _sors_garage()
+		"recommence":
+			if ui.txt.recom.text.begins_with("Tout"):
+				garage.recommence()
+				menu()
+			else: ui.txt.recom.text = "Tout effacer ? Clique encore"
 		"boss": lance(true)
 		"menu": menu()
 		"editeur": get_tree().change_scene_to_file("res://atelier/editeur_hub.tscn")
@@ -320,6 +371,7 @@ func _unhandled_input(e: InputEvent) -> void:
 					if P.hub: _ferme()
 					else: _repond(false)
 				elif P.mode == "sortie": _reste()
+				elif P.mode == "garage": _sors_garage()
 				else: pause(P.mode != "pause")
 			KEY_ENTER, KEY_KP_ENTER, KEY_E:
 				if P.mode == "parle": ui.parole.avance()
