@@ -1,0 +1,17 @@
+{
+	"parents": ["wagons/base"],
+	"peinture": ["#94482a", "#cf4a2a", null],
+	"pieces": [
+		{"id": 2900, "brique": "chargement/passagers/banquettes", "pos": [0, 1, 13]},
+		{"id": 2901, "brique": "chargement/passagers/assis_rouge", "pos": [-9, -19, 18], "miroir": false},
+		{"id": 2902, "brique": "chargement/passagers/assis_blanc", "pos": [9, -16, 18], "miroir": false},
+		{"id": 2903, "brique": "chargement/passagers/assis_bleu", "pos": [-9, -10, 18], "miroir": false},
+		{"id": 2904, "brique": "chargement/passagers/assis_jaune", "pos": [9, -7, 18], "miroir": false},
+		{"id": 2905, "brique": "chargement/passagers/assis_jaune", "pos": [-9, -1, 18], "miroir": false},
+		{"id": 2906, "brique": "chargement/passagers/assis_rouge", "pos": [9, 2, 18], "miroir": false},
+		{"id": 2907, "brique": "chargement/passagers/assis_blanc", "pos": [-9, 8, 18], "miroir": false},
+		{"id": 2908, "brique": "chargement/passagers/assis_bleu", "pos": [9, 11, 18], "miroir": false},
+		{"id": 2909, "brique": "chargement/passagers/assis_bleu", "pos": [-9, 17, 18], "miroir": false},
+		{"id": 2910, "brique": "chargement/passagers/assis_rouge", "pos": [9, 20, 18], "miroir": false}
+	]
+}

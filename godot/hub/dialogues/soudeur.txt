@@ -9,7 +9,14 @@ Un matin, plus une goutte. Alors on a posé des échelles, et on est restés.
 == Tu répares quoi ?
 Tout. La coque, les escaliers, les casseroles.
 Il rouille plus vite que je ne soude. Mais je suis têtu.
+== mission
+Un truc à te demander. Vingt personnes veulent quitter le cargo pour Port-Sec, une vraie ville, avec un vrai puits.
+J'ai bricolé deux wagons avec des bancs. Accroche-les, et emmène tout le monde là-bas.
+Si un wagon tombe en panne, des gens vont sauter. Alors fais attention à eux.
+== rappel
+Les familles attendent dans les deux wagons, à la grande porte. Port-Sec, c'est au sud.
 == arme
+Ils sont arrivés ? Tous ? Attends… j'ai une poussière dans l'œil. Sous le masque. C'est rare.
 Au départ, c'était mon chalumeau. Et puis un pillard a voulu voler une chèvre.
 J'ai ouvert le gaz en grand. Voilà comment on invente un lance-flammes !
 Prends-le. Et vise loin de la barbe.

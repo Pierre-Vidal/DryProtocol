@@ -10,7 +10,8 @@ signal finie
 signal combo_trouve(nom: String)
 signal sort_du_hub
 signal barre_cassee(cle: String)
-signal rencontre(id: String)           # un personnage de l'aventure veut te parler
+signal rentre                          # aventure : on est revenu à la porte du hub
+signal devant_ia                       # aventure : on est devant la porte de l'IA
 
 const PAS := 5.0
 const ECART := 60.0
@@ -23,6 +24,8 @@ var aventure := false          # grande carte, sans boss ni compte à rebours
 var terrain: Terrain
 var ici := Vector2i(-1, -1)    # case de la carte (aventure)
 var vues := {}                 # cases déjà visitées
+var brume := {}                # petits carrés de la carte déjà découverts
+var brume_t := 0.0
 var argent := 0.0              # gagné pendant cette partie
 var paye := true
 var mur_t := 0.0
@@ -35,8 +38,16 @@ var proche := ""               # hub : la personne à qui on peut parler
 var boost := true              # le camion a-t-il son boost ? (au début du hub : non)
 var regard := 0.0              # hub : 1 quand on est près de quelqu'un, la caméra montre alors son bâtiment
 var gronde := 0.0
-var dehors := false            # hub : on est devant la porte de sortie
+var dehors := false            # hub : on est devant la porte de sortie ; aventure : on s'est éloigné de la porte du hub
+var devant := false            # devant la porte de l'IA
+var brume_rt := 0.0
 var acquis := {}               # wagons gagnés auprès des gens de l'aventure
+var mission := ""              # hub : la mission en cours, et si elle est réussie
+var faite := false
+var gares: Array[Engin] = []   # hub : les wagons garés près de la grande porte
+var essaim: Essaim             # hub : les drones qui gardent la route de la Reine
+var film := false              # l'arrivée dans la tempête : le camion roule tout seul
+var ia := false                # le combat contre l'IA, au bout de l'aventure
 
 var t := 0.0
 var rt := 0.0
@@ -108,6 +119,8 @@ var m := {"spd": 1.0, "turn": 1.0, "rate": 1.0, "dmg": 1.0, "range": 1.0, "ram":
 var eff := {"mag": 0.0, "xp": 1.0, "heal": 0.0, "fix": 1.0, "vit": 1.0, "lent": false, "pul": false, "cage": false, "volt": 0}
 
 var neuf := {}                 # les valeurs de m avant les améliorations du garage
+var base := {}                 # les valeurs de m en sortant du garage
+var base_maxi := 120.0
 
 # commandes, remplies par l'écran principal
 var cmd_tourne := 0.0          # -1 gauche, 1 droite
@@ -119,11 +132,11 @@ var sortie_t := 0.0
 var bute := Vector2.ZERO       # la direction des murs contre lesquels il pousse sans avancer
 
 
-func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false, au_hub := false) -> void:
+func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false, au_hub := false, graine := -1, carte_hub := Hub.FICHIER) -> void:
 	mode = nouveau_mode
 	aventure = en_aventure
-	var g := 7 if mode == "menu" else randi() % 100000
-	if au_hub: hub = Hub.new()
+	var g := 7 if mode == "menu" else graine if graine >= 0 else randi() % 100000
+	if au_hub: hub = Hub.new(carte_hub)
 	terrain = hub if hub else Carte.new(g) if aventure else Terrain.new(g)
 	physique = avec_physique and mode != "menu"
 	bot = mode == "menu"
@@ -142,7 +155,7 @@ func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false,
 	cab.p = Vector2(0, Terrain.route_y(0))
 	if aventure:
 		var k: Carte = terrain
-		cab.p = k.noeuds[Carte.DEPART]
+		cab.p = k.pose
 		cab.a = k.cap_depart
 		cab.ta = cab.a
 		ici = Carte.DEPART
@@ -152,6 +165,7 @@ func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false,
 		cab.a = hub.depart.z
 		cab.ta = cab.a
 		cab.v = 0.0
+		if hub.controle != Vector2.INF: essaim = Essaim.new(self, hub.controle)
 	cam = cab.p
 	for i in range(420, 0, -1):
 		path.append(cab.p - cab.dir() * i * PAS)
@@ -180,6 +194,7 @@ func libere() -> void:
 	if missions:
 		missions.P = null
 		missions.points.clear()
+	if essaim: essaim.P = null
 	for e in ens:
 		e.cible = null
 		e.proie = null
@@ -241,7 +256,7 @@ func _seme(c: Vector2i, l: Array[Objet], al: RandomNumberGenerator) -> Array:
 		var p := (Vector2(c) + Vector2(al.randf(), al.randf())) * TUILE
 		var u := al.randf()
 		var a := al.randf() * TAU
-		if terrain.ecart_route(p) < 130.0 or p.distance_to((terrain as Carte).noeuds[Carte.DEPART]) < 260.0 or (terrain as Carte).ecart_lieu(p) < 860.0: continue
+		if terrain.ecart_route(p) < 130.0 or p.distance_to((terrain as Carte).pose) < 260.0 or (terrain as Carte).ecart_lieu(p) < 860.0: continue
 		if u < 0.40:
 			var k := al.randi() % 9
 			_pose(l, "roc%d" % k, p, 0.0, [22, 35, 55][k % 3], 2)
@@ -313,12 +328,28 @@ func ajoute(id: String, lv := 1, vite := false) -> void:
 	bilan()
 
 
+## Accroche un wagon de mission : des passagers, une batterie.
+func ajoute_special(id: String) -> void:
+	ajoute(id, 1, true)
+	rem[-1].special = true
+	rem[-1].maxi = 90.0 * m.hpr
+	rem[-1].hp = rem[-1].maxi
+	bilan()
+
+
+## Décroche les wagons de mission.
+func detache() -> void:
+	rem = rem.filter(func(s: Engin): return not s.special)
+	bilan()
+
+
 func bilan() -> void:
 	eff = {"mag": 0.0, "xp": 1.0, "heal": 0.0, "fix": 1.0, "vit": 1.0, "lent": false, "pul": false, "cage": false, "volt": 0}
 	var bouclier := 0.0
 	onde = false
 	for r in rem:
 		r.st = {}
+		if not Reglages.REM.has(r.id): continue
 		for i in r.lv:
 			r.st.merge(Reglages.REM[r.id].niv[i], true)
 		if r.ko > 0.0:
@@ -524,7 +555,7 @@ func gagne_argent(v: float) -> void:
 ## 0 au départ, puis 1 de plus par case parcourue : les ennemis durcissent avec la distance.
 func danger() -> int:
 	var d := (ici - Carte.DEPART).abs()
-	return maxi(d.x, d.y) + (missions.faites() / 2 if missions else 0)
+	return maxi(d.x, d.y) + acquis.size() / 2
 
 
 func durete() -> float:
@@ -534,9 +565,10 @@ func durete() -> float:
 
 ## Le hub : qui est à côté, et la porte de sortie.
 func _au_hub(dt: float) -> void:
-	hub.souffle(self, dt)
+	Hub.fume(self, hub.objets, dt)
 	hub.vie.maj(self, dt)
-	proche = hub.proche(cab.p)
+	if essaim: essaim.maj(dt)
+	proche = hub.proche(cab.p) if not cab.mort else ""
 	gronde -= dt
 	var pres := INF
 	var qui := ""
@@ -550,7 +582,7 @@ func _au_hub(dt: float) -> void:
 		hub.vus[qui] = true
 		var t := Dialogues.de(hub.gens[qui].gens)
 		banniere.emit(t.lieu, "Chez " + t.nom if not t.nom.begins_with("Le ") else "Chez l" + t.nom.substr(1))
-	if not boost:                  # il tousse et il fume
+	if not boost and not cab.mort:       # il tousse et il fume
 		if randf() < dt * 9.0: puff("fum", cab.p + cab.dir() * 20.0, randf_range(4, 8), 1.4, {"z": 30.0, "vz": 30.0, "gr": 9.0, "v": Vector2(VENT.x, 0) - cab.dir() * 20.0, "a": 0.6})
 		if cmd_nitro and gronde <= 0.0:
 			gronde = 2.2
@@ -581,15 +613,36 @@ func casse_barre(cle: String) -> void:
 
 
 func _explore() -> void:
-	(terrain as Carte).anticipe(ici)
+	var k: Carte = terrain
+	k.anticipe(ici)
+	brume_t -= rt - brume_rt
+	brume_rt = rt
+	if brume_t <= 0.0:             # la carte se dessine autour du camion
+		brume_t = 0.25
+		const L := Carte.CASE / Carte.SUB
+		var o := Carte.sous_case(cab.p)
+		for x in range(-2, 3):
+			for y in range(-2, 3):
+				var s := o + Vector2i(x, y)
+				if Carte.dedans(Vector2i(floori(s.x / float(Carte.SUB)), floori(s.y / float(Carte.SUB)))) and (Carte.ORIGINE + (Vector2(s) + Vector2(0.5, 0.5)) * L).distance_to(cab.p) < 1020.0: brume[s] = true
+	var d := cab.p.distance_to(k.portes[Carte.DEPART] + Vector2(0, 90))
+	if d > 520.0: dehors = true
+	elif d < 190.0 and dehors and mode == "jeu" and not fin:
+		dehors = false
+		rentre.emit()
+		return
+	var e := cab.p.distance_to(k.portes[Lieux.BOUTS[k.ia]] + Vector2(0, 110))
+	if e > 420.0: devant = false
+	elif e < 200.0 and not devant and mode == "jeu" and not fin:
+		devant = true
+		devant_ia.emit()
+		return
 	var c := Carte.case_de(cab.p)
 	if c == ici or not Carte.dedans(c): return
 	ici = c
 	if vues.has(c): return
 	vues[c] = true
 	gagne_argent(Reglages.PRIME_CASE)
-	var id := Lieux.dans(c)
-	if id != "": banniere.emit(Lieux.TOUS[id].lieu, "Case " + Carte.nom(c))
 	texte(cab.p, "Case %s : +%d pièces" % [Carte.nom(c), roundi(Reglages.PRIME_CASE * m.gain)] if paye else "Case " + Carte.nom(c), "ffd84a", 24, 1.8)
 	son.emit("choix", 1.0)
 
@@ -647,6 +700,7 @@ func encaisse(s: Engin, d: float) -> void:
 		boum(s.p, 44)
 		son.emit("panne", 1.0)
 		texte(s.p, "En panne !", "ffb45e", 20, 1.2)
+		if missions and s.special: missions.abime(s)
 		bilan()
 
 
@@ -733,7 +787,7 @@ func _boucle(dt: float) -> void:
 		if absf(aire / 2.0) < 9000.0:
 			continue
 		var vis := ens.filter(func(e: Engin): return not e.mort and Outil.dans_poly(pts, e.p))
-		if (missions.encercle(pts) if missions else 0) + vis.size() == 0:
+		if vis.is_empty():
 			bcd = 0.5
 			return
 		bcd = 2.5
@@ -825,7 +879,7 @@ func _conduit(dt: float) -> void:
 		nitro = minf(1.0, nitro + dt / 6.0 * m.nitro)
 	var vm: float = 176.0 * m.spd * (1.95 if sur_nitro else 0.55 if frein else 1.0)
 	if not boost: vm *= 0.72 + 0.1 * sin(rt * 9.0)
-	if hub and (frein or (cmd_tourne == 0.0 and not sur_nitro and cmd_vise != Vector2.INF and cmd_vise.distance_to(c.p) < 70.0)): vm = 0.0      # au hub, on peut s'arrêter
+	if hub and not film and (frein or (cmd_tourne == 0.0 and not sur_nitro and cmd_vise != Vector2.INF and cmd_vise.distance_to(c.p) < 70.0)): vm = 0.0      # au hub, on peut s'arrêter
 	c.v += (vm - c.v) * minf(1.0, (5.0 if sur_nitro else 2.6) * dt)
 	var tour: float = 2.75 * m.turn * (0.85 if sur_nitro else 1.25 if frein else 1.0)
 	var cap0 := c.a
@@ -848,7 +902,7 @@ func _conduit(dt: float) -> void:
 	var gene := Vector2.ZERO       # tout ce qui bloque l'avant du camion, additionné
 	var avant := c.p - c.dir() * c.v * dt
 	var cap := c.a
-	for o in objets(c.p, maxf(60.0, hub.rmax + 20.0) if hub else 60.0):
+	for o in objets(c.p, maxf(60.0, (hub.rmax if hub else missions.rmax if missions else 0.0) + 20.0)):
 		var d := c.p - o.p
 		var q := d.length()
 		if o.r <= 0.0:

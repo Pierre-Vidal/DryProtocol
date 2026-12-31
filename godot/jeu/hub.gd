@@ -3,7 +3,7 @@ class_name Hub
 extends Terrain
 ## Le hub : un petit désert fermé où habitent les gens. Tout est dans hub/hub.json, qu'on change avec l'éditeur du hub.
 ##   sol : une ligne de lettres par rangée de carrés (voir SORTES)        objets : id du modèle, place, cap en degrés (0 = tourné vers nous), et t s'il est agrandi (2 = deux fois plus grand)
-##   Objets spéciaux : « depart » (le camion au tout début), « reprise » (où il revient ensuite), « sortie » (la porte vers les parties), « planches » (à casser avec le boost),
+##   Objets spéciaux : « depart » (le camion au tout début), « reprise » (où il revient ensuite), « sortie » (la porte vers la grande carte), « controle » (là où les drones de la Reine arrêtent le camion), « planches » (à casser avec le boost),
 ##   les personnages, et tout ce qui vit (voir vie.gd).
 
 const FICHIER := "res://hub/hub.json"
@@ -13,9 +13,9 @@ const SORTES := {".": "Sable", "r": "Goudron", "b": "Bande blanche", "#": "Falai
 const VOIX := 230.0            # à cette distance, on peut parler
 const RSORTIE := 105.0
 const MECANO := "mecano"
-const REPERES := ["depart", "reprise", "sortie"]
+const REPERES := ["depart", "reprise", "sortie", "controle"]
 ## L'ordre dans lequel on propose d'aller voir les gens, du plus près au plus loin.
-const ORDRE := ["fla", "azo", "dro", "sci", "tes", "gaz", "aci", "bar"]
+const ORDRE := ["fla", "azo", "sci", "tes", "gaz", "aci", "dro", "bar"]
 const PETIT := 0.3             # tailles permises
 const GRAND := 4.0
 const ECART := 2               # carrés sur lesquels falaises et dunes s'adoucissent
@@ -33,6 +33,7 @@ var gens := {}                           # wagon donné -> {p, a, gens : modèle
 var depart := Vector3.ZERO               # x, y, cap
 var sortie := Vector2.INF
 var reprise := Vector3.INF
+var controle := Vector2.INF
 var barres := {}                         # barrières de planches : clé -> {p, a, l : ronds solides, cassee}
 var vie: Vie
 var vus := {}                            # les lieux déjà annoncés
@@ -183,12 +184,14 @@ func range_objets() -> void:
 	vie = Vie.new()
 	depart = Vector3(taille().x / 2.0, taille().y / 2.0, 0.0)
 	sortie = Vector2.INF
+	controle = Vector2.INF
 	for q in objets:
 		var p := Vector2(q.x, q.y)
 		var w := wagon_de(q.id)
 		if q.id == "depart": depart = Vector3(q.x, q.y, cap(q.a))
 		elif q.id == "reprise": reprise = Vector3(q.x, q.y, cap(q.a))
 		elif q.id == "sortie": sortie = p
+		elif q.id == "controle": controle = p
 		elif Vie.SORTES.has(q.id): vie.pose(q)
 		elif personne(q.id):
 			gens[w if w != "" else MECANO] = {"p": p, "a": cap(q.a), "gens": q.id}
@@ -250,18 +253,19 @@ func barriere() -> String:
 	return bon
 
 
-## Ce qu'il faut faire maintenant : {etape, qui, p}.
-func suite(boost: bool, acquis: Dictionary) -> Dictionary:
+## Ce qu'il faut faire maintenant : {etape, qui, p}. mission : celle qu'on a prise, faite : elle est réussie.
+func suite(boost: bool, acquis: Dictionary, mission := "", faite := false) -> Dictionary:
 	if not boost and gens.has(MECANO): return {"etape": "mecano", "qui": MECANO, "p": gens[MECANO].p}
 	var b := barriere()
 	if b != "": return {"etape": "planches", "qui": "", "p": barres[b].p}
+	if mission != "": return {"etape": "rendre", "qui": mission, "p": gens[mission].p} if faite and gens.has(mission) else {"etape": "mission", "qui": mission, "p": sortie}
 	for id in ORDRE:
 		if gens.has(id) and not acquis.has(id): return {"etape": "gens", "qui": id, "p": gens[id].p}
 	return {"etape": "partir", "qui": "", "p": sortie}
 
 
 # ---------------- la vie du hub ----------------
-var tic := 0.0
+static var tic := 0.0
 
 
 ## Le personnage à qui on peut parler, ou "".
@@ -273,8 +277,8 @@ func proche(p: Vector2) -> String:
 	return bon
 
 
-## Fumées, flammes et éclairs des bâtiments.
-func souffle(P: Partie, dt: float) -> void:
+## Fumées, flammes et éclairs des bâtiments, au hub comme sur la grande carte.
+static func fume(P: Partie, objets: Array, dt: float) -> void:
 	tic -= dt
 	if tic > 0.0: return
 	tic = 0.1
@@ -306,6 +310,11 @@ func souffle(P: Partie, dt: float) -> void:
 				P.puff("fum", la.call(0, -62), 15 * t, 2.4, {"z": 156.0 * t, "vz": 28.0, "gr": 12.0 * t, "v": Vector2(20, 0)})
 				P.puff("feu", la.call(-28, -80), 8 * t, 0.5, {"z": 122.0 * t, "vz": 36.0, "gr": 5.0 * t, "a": 1.0})
 			"piscine": P.puff("acide", la.call(-24 + [-12, 0, 12, 34, -34].pick_random(), randf_range(-50, 30)), 11 * t, 1.6, {"z": 66.0 * t, "vz": 24.0, "gr": 8.0 * t, "v": Vector2(14, 0)})
+			"centrale":
+				var x: float = [-58, 58].pick_random()
+				var a := la.call(x, -14) as Vector2
+				var b := la.call(x + randf_range(-40, 40), randf_range(-50, 30)) as Vector2
+				if randf() < 0.5: P.arcs.append({"pts": [Vector3(a.x, a.y, 88.0 * t), Vector3(b.x, b.y, randf_range(40, 100) * t)], "t": 0.12})
 			"feu_de_camp": P.puff("feu", c, 8 * t, 0.5, {"z": 8.0 * t, "vz": 30.0, "gr": 4.0 * t, "a": 1.0})
 			"tour_volt":
 				var a := la.call([-22, 22].pick_random(), 8) as Vector2

@@ -1,7 +1,7 @@
 extends SceneTree
 ## Un robot joue les missions de l'aventure, sans affichage :
-##   godot --headless --path godot --script res://essais/quetes.gd -- qui=azo+dro [mortel] [graine=1] [route]
-## Il commence à côté du premier personnage. Avec « route », il part de C1. « mortel » : le camion peut être détruit.
+##   godot --headless --path godot --script res://essais/quetes.gd -- qui=azo [mortel] [graine=1] [armes=can2+fla1]
+## Il part de la porte du hub. « mortel » : le camion peut être détruit.
 
 const PAS := 60.0
 var P: Partie
@@ -25,7 +25,7 @@ func _init() -> void:
 		var q := a.split("=")
 		o[q[0]] = q[1] if q.size() > 1 else "1"
 	seed(int(o.graine))
-	P = Partie.new("jeu", false, true)
+	P = Partie.new("jeu", false, true, false, int(o.graine) * 7919)
 	k = P.terrain
 	g.region = Rect2i(0, 0, int(Carte.COLS * Carte.CASE / PAS), int(Carte.LIGNES * Carte.CASE / PAS))
 	g.update()
@@ -41,66 +41,49 @@ func _init() -> void:
 					for y in range(-2, 3):
 						var p := q.p + Vector2(x, y) * PAS
 						if q.p.distance_to(Carte.ORIGINE + (Vector2(_case(p)) + Vector2(0.5, 0.5)) * PAS) < q.r + 40.0: g.set_point_solid(_case(p))
-	var parle := {"id": ""}
-	P.rencontre.connect(func(id): parle.id = id)
 	P.choix_a_faire.connect(func():
 		while P.attente or P.coffre:
 			Choix.propose(P).pick_random().f.call()
 			if P.attente: P.attente -= 1
 			else: P.coffre -= 1)
 	P.ajoute("gat", 1, true)
-	var liste: Array = o.qui.split("+")
-	if not o.has("route"):
-		P.cab.p = Lieux.place(liste[0]) + Vector2(-100, 420)
-		P.cab.a = 0.0
-		P.path.clear()
-		for i in range(420, 0, -1): P.path.append(P.cab.p - P.cab.dir() * i * P.PAS)
-		P.ici = Lieux.TOUS[liste[0]].case
+	if o.has("armes"):
+		for r in o.armes.split("+"): P.ajoute(r.left(3), int(r.substr(3)), true)
 	var debut := Time.get_ticks_msec()
-	var rates := 0
-	for id in liste:
-		if P.mode != "jeu":
-			print("ECHEC  %s : camion détruit avant" % Lieux.TOUS[id].nom)
-			rates += 1
-			continue
-		var t0 := P.t
-		var a := -1.0
-		var essais := 0
-		while P.mode == "jeu" and P.missions.etat[id] != Missions.FINIE and P.t - t0 < 260.0 and Time.get_ticks_msec() - debut < 85000:
-			if not o.has("mortel"): P.cab.hp = P.cab.maxi
-			_roule(id)
-			P.maj(1.0 / 30.0)
-			if parle.id != "":
-				var q: String = parle.id
-				parle.id = ""
-				if P.missions.etat[q] == Missions.A_RENDRE: P.missions.recompense()
-				elif q == id:
-					essais += 1
-					if a < 0: a = P.t
-					P.missions.accepte(q)
-		var ok: bool = P.missions.etat[id] == Missions.FINIE and P.rem.any(func(r): return r.id == id) and P.acquis.has(id)
-		rates += int(not ok)
-		print("%s %s : trouvé en %d s, mission en %d s, %d essai(s), %d épaves, PV %d/%d, %d wagons, %s" % ["OK    " if ok else "ECHEC ", Lieux.TOUS[id].nom, a - t0, P.t - a, essais, P.kills, P.cab.hp, P.cab.maxi, P.rem.size(), "" if ok else str(P.missions.resume()) + " en " + Carte.nom(P.ici)])
-	if rates and P.mode == "jeu": print("  camion en ", P.cab.p, " (", Carte.nom(P.ici), "), vise ", P.cmd_vise, ", but ", ici, ", chemin de ", chemin.size(), " cases, falaise ", k.falaise(P.cab.p.x, P.cab.p.y), ", case bouchée ", g.is_point_solid(_case(P.cab.p)), ", vitesse ", P.cab.v)
-	print("%d échec(s) en %d s" % [rates, (Time.get_ticks_msec() - debut) / 1000])
+	var id: String = o.qui
+	var M := P.missions
+	M.commence(id)
+	var a := -1.0
+	var reste := {"min": P.cab.maxi}
+	while P.mode == "jeu" and M.etat == Missions.EN_COURS and P.t < 420.0 and Time.get_ticks_msec() - debut < 48000:
+		if not o.has("mortel"): P.cab.hp = P.cab.maxi
+		_roule(id)
+		P.maj(1.0 / 30.0)
+		reste.min = minf(reste.min, P.cab.hp)
+		if a < 0.0 and P.cab.p.distance_to(Lieux.centre(Lieux.TOUS[id].ou)) < 900.0: a = P.t
+	var ok: bool = M.etat == Missions.A_RENDRE
+	print("%s %s : sur place en %d s, mission en %d s, %d épaves, PV %d/%d, niveau %d, %d wagons, %s" % ["OK    " if ok else "ECHEC ", Lieux.TOUS[id].nom, a, P.t - a, P.kills, P.cab.hp, P.cab.maxi, P.lvl, P.rem.size(), str(M.resume()) + " en " + Carte.nom(P.ici)])
+	if not ok: print("  camion en ", P.cab.p, ", vise ", P.cmd_vise, ", but ", ici, ", chemin de ", chemin.size(), " cases, falaise ", k.falaise(P.cab.p.x, P.cab.p.y), ", case bouchée ", g.is_point_solid(_case(P.cab.p)), ", vitesse ", P.cab.v)
+	print("%d échec(s) en %d s" % [int(not ok), (Time.get_ticks_msec() - debut) / 1000])
 	P.libere()
-	quit(rates)
+	quit(int(not ok))
 
 
 func _roule(id: String) -> void:
 	var M := P.missions
-	var but := Lieux.place(id) + Vector2(0, 70)
+	var but := M.but()
 	var tourne := Vector3.ZERO           # centre et rayon d'une ronde
-	if M.active == id and M.etat[id] == Missions.EN_COURS:
-		var z := M.zone()
-		if z.z > 0: tourne = Vector3(z.x, z.y, 230.0 if id == "dro" else 420.0)
-		else:
-			for q in M.points:
-				if q.fait: continue
-				but = q.e.p if q.get("e") else q.p
-				if q.k == "relais": tourne = Vector3(but.x, but.y, 120.0)
-				break
-	elif M.active != id and P.cab.p.distance_to(but) < 400.0 and not M.loin[id]: but = Lieux.place(id) + Vector2(0, 800)
+	var z := M.zone()
+	if z.z > 0:
+		but = Vector2(z.x, z.y)
+		if id == "fla":
+			if M.en_zone(): P.cmd_frein = true
+		else: tourne = Vector3(z.x, z.y, {"dro": 300.0, "tes": 230.0}.get(id, 430.0))
+	else:
+		for q in M.points:
+			if q.fait: continue
+			but = q.e.p if q.get("e") else q.p
+			break
 	if tourne.z > 0:
 		var c := Vector2(tourne.x, tourne.y)
 		var r := P.cab.p - c

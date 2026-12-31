@@ -6,12 +6,14 @@ extends RefCounted
 ##   lieu: La maison givrée        l'endroit où il habite
 ##   == bonjour                    ses premiers mots, une bulle par ligne
 ##   == Une question ?             ce qu'on peut lui demander, puis sa réponse (autant de questions qu'on veut)
-##   == arme                       quand il donne son wagon
+##   == mission                    ce qu'il demande
+##   == rappel                     quand on revient sans avoir fini
+##   == arme                       quand on a réussi : il donne son wagon
 ##   == boost                      le mécano seulement : quand il donne le boost
 ##   == au revoir                  quand on s'en va
 
 const DOSSIER := "res://hub/dialogues/"
-const FIXES := ["bonjour", "arme", "boost", "au revoir"]
+const FIXES := ["bonjour", "mission", "rappel", "arme", "boost", "au revoir"]
 
 
 static func chemin(qui: String) -> String:
@@ -24,7 +26,7 @@ static func brut(qui: String) -> String:
 
 ## {nom, lieu, bonjour : [phrases], arme, "au revoir", questions : [[question, [phrases]]]}
 static func lis(texte: String, qui := "") -> Dictionary:
-	var d := {"nom": qui.capitalize(), "lieu": "", "bonjour": [], "arme": [], "boost": [], "au revoir": [], "questions": []}
+	var d := {"nom": qui.capitalize(), "lieu": "", "bonjour": [], "mission": [], "rappel": [], "arme": [], "boost": [], "au revoir": [], "questions": []}
 	var ici: Array = []
 	for l in texte.replace("\r", "").split("\n"):
 		l = l.strip_edges()

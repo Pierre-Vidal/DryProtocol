@@ -1,0 +1,7 @@
+{
+	"pieces": [
+		{"id": 2935, "brique": "lieux/antenne/pied", "pos": [0, 14, 0]},
+		{"id": 2936, "brique": "lieux/antenne/parabole", "pos": [0, -12, 36]},
+		{"id": 2937, "brique": "lieux/tour_volt/petite_maison", "pos": [52, 20, 0], "miroir": false}
+	]
+}

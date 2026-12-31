@@ -10,7 +10,14 @@ Celle-là était un grille-pain. Elle est un peu susceptible.
 J'ai été ingénieure. Avant.
 Je fabriquais des machines qui volaient toutes seules. Je pensais que c'était une bonne idée.
 On parle d'autre chose ?
+== mission
+Il y a une grande antenne, tout au nord-ouest. Quelqu'un s'en sert pour appeler mes abeilles.
+Va te mettre à côté et protège-la pendant que je reprends la ligne. Il me faut une demi-minute.
+Ils vont essayer de t'en empêcher. Tous.
+== rappel
+La grande antenne, au nord-ouest. Reste dans le cercle jusqu'à ce que je te le dise.
 == arme
+Elles m'écoutent de nouveau. J'ai entendu l'autre voix, aussi. Elle connaît mon nom.
 Emporte une ruche avec toi. Elles te suivront partout.
 Si une abeille ne revient pas… dis-lui merci quand même.
 == au revoir

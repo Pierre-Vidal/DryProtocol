@@ -7,6 +7,7 @@ func _init() -> void:
 	var rates := 0
 	var P := Partie.new("jeu", false, false, true)
 	var H := P.hub
+	P.essaim = null                # sans les drones de la Reine, qui ont leur propre essai
 	# partout où le camion peut aller depuis le départ
 	const PAS := 24.0
 	var n := Vector2i((H.taille() / PAS).floor())
@@ -74,9 +75,19 @@ func _init() -> void:
 			if pose == 180: break
 			if H.falaise(P.cab.p.x, P.cab.p.y) >= 0.9 or not Rect2(Vector2.ZERO, H.taille()).has_point(P.cab.p): dedans += 1
 		if pose >= 180:
-			coince += 1
-			print("       coincé vers ", P.cab.p.round())
+			# un joueur, lui, tourne le volant : est-ce qu'il s'en sort ?
+			var q0 := P.cab.p
+			var sorti := false
+			for sens in [1.0, -1.0]:
+				for i in 60 * 3:
+					P.cmd_tourne = sens
+					P.maj(1.0 / 60.0)
+					P.mode = "jeu"
+					if P.cab.p.distance_to(q0) > 90.0: sorti = true
+				if sorti: break
+			if not sorti: coince += 1
+			print("       arrêté vers ", q0.round(), ", sorti en tournant" if sorti else ", COINCÉ")
 	print("%d cases accessibles, %d essais, %d coincés, %d pas dans la roche" % [vus.size(), essais, coince, dedans])
-	if coince > 2 or dedans > 0: rates += 1
+	if coince > 0 or dedans > 0: rates += 1
 	print("%d échec(s)" % rates)
 	quit(rates)

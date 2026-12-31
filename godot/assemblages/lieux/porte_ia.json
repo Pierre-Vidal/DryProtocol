@@ -1,0 +1,7 @@
+{
+	"pieces": [
+		{"id": 2938, "brique": "lieux/porte_ia/battants", "pos": [0, 4, 0]},
+		{"id": 2939, "brique": "lieux/porte_ia/tour", "pos": [-96, 0, 0], "miroir": false},
+		{"id": 2940, "brique": "lieux/porte_ia/tour", "pos": [96, 0, 0], "miroir": false}
+	]
+}

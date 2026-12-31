@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://b67hbcts56rnd"
+path="res://.godot/imported/immeuble.vox-f379f9c9e27081853a9df2f44e16ede4.res"
+
+[deps]
+
+source_file="res://modeles/lieux/immeuble.vox"
+dest_files=["res://.godot/imported/immeuble.vox-f379f9c9e27081853a9df2f44e16ede4.res"]
+
+[params]
+
+echelle=0.1

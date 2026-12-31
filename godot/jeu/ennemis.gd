@@ -12,7 +12,7 @@ var chemin: Chemin
 
 func _init(partie: Partie) -> void:
 	P = partie
-	if P.aventure: chemin = Chemin.new(P.terrain, (P.terrain as Carte).noeuds[Carte.DEPART])
+	if P.aventure: chemin = Chemin.new(P.terrain, (P.terrain as Carte).pose)
 
 
 func cree(id: String, p: Vector2) -> Engin:
@@ -109,6 +109,7 @@ func _patrouilles(dt: float) -> void:
 		if e.p.distance_to(P.cab.p) > P.vue_r + 700.0: e.mort = true
 	spawn -= dt
 	var g := P.danger()
+	if P.cab.p.distance_to((P.terrain as Carte).pose) < 620.0: return      # devant la porte du hub, on est tranquille
 	if spawn > 0.0 or P.ens.size() >= mini(40, int((mini(20, 6 + int(P.t / 5.0)) + g * 2) * P.missions.furie())): return
 	spawn = randf_range(0.8, 1.6) / (1.0 + g * 0.06) / P.missions.furie()
 	var id := _tire({"moto": 10.0, "jeep": 5.0 if P.t > 20 or g > 0 else 0.0, "kami": 3.0 if g >= 1 else 0.0, "brute": 2.0 if g >= 3 else 0.0, "mort": 2.0 if g >= 4 else 0.0, "elite": 0.4 if g >= 6 else 0.0})
@@ -215,7 +216,7 @@ func _conduit(e: Engin, dt: float) -> void:
 			e.v *= 1.0 - minf(1.0, 1.5 * dt)
 			e.ch = 0.0
 			e.pense = 0.0
-	for o in P.objets(e.p, e.r):
+	for o in P.objets(e.p, e.r + (P.missions.rmax if P.missions else 0.0)):
 		var q := o.p.distance_to(e.p)
 		if o.r <= 0.0 or q >= o.r + e.r * 0.8: continue
 		if o.bar:

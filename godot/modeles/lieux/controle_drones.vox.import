@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://bown6tnj7r35e"
+path="res://.godot/imported/controle_drones.vox-3f6123cb9f065055ea3c210492026b06.res"
+
+[deps]
+
+source_file="res://modeles/lieux/controle_drones.vox"
+dest_files=["res://.godot/imported/controle_drones.vox-3f6123cb9f065055ea3c210492026b06.res"]
+
+[params]
+
+echelle=0.1

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://q0mb7tdiepc2"
+path="res://.godot/imported/grande_antenne.vox-624600f95fcf1adc81067675e143189b.res"
+
+[deps]
+
+source_file="res://modeles/lieux/grande_antenne.vox"
+dest_files=["res://.godot/imported/grande_antenne.vox-624600f95fcf1adc81067675e143189b.res"]
+
+[params]
+
+echelle=0.1

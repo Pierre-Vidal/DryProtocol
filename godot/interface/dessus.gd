@@ -52,9 +52,9 @@ func _draw() -> void:
 			var al := clampf((620.0 - d) / 160.0, 0, 1)
 			draw_string_outline(police, s - Vector2(150, 0), noms.get(id, ""), HORIZONTAL_ALIGNMENT_CENTER, 300, 24, 8, Color(0.11, 0.06, 0.035, al))
 			draw_string(police, s - Vector2(150, 0), noms.get(id, ""), HORIZONTAL_ALIGNMENT_CENTER, 300, 24, Color(Color("ffd84a"), al))
-		var q: Dictionary = P.hub.suite(P.boost, P.acquis)      # une flèche vers ce qu'il faut faire maintenant
-		if q.etape in ["mecano", "planches"] or (q.etape == "gens" and P.proche == ""): _fleche(q.p, Color("4fe0d4"))
-		if q.etape in ["gens", "partir"] and P.hub.sortie != Vector2.INF: _fleche(P.hub.sortie, Color("ffb02e"))
+		var q: Dictionary = P.hub.suite(P.boost, P.acquis, P.mission, P.faite)      # une flèche vers ce qu'il faut faire maintenant
+		if q.etape in ["mecano", "planches"] or (q.etape in ["gens", "rendre"] and P.proche == ""): _fleche(q.p, Color("4fe0d4"))
+		if q.etape in ["gens", "partir", "mission"] and P.hub.sortie != Vector2.INF: _fleche(P.hub.sortie, Color("ffb02e"))
 	for e in P.ens:
 		if e.id == "elite" or e.id == "bosst": _fleche(e.p, Color("ff3a20"))
 
@@ -72,8 +72,9 @@ func _fleche(p: Vector2, c: Color, toujours := false) -> void:
 		return
 	var a := (s - size / 2).angle()
 	var q := s.clamp(Vector2(46, 90), size - Vector2(46, 70))
-	if q.x < 380.0: q.y = clampf(q.y, 150.0, size.y - 180.0)              # pas sous les jauges ni sous le panneau de mission
-	elif q.x > size.x - 400.0: q.y = maxf(q.y, 215.0)
+	if q.x < 380.0: q.y = clampf(q.y, 150.0, size.y - 180.0)              # pas sous les jauges, ni sous le panneau de mission, ni sous la petite carte
+	elif q.x > size.x - 300.0 and P.aventure: q.y = maxf(q.y, 390.0)
+	elif absf(q.x - size.x / 2.0) < 330.0: q.y = maxf(q.y, 165.0)
 	for t in [[1.0, Color("1d0f09")], [0.72, c]]:
 		draw_set_transform(q, a, Vector2.ONE * t[0])
 		draw_colored_polygon(PackedVector2Array([Vector2(26, 0), Vector2(-14, -20), Vector2(-14, 20)]), t[1])

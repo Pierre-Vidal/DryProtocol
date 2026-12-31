@@ -1,0 +1,7 @@
+{
+	"parents": ["wagons/base"],
+	"peinture": ["#4a5560", "#4d6a6e", null],
+	"pieces": [
+		{"id": 2911, "brique": "chargement/energie/grande_batterie", "pos": [0, 1, 13]}
+	]
+}

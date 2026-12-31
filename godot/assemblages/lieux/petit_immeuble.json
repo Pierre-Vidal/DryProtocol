@@ -1,0 +1,6 @@
+{
+	"pieces": [
+		{"id": 2932, "brique": "lieux/ruines/petit_immeuble", "pos": [0, 0, 0], "miroir": false},
+		{"id": 2933, "brique": "lieux/ruines/gravats", "pos": [-24, -18, 0], "miroir": false, "taille": 0.8}
+	]
+}

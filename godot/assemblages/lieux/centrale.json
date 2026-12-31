@@ -1,0 +1,11 @@
+{
+	"pieces": [
+		{"id": 2913, "brique": "lieux/centrale/poste", "pos": [0, 22, 0]},
+		{"id": 2914, "brique": "lieux/centrale/bobine", "pos": [-58, 14, 0], "miroir": false},
+		{"id": 2915, "brique": "lieux/centrale/bobine", "pos": [58, 14, 0], "miroir": false},
+		{"id": 2916, "brique": "lieux/centrale/prise", "pos": [-22, -30, 0], "miroir": false},
+		{"id": 2917, "brique": "lieux/centrale/prise", "pos": [22, -30, 0], "miroir": false},
+		{"id": 2918, "brique": "lieux/commun/fut_bleu", "pos": [36, 30, 0], "miroir": false},
+		{"id": 2919, "brique": "lieux/objets/relais", "pos": [0, 24, 40], "miroir": false, "taille": 0.6}
+	]
+}

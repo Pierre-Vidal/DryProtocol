@@ -342,6 +342,7 @@ func nom_de(id: String) -> String:
 	if id == "depart": return "Départ du camion"
 	if id == "sortie": return "Sortie du hub"
 	if id == "reprise": return "Retour du camion"
+	if id == "controle": return "Contrôle des drones"
 	if Hub.personne(id): return Dialogues.de(id).nom
 	if id.begins_with("roc") and id.substr(3).is_valid_int(): return "Rocher %d" % (id.substr(3).to_int() + 1)
 	return Arbo.NOMS.get(id.get_file(), Arbo.joli(id))
@@ -371,7 +372,7 @@ func _remplit() -> void:
 		var i := liste.add_item(nom_de(id), images.get(id))
 		liste.set_item_metadata(i, id)
 		liste.set_item_tooltip(i, nom_de(id))
-		if not images.has(id) and id != "sortie" and not mini.file.has(id): mini.file.append("cab0" if id == "depart" else "cab" if id == "reprise" else id)
+		if not images.has(id) and id != "sortie" and not mini.file.has(id): mini.file.append("cab0" if id == "depart" else "cab" if id == "reprise" else "controle_drones" if id == "controle" else id)
 	if l.is_empty(): liste.add_item("Rien ici pour l'instant", null, false)
 
 

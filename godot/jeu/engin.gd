@@ -65,6 +65,7 @@ var ass := 0.0                 # assaut (option physique)
 var proie: Engin = null
 var bruit := 0.0
 var mission := false            # il fait partie d'une mission de l'aventure
+var special := false            # wagon transporté pour une mission : il ne tire pas et ne s'améliore pas
 
 # --- éléments ---
 var lent := 0.0

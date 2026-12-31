@@ -1,0 +1,13 @@
+{
+	"pieces": [
+		{"id": 2920, "brique": "lieux/station/boutique", "pos": [0, 40, 0]},
+		{"id": 2921, "brique": "lieux/station/auvent", "pos": [0, -8, 0]},
+		{"id": 2922, "brique": "lieux/garage/pompe", "pos": [-26, -8, 0], "miroir": false},
+		{"id": 2923, "brique": "lieux/garage/pompe", "pos": [0, -8, 0], "miroir": false},
+		{"id": 2924, "brique": "lieux/garage/pompe", "pos": [26, -8, 0], "miroir": false},
+		{"id": 2925, "brique": "lieux/station/totem", "pos": [-76, -14, 0], "miroir": false},
+		{"id": 2926, "brique": "lieux/garage/petite_pile_de_pneus", "pos": [52, 34, 0], "miroir": false},
+		{"id": 2927, "brique": "lieux/commun/fut_rouille", "pos": [-48, 34, 0], "miroir": false},
+		{"id": 2928, "brique": "decor/desert/epave", "pos": [74, 20, 0], "miroir": false}
+	]
+}

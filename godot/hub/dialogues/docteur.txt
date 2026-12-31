@@ -9,7 +9,14 @@ Le maître-nageur a démissionné. Enfin, je crois. Je ne l'ai pas revu.
 == Qu'est-il arrivé à ton bras ?
 Lequel ? Ah, celui-là ! Un accident de laboratoire.
 Le deuxième accident, c'était le bras neuf. Il tricote mieux que moi !
+== mission
+Il me faut des cobayes. Beaucoup de cobayes. Et je connais l'endroit parfait !
+Un lac d'acide, au sud. J'ai peut-être un peu débordé, un jour. Attire les pillards là-bas, et détruis-en quarante.
+L'acide va t'aider. Ne roule pas dedans. Enfin, si, et raconte-moi !
+== rappel
+Quarante pillards, autour du lac d'acide, au sud. Et prends des notes !
 == arme
+Quarante ! Quelles données ! Quelle odeur ! Tu as du talent pour la science.
 Mon pulvérisateur ? Pour de vraies expériences, en vrai, sur des vrais gens ?
 Oh, merci ! Prends-le ! Et note bien tout : la couleur, l'odeur, les cris.
 == au revoir

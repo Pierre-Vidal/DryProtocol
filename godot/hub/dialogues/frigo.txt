@@ -11,7 +11,13 @@ Depuis, je dors avec un bonnet. C'est le plus beau jour de ma vie, tous les jour
 D'un gros tuyau, sous le plancher. Il était déjà là quand je suis arrivé.
 Il ronronne la nuit. Je n'ai jamais cherché plus loin.
 …Tu crois que je devrais ?
+== mission
+Des motards ont volé mes bonbonnes d'azote. Trois ! Ma maison fond. J'ai vu une goutte.
+Ils se cachent près de la vieille usine d'azote, au nord. Détruis-les, et rapporte-moi mes bonbonnes.
+== rappel
+Trois voleurs, trois bonbonnes, près de l'usine d'azote. Dépêche-toi, le canapé dégèle.
 == arme
+Mes bonbonnes ! Aaah… de l'air froid. Tu es quelqu'un de bien. Et de froid, bientôt.
 Mon canon à azote ? Prends-le. Il gèle un camion en deux secondes.
 Ne lèche pas le canon. J'ai essayé.
 == au revoir

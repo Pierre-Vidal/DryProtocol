@@ -9,7 +9,13 @@ L'eau, c'était bien. Mais le pétrole, voyez-vous, on se bat encore pour lui.
 == On dit que vous êtes dangereux.
 On dit surtout que je suis ponctuel. On me rend ce qu'on me doit, à l'heure.
 Rassurez-vous : vous ne me devez rien. Pas encore.
+== mission
+Un certain Porte-crânes me vole mon pétrole. C'est impoli.
+Il a un fort, à l'est. Trouvez-le, et détruisez-le. Ne me racontez pas comment.
+== rappel
+Le Porte-crânes. Un fort, à l'est. Je suis patient, mais je compte les heures.
 == arme
+On m'a dit qu'il y avait eu… un accident. Quelle tristesse. Voici votre paiement.
 Un lance-barils. Première qualité. Ça roule, ça explose, c'est élégant.
 Je vous le prête. Vous vous souviendrez que c'était moi.
 == au revoir

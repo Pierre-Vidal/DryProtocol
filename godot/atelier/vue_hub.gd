@@ -144,14 +144,14 @@ func habille(n: Node3D, id: String) -> void:
 	m.name = "corps"
 	n.add_child(m)
 	var nom := ""
-	if id == "sortie":
+	if id in ["sortie", "controle"]:
 		var t := TorusMesh.new()
 		t.inner_radius = Hub.RSORTIE * V * 0.9
 		t.outer_radius = Hub.RSORTIE * V
 		t.ring_segments = 6
 		m.mesh = t
-		m.material_override = _uni(Color("ffb02e"))
-		nom = "SORTIE"
+		m.material_override = _uni(Color("ffb02e" if id == "sortie" else "ff4a30"))
+		nom = "SORTIE" if id == "sortie" else "CONTRÔLE DES DRONES"
 	else:
 		m.mesh = Figurine.modele("cab0" if id == "depart" else "cab" if id == "reprise" else id)
 		if id == "depart": nom = "DÉPART"

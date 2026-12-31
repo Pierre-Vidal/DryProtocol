@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://x5cd238xacb"
+path="res://.godot/imported/avion_casse.vox-36d790080b50867b4e1195b6664bddf8.res"
+
+[deps]
+
+source_file="res://modeles/lieux/avion_casse.vox"
+dest_files=["res://.godot/imported/avion_casse.vox-36d790080b50867b4e1195b6664bddf8.res"]
+
+[params]
+
+echelle=0.1

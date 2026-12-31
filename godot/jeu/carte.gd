@@ -1,26 +1,30 @@
 class_name Carte
 extends Terrain
-## La carte du mode aventure : 6 cases sur 4, de A1 à D6, séparées par des falaises.
-## Les maisons des gens sont toujours au même endroit (voir lieux.gd). Tout le reste est tiré au sort à chaque partie :
-## la route, les passages, la forme des falaises, les dunes et le décor. Une route de goudron traverse la carte ; ailleurs, c'est le sable.
+## La grande carte de l'aventure : 9 cases sur 6, de A1 à F9, séparées par des falaises.
+## Les endroits sont toujours à la même place (voir lieux.gd). Tout le reste est tiré au sort une fois par aventure :
+## les routes, les passages, la forme des falaises, les dunes et le décor. Trois routes de goudron partent de la porte du hub ; une seule mène à l'IA.
 
-const COLS := 6
-const LIGNES := 4
+const COLS := 9
+const LIGNES := 6
 const CASE := 2640.0
 const ORIGINE := Vector2(-COLS, -LIGNES) * CASE / 2.0
-const DEPART := Vector2i(0, 1)         # B1
+const DEPART := Vector2i(0, 3)         # D1 : la porte du hub
+const SUB := 4                         # la carte se découvre par petits carrés : 4 sur 4 dans chaque case
 const LARGEUR := 250.0                 # demi-largeur d'un passage
 const PAS_GRILLE := 60.0
 const NG := 45                         # points par côté dans la grille des pistes d'une case
 const LOIN := 300.0
+const PORTE := 215.0           # demi-largeur du creux où est une porte
 
 var est := {}                  # case -> places des passages vers la case de droite
 var sud := {}                  # case -> places des passages vers la case du dessous
 var noeuds := {}               # case -> milieu, où se rejoignent les chemins
-var etapes: Array[Vector2i] = []         # les cases que traverse la route, dans l'ordre
-var route := {}                # case -> le tracé de la route de goudron, là où elle passe
-var debut := {}                # case -> longueur de route avant cette case
-var cap_depart := 0.0
+var chemins: Array[Array] = []           # les cases que traverse chaque route, dans l'ordre
+var route := {}                # case -> [[tracé, longueur de route avant cette case]]
+var portes := {}               # case -> la porte creusée dans la falaise du haut
+var ia := 0                    # la route qui mène à l'IA
+var pose := Vector2.ZERO       # où le camion arrive, devant la porte du hub
+var cap_depart := PI / 2.0
 var pistes := []               # par case : [distance au chemin libre le plus proche, distance à la route], sur une grille
 var avance := {}               # case en cours de préparation
 var lieux := {}                # case -> identifiant du lieu
@@ -40,9 +44,13 @@ func _init(g := 0) -> void:
 		q[0].frequency = q[1]
 		q[0].fractal_octaves = 2
 	pistes.resize(COLS * LIGNES)
-	for id in Lieux.TOUS:
-		lieux[Lieux.TOUS[id].case] = id
-		milieux[Lieux.TOUS[id].case] = Lieux.centre(id)
+	for id in Lieux.ENDROITS:
+		lieux[Lieux.ENDROITS[id].case] = id
+		milieux[Lieux.ENDROITS[id].case] = Lieux.centre(id)
+	for c: Vector2i in [DEPART] + Lieux.BOUTS:
+		portes[c] = coin(c) + Vector2(0.5 * CASE, 430.0)
+		milieux[c] = portes[c] + Vector2(0, 330.0)
+	pose = portes[DEPART] + Vector2(0, 330.0)
 	for t in Lieux.RIGOLES:
 		rigoles.append_array([t[0], t[1]])
 		rigoles_l.append(t[2])
@@ -67,9 +75,20 @@ static func coin(c: Vector2i) -> Vector2:
 	return ORIGINE + Vector2(c) * CASE
 
 
+## Le petit carré de la carte où se trouve ce point.
+static func sous_case(p: Vector2) -> Vector2i:
+	return Vector2i(((p - ORIGINE) / CASE * SUB).floor())
+
+
+## Pas de passage dans la falaise où une porte est creusée.
+func _fermee(a: Vector2i, b: Vector2i) -> bool:
+	return a.x == b.x and portes.has(Vector2i(a.x, maxi(a.y, b.y)))
+
+
 func _tire_passages() -> void:
 	var al := RandomNumberGenerator.new()
 	al.seed = graine
+	ia = al.randi() % Lieux.BOUTS.size()
 	for x in COLS:
 		for y in LIGNES:
 			var c := Vector2i(x, y)
@@ -83,7 +102,7 @@ func _tire_passages() -> void:
 		var c: Vector2i = pile[-1]
 		var l := []
 		for v: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
-			if dedans(c + v) and not vues.has(c + v): l.append(c + v)
+			if dedans(c + v) and not vues.has(c + v) and not _fermee(c, c + v): l.append(c + v)
 		if l.is_empty():
 			pile.pop_back()
 			continue
@@ -92,85 +111,89 @@ func _tire_passages() -> void:
 		pile.append(d)
 		_cote(c, d).append(al.randf_range(0.27, 0.73) * CASE)
 	_tire_etapes(al)
-	for i in etapes.size() - 1:
-		var l := _cote(etapes[i], etapes[i + 1])
-		if l.is_empty(): l.append(al.randf_range(0.3, 0.7) * CASE)
+	for t in chemins:
+		for i in t.size() - 1:
+			var l := _cote(t[i], t[i + 1])
+			if l.is_empty(): l.append(al.randf_range(0.3, 0.7) * CASE)
 	# chaque maison a au moins un passage vers le milieu de la carte
 	for c: Vector2i in lieux:
-		var l := _cote(c, c + (Vector2i.DOWN if c.y * 2 < LIGNES else Vector2i.UP))
-		if l.is_empty(): l.append(al.randf_range(0.3, 0.7) * CASE)
+		var d := c + (Vector2i.DOWN if c.y * 2 < LIGNES else Vector2i.UP)
+		var l := _cote(c, d)
+		if l.is_empty() and not _fermee(c, d): l.append(al.randf_range(0.3, 0.7) * CASE)
 	# puis d'autres passages au hasard, pour avoir le choix
 	for x in COLS:
 		for y in LIGNES:
 			var c := Vector2i(x, y)
 			for v: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
-				if not dedans(c + v): continue
+				if not dedans(c + v) or _fermee(c, c + v): continue
 				var l := _cote(c, c + v)
-				if al.randf() < (0.6 if l.is_empty() else 0.2):
+				if al.randf() < (0.62 if l.is_empty() else 0.2):
 					var q := al.randf_range(0.27, 0.73) * CASE
 					if l.is_empty() or absf(l[0] - q) > LARGEUR * 4.0: l.append(q)
 
 
-## Les cases de la route, au hasard : du départ jusqu'au bord droit, sans passer chez les gens.
+## Les cases des trois routes, au hasard : de la porte du hub jusqu'à chaque bout, sans traverser les endroits. Elles partent ensemble, puis se séparent.
 func _tire_etapes(al: RandomNumberGenerator) -> void:
 	var cout := {}
 	for x in COLS:
 		for y in LIGNES:
 			if not lieux.has(Vector2i(x, y)): cout[Vector2i(x, y)] = 0.15 + 6.0 * pow(al.randf(), 2.0)
-	var d := {DEPART: 0.0}
-	var de := {}
-	var f := [DEPART]
-	while not f.is_empty():
-		f.sort_custom(func(a, b): return d[a] < d[b])
-		var c: Vector2i = f.pop_front()
-		if c.x == COLS - 1:
-			etapes = [c]
-			while etapes[0] != DEPART: etapes.push_front(de[etapes[0]])
-			return
-		for v: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
-			var n := c + v
-			if not cout.has(n) or d.get(n, INF) <= d[c] + cout[n]: continue
-			d[n] = d[c] + cout[n]
-			de[n] = c
-			if not f.has(n): f.append(n)
+	for bout: Vector2i in Lieux.BOUTS:
+		var d := {DEPART: 0.0}
+		var de := {}
+		var f := [DEPART]
+		while not f.is_empty():
+			f.sort_custom(func(a, b): return d[a] < d[b])
+			var c: Vector2i = f.pop_front()
+			if c == bout: break
+			if c in Lieux.BOUTS: continue
+			for v: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
+				var n := c + v
+				if not cout.has(n) or _fermee(c, n) or d.get(n, INF) <= d[c] + cout[n]: continue
+				d[n] = d[c] + cout[n]
+				de[n] = c
+				if not f.has(n): f.append(n)
+		var t := [bout]
+		while t[0] != DEPART: t.push_front(de[t[0]])
+		chemins.append(t)
+		for c in t: cout[c] = minf(cout[c], 0.8)
 
 
-## La route de goudron : elle entre par la gauche, passe au départ et va jusqu'au bord droit.
+## Les routes de goudron : elles sortent de la porte du hub et finissent chacune devant une porte.
 func _tire_route() -> void:
-	var l := etapes
-	var s := 0.0
-	for i in l.size():
-		var c := l[i]
-		# d'un passage à l'autre en une seule courbe, bien droite dans les passages
-		var a := {"p": coin(c) + Vector2(0, 0.5) * CASE, "n": Vector2.RIGHT}
-		var b := {"p": coin(c) + Vector2(1, 0.5) * CASE, "n": Vector2.LEFT}
-		if i > 0: a = passages(c).filter(func(q): return q.vers == l[i - 1])[0]
-		if i < l.size() - 1: b = passages(c).filter(func(q): return q.vers == l[i + 1])[0]
-		var r := PackedVector2Array()
-		for k in 41:
-			r.append((a.p as Vector2).bezier_interpolate(a.p + a.n * 950.0, b.p + b.n * 950.0, b.p, k / 40.0))
-		route[c] = r
-		debut[c] = s
-		for k in 40: s += r[k].distance_to(r[k + 1])
-	var r: PackedVector2Array = route[DEPART]
-	var k := 1
-	while k < 24 and r[k].x < coin(DEPART).x + 850.0: k += 1
-	noeuds[DEPART] = r[k]
-	cap_depart = (r[k + 1] - r[k - 1]).angle()
+	var faits := {}
+	for l in chemins:
+		var s := 0.0
+		for i in l.size():
+			var c: Vector2i = l[i]
+			# d'un passage à l'autre en une seule courbe, bien droite dans les passages
+			var a := {"p": portes[DEPART], "n": Vector2.DOWN}
+			var b := {"p": portes[l[-1]], "n": Vector2.DOWN}
+			if i > 0: a = passages(c).filter(func(q): return q.vers == l[i - 1])[0]
+			if i < l.size() - 1: b = passages(c).filter(func(q): return q.vers == l[i + 1])[0]
+			var r := PackedVector2Array()
+			for k in 41:
+				r.append((a.p as Vector2).bezier_interpolate(a.p + a.n * 950.0, b.p + b.n * 950.0, b.p, k / 40.0))
+			var cle := [a.p, b.p]
+			if not faits.has(cle):
+				faits[cle] = true
+				if not route.has(c): route[c] = []
+				route[c].append([r, s])
+			for k in 40: s += r[k].distance_to(r[k + 1])
 
 
 ## Au ras de la route : x, distance à son milieu ; y, longueur depuis le début (pour les bandes).
 func _goudron(p: Vector2) -> Vector2:
 	var c := case_de(p)
-	if not route.has(c): return Vector2(LOIN, 0)
-	var r: PackedVector2Array = route[c]
-	var s: float = debut[c]
 	var out := Vector2(LOIN, 0)
-	for i in r.size() - 1:
-		var q := Geometry2D.get_closest_point_to_segment(p, r[i], r[i + 1])
-		var d := p.distance_to(q)
-		if d < out.x: out = Vector2(d, s + q.distance_to(r[i]))
-		s += r[i].distance_to(r[i + 1])
+	for t in route.get(c, []):
+		var r: PackedVector2Array = t[0]
+		var s: float = t[1]
+		for i in r.size() - 1:
+			var q := Geometry2D.get_closest_point_to_segment(p, r[i], r[i + 1])
+			var d := p.distance_to(q)
+			if d < out.x: out = Vector2(d, s + q.distance_to(r[i]))
+			s += r[i].distance_to(r[i + 1])
 	return out
 
 
@@ -222,6 +245,27 @@ func vers(p: Vector2, but: Vector2) -> Vector2:
 	return bon
 
 
+## Le chemin à suivre jusqu'à ce point, de passage en passage. C'est lui qu'on dessine sur la carte.
+func chemin_vers(p: Vector2, but: Vector2) -> PackedVector2Array:
+	var l := PackedVector2Array([p])
+	var c := case_de(p)
+	var fin := case_de(but)
+	while c != fin and dedans(c) and dedans(fin) and l.size() < 60:
+		var bon := {}
+		var d := INF
+		for q in passages(c):
+			var e: float = loin_de(q.vers, fin) * 100000.0 + l[-1].distance_to(q.p)
+			if e < d:
+				d = e
+				bon = q
+		if bon.is_empty(): break
+		l.append(bon.p)
+		c = bon.vers
+		if c != fin: l.append(noeuds[c])
+	l.append(but)
+	return l
+
+
 ## Distance au bâtiment du lieu de cette case.
 func ecart_lieu(p: Vector2) -> float:
 	var c := case_de(p)
@@ -233,11 +277,11 @@ func _peint(p: Vector2) -> float:
 	var c := case_de(p)
 	if not milieux.has(c): return -1.0
 	var q: Vector2 = p - milieux[c]
-	match lieux[c]:
-		"azo":
+	match lieux.get(c, ""):
+		"usine":
 			var r := q.length() + courbe.get_noise_2d(p.x * 6.0, p.y * 6.0) * 70.0
-			if r < 135.0: return 4.0
-		"gaz":
+			if r < 190.0: return 4.0
+		"cimetiere":
 			var z := Lieux.PISTE
 			if not z.has_point(q): return -1.0
 			var m := z.get_center()
@@ -245,7 +289,7 @@ func _peint(p: Vector2) -> float:
 			if absf(absf(q.x - m.x) - z.size.x / 2.0 + 70.0) < 36.0 and fmod(absf(q.y - m.y) + 6.0, 36.0) < 13.0 and absf(q.y - m.y) < 92.0: return 1.4
 			if absf(absf(q.y - m.y) - z.size.y / 2.0 + 10.0) < 6.5: return 1.4
 			return 1.0
-		"aci":
+		"lac":
 			for i in rigoles_l.size():
 				if q.distance_to(Geometry2D.get_closest_point_to_segment(q, rigoles[i * 2], rigoles[i * 2 + 1])) < rigoles_l[i] + courbe.get_noise_2d(p.x * 5.0, p.y * 5.0) * 14.0: return 3.0
 	return -1.0
@@ -293,8 +337,9 @@ func _traits(c: Vector2i) -> Array:
 	for q in passages(c):
 		var l := trace(c, q, 26)
 		for i in range(1, l.size()): out.append([l[i - 1], l[i], false])
-	var r: PackedVector2Array = route.get(c, PackedVector2Array())
-	for i in range(1, r.size()): out.append([r[i - 1], r[i], true])
+	for t in route.get(c, []):
+		var r: PackedVector2Array = t[0]
+		for i in range(1, r.size()): out.append([r[i - 1], r[i], true])
 	return out
 
 
@@ -379,6 +424,14 @@ func falaise(x: float, y: float) -> float:
 			f = maxf(f, _mur(absf(dy + ond), x - c.x * CASE, sud.get(c, []), ep))
 	if x < 0.0 or y < 0.0 or x > COLS * CASE or y > LIGNES * CASE:
 		return 1.0
+	var ici := Vector2i(int(x / CASE), int(y / CASE))
+	if portes.has(ici):        # la falaise est bien droite autour d'une porte, avec un creux pour la loger
+		var q: Vector2 = Vector2(x, y) + ORIGINE - portes[ici]
+		var l := maxf(absf(q.x), absf(q.y + 100.0))
+		if l < 700.0:
+			var mur := clampf((-q.y + 30.0 + absf(courbe.get_noise_2d(x * 2.0, 40.0)) * 60.0 * smoothstep(PORTE, PORTE + 90.0, absf(q.x))) / 60.0, 0.0, 1.0)
+			if q.y > -110.0: mur *= smoothstep(PORTE - 30.0, PORTE + 30.0, absf(q.x))
+			f = lerpf(f, mur, smoothstep(700.0, 520.0, l))
 	if f < 1.0:                # quelques plateaux de roche, loin des pistes
 		var n := rochers.get_noise_2d(x, y)
 		if n > 0.36:

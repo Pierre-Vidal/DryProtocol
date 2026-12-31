@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://dmwylgmg64fb3"
+path="res://.godot/imported/batterie.vox-df776791efcbbc9f2b833e8dd60c5f9e.res"
+
+[deps]
+
+source_file="res://modeles/wagons/batterie.vox"
+dest_files=["res://.godot/imported/batterie.vox-df776791efcbbc9f2b833e8dd60c5f9e.res"]
+
+[params]
+
+echelle=0.1

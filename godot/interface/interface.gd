@@ -34,6 +34,8 @@ var ban := VBoxContainer.new()
 var ban_t := 0.0
 var cartes := GridContainer.new()
 var plan := Plan.new()
+var petit := Plan.new()        # la petite carte, en haut à droite
+var sable := ColorRect.new()   # le voile de sable qui cache les changements de lieu
 var but := PanelContainer.new()          # la mission en cours
 var j_but: Jauge
 var parole: Parole                       # l'écran de dialogue
@@ -71,6 +73,7 @@ func _ready() -> void:
 	_plan()
 	_parle()
 	_sortie()
+	_film()
 
 
 func _police(p: int) -> Font:
@@ -164,7 +167,9 @@ func _ecran(nom: String, sombre := true) -> VBoxContainer:
 
 func montre(nom: String) -> void:
 	for e in ecrans: ecrans[e].visible = e == nom
-	ath.visible = not nom in ["menu", "garage", "carte", "parle", "sortie"]
+	ath.visible = not nom in ["menu", "garage", "carte", "parle", "sortie", "film"]
+	dessus.visible = nom != "film"
+	if nom == "film": txt.film.text = ""
 	t_ouvert = Time.get_ticks_msec()
 	if nom != "":
 		ban.modulate.a = 0.0
@@ -316,10 +321,10 @@ func _fin() -> void:
 
 
 func ouvre_fin(P: Partie, nouveau_record: bool, bourse := 0) -> void:
-	txt.titre_fin.texte = "Léviathan abattu" if P.gagne else "Convoi détruit"
-	txt.sous_fin.text = ("La route est à toi." if P.gagne else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "") + ("\n+%d pièces, tu en as %d à dépenser chez le mécano." % [int(P.argent), bourse] if P.paye else "\nL'accès direct au boss ne rapporte pas d'argent.")
+	txt.titre_fin.texte = "L'IA est vaincue" if P.gagne and P.ia else "Léviathan abattu" if P.gagne else "Convoi détruit"
+	txt.sous_fin.text = ("Le désert est libre." if P.gagne and P.ia else "La route est à toi." if P.gagne else "Tes wagons sont perdus, mais tes armes gagnées et ta mission restent." if P.aventure or P.ia else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "") + ("\n+%d pièces, tu en as %d à dépenser chez le mécano." % [int(P.argent), bourse] if P.paye else "\nL'accès direct au boss ne rapporte pas d'argent.")
 	for c in txt.stats.get_children() + txt.degats.get_children(): c.queue_free()
-	for q in [[Outil.duree(P.t), "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]] + ([[str(P.vues.size()), "cases visitées"], ["%d / %d" % [P.missions.faites(), Lieux.TOUS.size()], "missions"]] if P.aventure else []):
+	for q in [[Outil.duree(P.t), "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]] + ([["%d / %d" % [P.missions.trouves.size(), Lieux.ENDROITS.size() + Lieux.BOUTS.size()], "endroits trouvés"], ["%d / %d" % [P.acquis.size(), Lieux.TOUS.size()], "armes gagnées"]] if P.aventure else []):
 		var b := VBoxContainer.new()
 		for l in [ecrit(q[0], 46, OS_, gras), ecrit(q[1], 20, Color("e8c99a"))]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -337,7 +342,7 @@ func ouvre_fin(P: Partie, nouveau_record: bool, bourse := 0) -> void:
 		var c := ecrit(str(roundi(P.degats_par[id])), 20)
 		c.custom_minimum_size.x = 100
 		_rang(txt.degats, [n, j, c])
-	txt.suite.visible = P.gagne
+	txt.suite.visible = P.gagne and not P.ia
 	montre("fin")
 
 
@@ -404,7 +409,7 @@ func _plan() -> void:
 	var v := _ecran("carte")
 	v.add_child(titre("La carte", 7))
 	plan.police = gras
-	plan.custom_minimum_size = Vector2(1060, 690)
+	plan.custom_minimum_size = Vector2(1090, 720)
 	plan.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	plan.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(plan)
@@ -418,47 +423,63 @@ func _parle() -> void:
 	ecrans.parle.add_child(parole)
 
 
-## Grand désert : quelqu'un propose sa mission, ou donne son wagon.
-func ouvre_parle(P: Partie, id: String) -> void:
-	var l: Dictionary = Lieux.TOUS[id]
-	var M := P.missions
-	var fini: bool = M.etat[id] == Missions.A_RENDRE
-	parole.ouvre(l.gens, l.nom, l.lieu)
-	if fini: parole.parle([l.merci], ["Merci !"], id, "Tu reçois")
-	else:
-		var d := [l.bonjour, l.demande]
-		if M.active != "": d.append("(Tu laisseras tomber la mission de %s.)" % Lieux.TOUS[M.active].nom)
-		parole.parle(d, ["J'accepte", "Plus tard"], id, "Ta récompense")
-	montre("parle")
-
-
-# ---------------- la porte du hub ----------------
+# ---------------- la porte de l'IA ----------------
 func _sortie() -> void:
 	var v := _ecran("sortie")
-	v.add_child(titre("En route", 9))
+	v.add_child(titre("La porte de l'IA", 9, Color("ff6a4a")))
 	txt.sortie = VBoxContainer.new()
 	txt.sortie.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(txt.sortie)
-	for q in [["La route", "route_hub", ROUGE, "Survis quatre minutes, puis abats le Léviathan."], ["Le grand désert", "desert_hub", Color("177d77"), "Explore une carte différente à chaque fois, avec des missions."], ["Rester au hub", "rester", Color("5a2d1c"), ""]]:
+	for q in [["Entrer et l'affronter", "combat_ia", ROUGE], ["Pas encore", "rester", Color("177d77")]]:
 		var b := bouton(q[0], q[1], q[2], 30)
 		b.custom_minimum_size = Vector2(420, 0)
 		_rang(v, [b])
-		if q[3] != "":
-			var e := ecrit(q[3], 20, Color("e8c99a"))
-			e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			v.add_child(e)
 
 
-func ouvre_sortie(remorque: String) -> void:
+func ouvre_sortie(P: Partie) -> void:
 	for c in txt.sortie.get_children(): c.queue_free()
-	if remorque != "":
-		var p := Portrait.neuf(remorque, 1, Vector2i(300, 200))
-		p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		txt.sortie.add_child(p)
-	var e := ecrit("Tu pars avec : " + Reglages.REM[remorque].nom if remorque != "" else "Aucun wagon accroché : tu choisiras ton arme au départ.", 24, OS_, gras)
-	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	txt.sortie.add_child(e)
+	var p := Portrait.neuf("bosst", 1, Vector2i(420, 260))
+	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	txt.sortie.add_child(p)
+	var n := P.rem.filter(func(s): return not s.special).size()
+	for q in [["Derrière cette porte, l'IA t'attend avec son Léviathan.", 26, gras], ["Tu as %d wagon%s armé%s. Si tu perds, ton convoi est perdu." % [n, "s" if n > 1 else "", "s" if n > 1 else ""], 22, null]]:
+		var e := ecrit(q[0], q[1], OS_, q[2])
+		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		txt.sortie.add_child(e)
 	montre("sortie")
+
+
+# ---------------- le petit film du début ----------------
+func _film() -> void:
+	var f := _ecran("film", false).get_parent()
+	for haut in [true, false]:
+		var b := ColorRect.new()
+		b.color = ENCRE
+		b.set_anchors_preset(Control.PRESET_TOP_WIDE if haut else Control.PRESET_BOTTOM_WIDE)
+		if haut: b.offset_bottom = 96
+		else: b.offset_top = -124
+		b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		f.add_child(b)
+	txt.film = ecrit("", 28, OS_, gras)
+	txt.film.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	txt.film.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	txt.film.offset_top = -88
+	f.add_child(txt.film)
+	var p := ecrit("Entrée : passer", 18, Color("a98a66"))
+	p.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
+	p.offset_left = -160
+	p.offset_top = -34
+	f.add_child(p)
+	sable.color = Color("d9a05f", 0.0)
+	sable.set_anchors_preset(Control.PRESET_FULL_RECT)
+	sable.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	racine.add_child(sable)
+
+
+func sous_titre(t: String) -> void:
+	txt.film.text = t
+	txt.film.modulate.a = 0.0
+	create_tween().tween_property(txt.film, "modulate:a", 1.0, 0.5)
 
 
 # ---------------- tableau de bord ----------------
@@ -499,18 +520,26 @@ func _ath() -> void:
 	hd.add_child(bouton("Pause", "pause", Color("2c1810"), 18))
 	for b: Button in hd.get_children(): b.focus_mode = Control.FOCUS_NONE
 	_coin(hd, Control.PRESET_TOP_RIGHT, Rect2(-460, 26, 440, 50))
-	# la mission en cours, à droite
+	petit.mini = true
+	petit.police = gras
+	petit.clip_contents = true
+	_coin(petit, Control.PRESET_TOP_RIGHT, Rect2(-256, 88, 236, 236))
+	txt.case = _ombre(ecrit("", 20, OS_, gras))
+	txt.case.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_coin(txt.case, Control.PRESET_TOP_RIGHT, Rect2(-296, 328, 316, 28))
+	# la mission en cours, en haut au milieu
 	but.add_theme_stylebox_override("panel", boite(Color(ENCRE, 0.72), ENCRE, 6, 5))
 	var bv := VBoxContainer.new()
 	bv.add_theme_constant_override("separation", 5)
 	txt.but_nom = ecrit("", 23, Color("ffd84a"), gras)
 	txt.but_texte = ecrit("", 19)
 	txt.but_texte.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	txt.but_texte.custom_minimum_size.x = 300
-	j_but = Jauge.neuve(300, 10, Color("ffd84a"))
+	txt.but_texte.custom_minimum_size.x = 500
+	for q: Label in [txt.but_nom, txt.but_texte]: q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	j_but = Jauge.neuve(500, 10, Color("ffd84a"))
 	for c in [txt.but_nom, txt.but_texte, j_but]: bv.add_child(c)
 	but.add_child(bv)
-	_coin(but, Control.PRESET_TOP_RIGHT, Rect2(-364, 92, 344, 0))
+	_coin(but, Control.PRESET_CENTER_TOP, Rect2(-275, 22, 550, 0))
 	# cabine et nitro, en bas à gauche
 	var g := VBoxContainer.new()
 	g.add_theme_constant_override("separation", 7)
@@ -555,6 +584,7 @@ func maj(P: Partie, dt: float) -> void:
 	m.set_shader_parameter("tempete", P.temp_v)
 	m.set_shader_parameter("temps", P.rt)
 	m.set_shader_parameter("taille", racine.size)
+	if P.film == false: sable.color.a = maxf(0.0, sable.color.a - dt * 0.8)
 	ban_t -= dt
 	ban.modulate.a = clampf(minf(ban_t * 2.0, (3.2 - ban_t) * 7.0), 0, 1)
 	if not ath.visible: return
@@ -565,28 +595,40 @@ func maj(P: Partie, dt: float) -> void:
 	txt.argent.text = "%d pièces" % int(P.argent)
 	txt.argent.visible = P.paye
 	txt.b_carte.visible = P.aventure
-	txt.temps.text = Carte.nom(P.ici) if P.aventure else Outil.duree(P.t)
+	txt.temps.text = Outil.duree(P.t)
+	txt.temps.visible = not P.aventure and P.hub == null and not P.ia
+	petit.visible = P.aventure
+	txt.case.visible = P.aventure
+	if P.aventure:
+		var id := Lieux.dans(P.ici)
+		txt.case.text = Carte.nom(P.ici) + (", " + Lieux.ENDROITS[id].nom if P.missions.trouves.has(id) else "")
 	txt.but.visible = P.boss.is_empty()
 	txt.but.text = "Boss dans " + Outil.duree(maxf(0, Reglages.TBOSS - tc)) if tc < Reglages.TBOSS else ""
-	if P.aventure: txt.but.text = "%d mission%s sur %d" % [P.missions.faites(), "s" if P.missions.faites() > 1 else "", Lieux.TOUS.size()]
+	if P.aventure or P.ia: txt.but.text = ""
 	var h := P.hub != null
 	for q: Control in [j_xp, txt.niveau, txt.epaves]: q.visible = not h
 	txt.b_parle.visible = h and P.proche != ""
 	if h:
-		txt.temps.text = "Le hub"
 		txt.but.text = ""
 		if txt.b_parle.visible: txt.b_parle.text = ("Parler à %s (%s)" % [dessus.noms.get(P.proche, ""), touche(KEY_E)]).replace(" à Le ", " au ")
 		var g := P.hub.gens.keys().filter(func(i): return i != Hub.MECANO)
 		var a := g.filter(func(i): return P.acquis.has(i)).size()
-		var q := P.hub.suite(P.boost, P.acquis)
+		var q := P.hub.suite(P.boost, P.acquis, P.mission, P.faite)
 		match q.etape:
 			"mecano": _but("Un camion tout cassé", "Suis la route jusqu'au garage, et parle au mécano.")
 			"planches": _but("Casse les planches", "Prends de l'élan et fonce dedans avec le boost : Espace.")
-			"gens": _but("Va voir %s" % dessus.noms.get(q.qui, ""), "Il te manque %d arme%s sur %d. La grande porte est ouverte : pars quand tu veux." % [g.size() - a, "s" if g.size() - a > 1 else "", g.size()])
-			_: _but("À l'aventure !", "Tu as toutes les armes. Passe la grande porte.")
+			"gens": _but("Va voir %s" % dessus.noms.get(q.qui, ""), "Il donne son arme contre une mission. Tu en as %d sur %d. La grande porte est ouverte : pars quand tu veux." % [a, g.size()])
+			"mission": _but("Mission " + Lieux.du(dessus.noms.get(q.qui, "")), Lieux.TOUS[q.qui].but + ". Passe la grande porte.")
+			"rendre": _but("Mission réussie", "Va voir %s : une arme t'attend." % dessus.noms.get(q.qui, ""))
+			_: _but("Tu as toutes les armes !", "Passe la grande porte et trouve la route qui mène à l'IA.")
 		txt.but_nom.text = txt.but_nom.text.replace(" Le ", " le ")
 		j_but.visible = q.etape == "gens"
 		j_but.part = a / maxf(1.0, g.size())
+		var z := P.essaim.panneau() if P.essaim else []
+		if not z.is_empty():
+			_but(z[0], z[1])
+			j_but.visible = true
+			j_but.part = clampf(z[2], 0, 1)
 	but.visible = P.aventure or h
 	if P.aventure:
 		var q := P.missions.resume()
@@ -673,7 +715,7 @@ func _banniere() -> void:
 ## petit : le nom d'un lieu, en haut, sans cacher l'action.
 func annonce(t: String, s: String, petit := false) -> void:
 	txt.ban.bloc = 5.0 if petit else 9.0
-	ban.offset_top = 122.0 if petit else 210.0
+	ban.offset_top = 172.0 if petit else 230.0
 	txt.ban.texte = t
 	txt.ban2.text = s
 	ban_t = 3.2

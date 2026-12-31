@@ -110,9 +110,9 @@ func _ready() -> void:
 	cubes = Lot.neuf(self, cube, 3600, _shader("cubes"), true)
 	voiles = Lot.neuf(self, cube, 700, _shader("voile", 2), true)
 	traits = Lot.neuf(self, cube, 900, _shader("cubes"), true)
-	for q in [["balle", 420], ["balle_e", 420], ["obus", 60], ["roquette", 90], ["lame", 40], ["glacon", 120], ["xp1", 300], ["xp5", 300], ["caisse", 12], ["bidon", 30], ["drone", 48], ["mine", 100], ["fut", 40], ["bonbonne", 8], ["tole", 12], ["fanion", 24]]\
+	for q in [["balle", 420], ["balle_e", 420], ["obus", 60], ["roquette", 90], ["lame", 40], ["glacon", 120], ["xp1", 300], ["xp5", 300], ["caisse", 12], ["bidon", 30], ["drone", 48], ["mine", 100], ["fut", 40], ["bonbonne", 8], ["helice", 12], ["fanion", 24]]\
 		+ (Vie.SORTES.keys() + ["virevoltant", "pales"]).map(func(n): return [n, 48]):
-		lots[q[0]] = Lot.neuf(self, Figurine.modele(q[0]), q[1], null, false, q[0] in ["caisse", "bidon", "drone", "fut", "obus", "bonbonne", "tole", "fanion"] or Vie.SORTES.has(q[0]) or q[0] in ["virevoltant", "pales"])
+		lots[q[0]] = Lot.neuf(self, Figurine.modele(q[0]), q[1], null, false, q[0] in ["caisse", "bidon", "drone", "fut", "obus", "bonbonne", "helice", "fanion"] or Vie.SORTES.has(q[0]) or q[0] in ["virevoltant", "pales"])
 
 
 func _shader(nom: String, ordre := 0) -> ShaderMaterial:
@@ -145,8 +145,9 @@ func branche(partie: Partie) -> void:
 func _zoom_voulu() -> float:
 	if P.mode == "menu":
 		return 1.5
+	if P.film: return 0.98
 	if P.hub: return 0.92 - 0.16 * P.regard if P.boost else 1.12 - 0.34 * P.regard
-	return 0.84 if not P.boss.is_empty() else 1.0 - P.rem.size() * 0.016
+	return 0.84 if not P.boss.is_empty() else 1.0 - (P.rem.size() + 2.0 * int(P.aventure)) * 0.016
 
 
 # ---------------- image ----------------
@@ -267,15 +268,13 @@ func _vehicules() -> void:
 		f.rotation.z += -c.vr * 0.018
 		f.etat(Color(0, 0, 0, 0), 1.0 if c.fl > 0 else 0.0)
 	var av := null if c.mort else c
+	for s in P.gares:              # garés près de la grande porte du hub
+		if s.p.distance_to(P.cam) < P.vue_r + 200.0: _wagon(s)
 	for s in P.rem:
 		if s.explose:
 			av = null
 			continue
-		var f := _fig(s)
-		var n := Figurine.etage(s.lv)
-		f.habille(s.id + n, s.id + n, ("t" + s.id + n) if Reglages.REM[s.id].has("tour") else "", 4, 17, s.id == "sci")
-		f.place(s.p, absf(sin(P.rt * 15.0 + s.em * 0.02 + s.d * 0.01)) * 0.6, s.a, s.ta)
-		f.etat(Color(0.05, 0.04, 0.035, 0.6 if s.ko > 0 else 0.0), 1.0 if s.fl > 0 else 0.0, 0.0 if s.ko > 0 else 1.0)
+		var f := _wagon(s)
 		if s.id == "sci":
 			var r: float = s.st.r / 44.0
 			for i in 2:
@@ -319,7 +318,7 @@ func _vehicules() -> void:
 
 func _decor() -> void:
 	var la := {}
-	for o in P.objets(P.cam, P.vue_r + 160 * (P.hub.tmax if P.hub else 1.0)):
+	for o in P.objets(P.cam, P.vue_r + 160 * (P.hub.tmax if P.hub else 3.0 if P.aventure else 1.0)):
 		if o.id == "" or o.p.distance_to(P.cam) > P.vue_r + 160 * maxf(1.0, o.t): continue
 		la[o] = true
 		var m: MeshInstance3D = decor.get(o)
@@ -340,6 +339,15 @@ func _decor() -> void:
 		if not la.has(o):
 			decor[o].queue_free()
 			decor.erase(o)
+
+
+func _wagon(s: Engin) -> Figurine:
+	var f := _fig(s)
+	var n := "" if s.special else Figurine.etage(s.lv)
+	f.habille(s.id + n, s.id + n, ("t" + s.id + n) if not s.special and Reglages.REM[s.id].has("tour") else "", 4, 17, s.id == "sci")
+	f.place(s.p, absf(sin(P.rt * 15.0 + s.em * 0.02 + s.d * 0.01)) * 0.6 if s.v > 5.0 else 0.0, s.a, s.ta)
+	f.etat(Color(0.05, 0.04, 0.035, 0.6 if s.ko > 0 else 0.0), 1.0 if s.fl > 0 else 0.0, 0.0 if s.ko > 0 else 1.0)
+	return f
 
 
 ## Une personne debout : elle se tourne vers le camion, et saute sur place pour faire signe.
@@ -364,13 +372,24 @@ func _personne(cle: String, modele: String, p: Vector2, cap: float, signe: bool)
 func _hub() -> void:
 	for id in P.hub.gens:
 		var q: Dictionary = P.hub.gens[id]
-		_personne(id, q.gens, q.p, q.a, P.proche == id or (not P.boost if id == Hub.MECANO else not P.acquis.has(id)))
+		_personne(id, q.gens, q.p, q.a, P.proche == id or (not P.boost if id == Hub.MECANO else P.mission == id if P.faite else not P.acquis.has(id) and P.mission != id))
 	for q in P.hub.objets:
 		if q.id == "ruche": _abeilles(Vector2(q.x, q.y), q.get("t", 1.0))
 		elif q.id == "moulin": _pales(q)
 	_vie()
+	if P.essaim: _essaim()
 	if P.hub.sortie != Vector2.INF and P.hub.sortie.distance_to(P.cam) < P.vue_r + 200.0:
 		for i in 3: _rond(P.hub.sortie, Hub.RSORTIE * (0.4 + 0.6 * fposmod(P.rt * 0.5 + i / 3.0, 1.0)), Color(1.0, 0.72, 0.2, 0.85), 1, 0.06, 1.4)
+
+
+## Les drones qui gardent la route de la Reine, et leurs rayons.
+func _essaim() -> void:
+	var E := P.essaim
+	if E.c.distance_to(P.cam) > P.vue_r + 1700.0: return
+	for q in E.drones: lots.drone.pose(Transform3D(Figurine.cap3(q.a) * Basis.from_scale(Vector3.ONE * 1.25), Figurine.m3(q.p, q.z)))
+	for q in E.rayons: _trait(Figurine.m3(Vector2(q.a.x, q.a.y), q.a.z), Figurine.m3(Vector2(q.b.x, q.b.y), q.b.z), q.w, q.c, 2.2)
+	if E.etat == Essaim.ALERTE: _rond(P.cab.p, 74 + 8 * sin(P.rt * 9.0), Color(1.0, 0.25, 0.12, 0.85), 1, 0.1, 1.8)
+	elif E.etat == Essaim.ANALYSE: _rond(P.cab.p, 20 + 60 * fposmod(P.rt * 1.2, 1.0), Color(0.35, 0.94, 0.89, 0.8), 1, 0.1, 1.8)
 
 
 ## Les pales de l'éolienne tournent.
@@ -404,12 +423,15 @@ func _abeilles(r: Vector2, t := 1.0) -> void:
 		lots.drone.pose(Transform3D(Figurine.cap3(a + PI / 2.0), Figurine.m3(p, 78 * t + i * 9 + sin(P.rt * 3 + i) * 5)))
 
 
-## Les gens de l'aventure, leurs drones, et ce que demande la mission en cours.
+## Ce que demande la mission en cours, et ce qui bouge sur la grande carte.
 func _missions() -> void:
 	var M := P.missions
-	for id in Lieux.TOUS:
-		_personne(id, Lieux.TOUS[id].gens, Lieux.place(id), PI / 2.0, M.etat[id] != Missions.FINIE)
-	_abeilles(Lieux.centre("dro"))
+	for q in M.batis:
+		if q.id == "moulin": _pales(q)
+	var T: Carte = P.terrain
+	for q in [[T.portes[Carte.DEPART] + Vector2(0, 90), Color(0.31, 0.88, 0.83, 0.85)], [T.portes[Lieux.BOUTS[T.ia]] + Vector2(0, 110), Color(1.0, 0.25, 0.12, 0.85)]]:
+		if q[0].distance_to(P.cam) < P.vue_r + 200.0:
+			for i in 3: _rond(q[0], 150.0 * (0.4 + 0.6 * fposmod(P.rt * 0.5 + i / 3.0, 1.0)), q[1], 1, 0.05, 1.4)
 	var z := M.zone()
 	if z.z > 0.0:
 		var ok := M.en_zone()
@@ -422,19 +444,17 @@ func _missions() -> void:
 		if q.p.distance_to(P.cam) > P.vue_r + 200.0 and not q.get("e"): continue
 		match q.k:
 			"objet":
-				var mod := "bonbonne" if M.active == "azo" else "tole"
-				lots[mod].pose(Transform3D(Basis(Vector3.UP, P.rt * 1.6) * Basis.from_scale(Vector3.ONE * 1.5), Figurine.m3(q.p, 8 + sin(P.rt * 4) * 3)))
+				var mod := "bonbonne" if M.active == "azo" else "helice"
+				lots[mod].pose(Transform3D(Basis(Vector3.UP, P.rt * 1.6) * Basis.from_scale(Vector3.ONE * (1.5 if M.active == "azo" else 1.1)), Figurine.m3(q.p, 8 + sin(P.rt * 4) * 3)))
 				_rond(q.p, 40 + 4 * sin(P.rt * 5), Color(1.0, 0.86, 0.45, 0.8), 1, 0.12, 1.6)
 			"garde":
 				if q.get("e") and M.active == "azo":       # le voleur porte la bonbonne sur son dos
 					lots.bonbonne.pose(Transform3D(Figurine.cap3(q.e.a), Figurine.m3(q.e.p - q.e.dir() * 8.0, 20)))
 			"porte":
-				var c := Lieux.centre(M.active)
+				var c := Lieux.centre(Lieux.TOUS[M.active].ou)
 				var t: Vector2 = (q.p - c).normalized() * 74.0
 				for k in [-1.0, 1.0]: lots.fanion.pose(Transform3D(Basis(Vector3.UP, PI) * Basis.from_scale(Vector3.ONE * (2.3 if n == 1 else 1.5)), Figurine.m3(q.p + t * k)))
 				if n == 1: _ligne(q.p - t, q.p + t, 22, Color(1.0, 0.85, 0.3, 0.55 + 0.25 * sin(P.rt * 8)), 1.4)
-			"relais":
-				_rond(q.p, 66 + 5 * sin(P.rt * 4), Color(0.35, 0.94, 0.89, 0.8), 1, 0.08, 1.5)
 
 
 # ---------------- au sol ----------------
@@ -694,7 +714,8 @@ func _eclairs() -> void:
 		for i in range(1, a.pts.size()):
 			var u: Vector3 = a.pts[i - 1]
 			var v: Vector3 = a.pts[i]
-			_zigzag(Figurine.m3(Vector2(u.x, u.y), u.z), Figurine.m3(Vector2(v.x, v.y), v.z))
+			if a.has("rouge"): _trait(Figurine.m3(Vector2(u.x, u.y), u.z), Figurine.m3(Vector2(v.x, v.y), v.z), 3.0, Color(1.0, 0.22, 0.1), 3.6)
+			else: _zigzag(Figurine.m3(Vector2(u.x, u.y), u.z), Figurine.m3(Vector2(v.x, v.y), v.z))
 	for s in P.rem:
 		if s.id == "dro":
 			for f in P.elem.filets_drones(s):

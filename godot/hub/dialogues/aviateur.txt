@@ -9,7 +9,14 @@ Il lui manque du carburant, deux hélices et une aile un peu moins trouée. Des 
 == Et cette fumée violette ?
 Ah ! Ma recette secrète. Une bouffée, et ton ennemi oublie comment on conduit.
 D'où le masque. J'ai oublié trois anniversaires avant d'y penser.
+== mission
+Pilote, une mission ! Mon bombardier n'a plus d'hélices. Et sans hélices, c'est une caravane.
+Il y a un cimetière d'avions, au nord-est. Trouve-moi cinq hélices en bon état.
+Attention, des pillards y dorment. Réveille-les poliment.
+== rappel
+Cinq hélices, au cimetière d'avions, au nord-est. Rompez !
 == arme
+Cinq hélices ! Et une presque droite ! Je crois que je vais pleurer. Regarde ailleurs, soldat.
 Mon fumigène ? Avec plaisir, pilote !
 Et garde ta fenêtre fermée. Le violet, ça tache.
 == au revoir

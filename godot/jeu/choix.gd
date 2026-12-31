@@ -53,10 +53,10 @@ static func carte_remorque(P: Partie, id: String, lv := 1) -> Dictionary:
 	return {"rar": 0, "mod": id, "lv": lv, "tag": "Nouvelle remorque, " + ("arme" if R.has("arme") else "soutien"), "nom": R.nom, "tx": R.niv[0].t, "f": func(): P.ajoute(id, lv)}
 
 
-## Les remorques qu'on peut trouver. En aventure, certaines sont chez les gens : il faut d'abord finir leur mission.
+## Les remorques qu'on peut trouver. En aventure, certaines sont chez les gens : il faut d'abord finir leur mission. Le lance-missiles attend le navire militaire.
 ## Et l'XP y vient toute seule : la grue magnétique ne sert à rien.
 static func remorques(P: Partie) -> Array:
-	return Reglages.REM.keys().filter(func(i): return not P.aventure or (i != "aim" and (P.acquis.has(i) or not Lieux.TOUS.has(i))))
+	return Reglages.REM.keys().filter(func(i): return not P.aventure or (not i in ["aim", "roq"] and (P.acquis.has(i) or not Lieux.TOUS.has(i))))
 
 
 static func _ameliore(P: Partie, i: int) -> Dictionary:
@@ -83,7 +83,7 @@ static func propose(P: Partie) -> Array[Dictionary]:
 	var tire := func() -> int:
 		var poids := {}
 		for i in n:
-			if P.rem[i].lv < 5 and not vu.has("u%d" % i):
+			if P.rem[i].lv < 5 and not P.rem[i].special and not vu.has("u%d" % i):
 				poids[i] = [0.0, 1.0, 1.7, 2.6, 3.8][P.rem[i].lv]
 		if poids.is_empty(): return -1
 		var q: float = randf() * poids.values().reduce(func(a, b): return a + b, 0.0)
@@ -103,7 +103,7 @@ static func propose(P: Partie) -> Array[Dictionary]:
 			out.append(carte_remorque(P, id))
 	for garde in 200:
 		if out.size() >= 3: break
-		match Ennemis._tire({"new": (11.0 if n < 4 else 7.0) if n < Reglages.MAXREM else 0.0, "up": 3 + n * 1.2 if P.rem.any(func(r): return r.lv < 5) else 0.0, "glo": 5.0}):
+		match Ennemis._tire({"new": (11.0 if n < 4 else 7.0) if n < Reglages.MAXREM else 0.0, "up": 3 + n * 1.2 if P.rem.any(func(r): return r.lv < 5 and not r.special) else 0.0, "glo": 5.0}):
 			"new":
 				var id: String = remorques(P).pick_random()
 				var deja := P.rem.filter(func(r): return r.id == id).size()

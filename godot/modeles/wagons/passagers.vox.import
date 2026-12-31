@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://bxaa6raoyk4su"
+path="res://.godot/imported/passagers.vox-c0c25486f01d2af540b6639830e7a25b.res"
+
+[deps]
+
+source_file="res://modeles/wagons/passagers.vox"
+dest_files=["res://.godot/imported/passagers.vox-c0c25486f01d2af540b6639830e7a25b.res"]
+
+[params]
+
+echelle=0.1
