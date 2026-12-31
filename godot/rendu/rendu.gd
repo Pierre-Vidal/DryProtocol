@@ -110,8 +110,9 @@ func _ready() -> void:
 	cubes = Lot.neuf(self, cube, 3600, _shader("cubes"), true)
 	voiles = Lot.neuf(self, cube, 700, _shader("voile", 2), true)
 	traits = Lot.neuf(self, cube, 900, _shader("cubes"), true)
-	for q in [["balle", 420], ["balle_e", 420], ["obus", 60], ["roquette", 90], ["lame", 40], ["glacon", 120], ["xp1", 300], ["xp5", 300], ["caisse", 12], ["bidon", 30], ["drone", 48], ["mine", 100], ["fut", 40], ["bonbonne", 8], ["tole", 12], ["fanion", 24]]:
-		lots[q[0]] = Lot.neuf(self, Figurine.modele(q[0]), q[1], null, false, q[0] in ["caisse", "bidon", "drone", "fut", "obus", "bonbonne", "tole", "fanion"])
+	for q in [["balle", 420], ["balle_e", 420], ["obus", 60], ["roquette", 90], ["lame", 40], ["glacon", 120], ["xp1", 300], ["xp5", 300], ["caisse", 12], ["bidon", 30], ["drone", 48], ["mine", 100], ["fut", 40], ["bonbonne", 8], ["tole", 12], ["fanion", 24]]\
+		+ (Vie.SORTES.keys() + ["virevoltant", "pales"]).map(func(n): return [n, 48]):
+		lots[q[0]] = Lot.neuf(self, Figurine.modele(q[0]), q[1], null, false, q[0] in ["caisse", "bidon", "drone", "fut", "obus", "bonbonne", "tole", "fanion"] or Vie.SORTES.has(q[0]) or q[0] in ["virevoltant", "pales"])
 
 
 func _shader(nom: String, ordre := 0) -> ShaderMaterial:
@@ -144,6 +145,7 @@ func branche(partie: Partie) -> void:
 func _zoom_voulu() -> float:
 	if P.mode == "menu":
 		return 1.5
+	if P.hub: return 0.92 - 0.16 * P.regard if P.boost else 1.12 - 0.34 * P.regard
 	return 0.84 if not P.boss.is_empty() else 1.0 - P.rem.size() * 0.016
 
 
@@ -259,8 +261,9 @@ func _vehicules() -> void:
 	var menu := P.mode == "menu"
 	if not c.mort:
 		var f := _fig(c)
-		f.habille("cab", "cab", "tgun", -9, 34)
-		f.place(c.p, c.lift + absf(sin(P.rt * 17.0)) * 0.7, c.a, c.a if menu else c.ta)
+		if P.boost: f.habille("cab", "cab", "tgun", -9, 34)
+		else: f.habille("cab0", "cab0")
+		f.place(c.p, c.lift + absf(sin(P.rt * (17.0 if P.boost else 23.0))) * (0.7 if P.boost else 1.8), c.a, c.a if menu else c.ta)
 		f.rotation.z += -c.vr * 0.018
 		f.etat(Color(0, 0, 0, 0), 1.0 if c.fl > 0 else 0.0)
 	var av := null if c.mort else c
@@ -361,11 +364,36 @@ func _personne(cle: String, modele: String, p: Vector2, cap: float, signe: bool)
 func _hub() -> void:
 	for id in P.hub.gens:
 		var q: Dictionary = P.hub.gens[id]
-		_personne(id, q.gens, q.p, q.a, not P.acquis.has(id) or P.proche == id)
+		_personne(id, q.gens, q.p, q.a, P.proche == id or (not P.boost if id == Hub.MECANO else not P.acquis.has(id)))
 	for q in P.hub.objets:
 		if q.id == "ruche": _abeilles(Vector2(q.x, q.y), q.get("t", 1.0))
+		elif q.id == "moulin": _pales(q)
+	_vie()
 	if P.hub.sortie != Vector2.INF and P.hub.sortie.distance_to(P.cam) < P.vue_r + 200.0:
 		for i in 3: _rond(P.hub.sortie, Hub.RSORTIE * (0.4 + 0.6 * fposmod(P.rt * 0.5 + i / 3.0, 1.0)), Color(1.0, 0.72, 0.2, 0.85), 1, 0.06, 1.4)
+
+
+## Les pales de l'éolienne tournent.
+func _pales(q: Dictionary) -> void:
+	var p := Vector2(q.x, q.y)
+	var t: float = q.get("t", 1.0)
+	if p.distance_to(P.cam) > P.vue_r + 160.0 * t: return
+	var a := deg_to_rad(q.a)
+	var b := Basis(Vector3.UP, -a - PI) * Basis(Vector3.BACK, P.rt * 1.7 + q.x)
+	var o := Vector3(p.x, P.terrain.marche(p) + 93.0 * t, p.y) * V + Basis(Vector3.UP, -a - PI) * Vector3(0, 0, -0.85 * t)
+	# le modèle est posé sur son bord : on le recentre sur le moyeu
+	lots.pales.pose(Transform3D(b * Basis.from_scale(Vector3.ONE * t), o) * Transform3D(Basis(), Vector3(0, -3.15, 0)))
+
+
+## Les passants et les bêtes.
+func _vie() -> void:
+	for e in P.hub.vie.etres:
+		if e.p.distance_to(P.cam) > P.vue_r + 120.0: continue
+		var b := Figurine.cap3(e.a) * Basis(Vector3.BACK, e.roulis)
+		lots[e.id].pose(Transform3D(b * Basis.from_scale(Vector3.ONE * (1.0 if e.id == "motard" else e.t)), Figurine.m3(e.p, e.z)))
+	for q in P.hub.vie.roules:
+		var r: float = 11.5 * q.t
+		lots.virevoltant.pose(Transform3D(Basis(Vector3.BACK, -q.rot) * Basis.from_scale(Vector3.ONE * q.t), Figurine.m3(q.p, q.z + r)) * Transform3D(Basis(), Vector3(0, -1.15, 0)))
 
 
 func _abeilles(r: Vector2, t := 1.0) -> void:
@@ -629,7 +657,7 @@ func _particules() -> void:
 				var a := h + i * 2.1
 				_cube(q.p + Outil.cap(a) * r * 0.35, q.z + i * r * 0.18, t * (0.75 - i * 0.12), c if i else c.lightened(0.12), lum, a)
 	for d in P.deb:
-		cubes.peint(Transform3D(Basis(Vector3(0.4, 0.8, 0.45).normalized(), d.a).scaled(Vector3.ONE * d.w * minf(1.0, d.vie * 2.5) * V), Figurine.m3(d.p, d.z + d.w * 0.5)), d.c, Color(0, 0, 0, 0))
+		cubes.peint(Transform3D(Basis(Vector3(0.4, 0.8, 0.45).normalized(), d.a) * Basis.from_scale(Vector3(d.get("long", 1.0), 1.0 if not d.has("long") else 0.45, 1.0) * d.w * minf(1.0, d.vie * 2.5) * V), Figurine.m3(d.p, d.z + d.w * 0.5)), d.c, Color(0, 0, 0, 0))
 	for n in P.nuages:
 		var o: bool = n.orage > 0
 		var ec: bool = o and n.ec < 0.06
