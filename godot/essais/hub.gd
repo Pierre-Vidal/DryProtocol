@@ -108,7 +108,7 @@ func _debut() -> void:
 	var P: Partie = j.P
 	var H: Hub = P.hub
 	ok(not P.boost and P.cab.p.distance_to(Vector2(H.depart.x, H.depart.y)) < 60.0, "le vieux camion est au départ, sans boost")
-	ok(H.suite(false, {}, "", false).qui == "mecano" and not j.ui.txt.nitro.visible, "on nous envoie d'abord chez le mécano")
+	ok(H.suite(false, {}).qui == "mecano" and not j.ui.txt.nitro.visible, "on nous envoie d'abord chez le mécano")
 	var b := H.barriere()
 	var B: Vector2 = H.barres[b].p
 	va(B + Vector2(0, 170), -PI / 2.0)
@@ -134,7 +134,7 @@ func _debut() -> void:
 	ok(P.mode == "garage" and j.ui.ecrans.garage.visible, "ensuite, il améliore le camion")
 	await photo("garage")
 	await touche(KEY_ESCAPE)
-	ok(P.mode == "jeu" and H.suite(true, {}, "", false).etape == "planches", "Échap ressort ; il reste à casser les planches")
+	ok(P.mode == "jeu" and H.suite(true, {}).etape == "planches", "Échap ressort ; il reste à casser les planches")
 	va(B + Vector2(0, 260), -PI / 2.0)
 	for i in 110:
 		P.cmd_vise = Vector2.INF
@@ -146,7 +146,7 @@ func _debut() -> void:
 			for k in 5: P.maj(1.0 / 60.0)
 			await photo("planches")
 	ok(H.barriere() == "" and P.cab.p.y < B.y - 60.0, "avec le boost, le camion passe à travers")
-	ok(j.garage.cassees.has(b) and H.suite(true, {}, "", false).qui == "fla", "c'est retenu, et la suite est Chalumeau")
+	ok(j.garage.cassees.has(b) and H.suite(true, {}).qui == "fla", "c'est retenu, et la suite est Chalumeau")
 	j._action("hub")
 	await images(5)
 	ok(j.P.hub.barriere() == "" and j.P.boost and j.P.cab.p.distance_to(Vector2(H.reprise.x, H.reprise.y)) < 60.0, "en revenant : planches toujours cassées, camion devant le garage")

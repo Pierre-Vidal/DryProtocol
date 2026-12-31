@@ -19,6 +19,8 @@ var qui := ""                  # le personnage qui nous parle
 var texte := {}                # ce qu'il dit (hub)
 var posees := []               # les questions déjà posées
 var suites: Array[Callable] = []         # ce que fait chaque réponse
+var appel := ""                # la personne qui va nous appeler par radio, et dans combien de temps
+var appel_t := 0.0
 var film := {}                 # l'arrivée dans la tempête : {l : points à suivre, i, t, dit}
 @export var au_hub := false    # commence tout de suite dans le hub (bouton « Essayer » de l'éditeur)
 var record := {"t": 0.0, "k": 0, "b": false}
@@ -44,7 +46,6 @@ func _ready() -> void:
 ## Met de côté l'argent gagné, même si on abandonne.
 func _met_de_cote() -> void:
 	if P == null: return
-	if P.aventure: garage.retient_monde(P)
 	garage.gagne(int(P.argent) - verse)
 	verse = int(P.argent)
 
@@ -54,21 +55,19 @@ func _nouvelle(mode: String, carte_hub := Hub.FICHIER) -> void:
 	if P: P.libere()
 	film = {}
 	var grande := aventure and mode == "jeu"
-	P = Partie.new(mode if mode != "hub" else "jeu", physique and mode != "hub", grande, mode == "hub", garage.graine() if grande else -1, carte_hub)
+	P = Partie.new(mode if mode != "hub" else "jeu", physique and mode != "hub", grande, mode == "hub", -1, carte_hub)
 	verse = 0
+	appel = ""
+	P.decouvertes = garage.connus
+	ui.survie_max = garage.survie
 	if grande:
-		garage.montre_monde(P)
-		P.rentre.connect(_rentre)
 		P.devant_ia.connect(_porte_ia)
-		P.missions.reussie.connect(func(_id):
-			garage.faite = true
-			garage.ecrit())
+		P.missions.reussie.connect(_gagne_arme)
 	if P.hub:
 		P.boost = garage.boost
 		P.hub.ouvre(garage.cassees)
 		if garage.cassees.has("ouvert") and P.hub.barriere() != "": P.hub.casse(P.hub.barriere())      # la carte a changé depuis
 		P.mission = garage.mission
-		P.faite = garage.faite
 		P.pose_camion(P.hub.reprise if garage.boost and P.hub.reprise != Vector3.INF else P.hub.depart)
 		P.barre_cassee.connect(_barre_cassee)
 	if mode != "menu": garage.equipe(P)
@@ -90,10 +89,10 @@ func menu() -> void:
 	ui.montre("menu")
 	ui.txt.phys.text = "Physique : " + ("oui" if physique else "non")
 	ui.txt.recom.text = "Recommencer à zéro"
-	ui.txt.record.text = "%d pièces" % garage.argent + ("      Record : %s, %d épaves%s" % [Outil.duree(record.t), record.k, ", Léviathan abattu" if record.b else ""] if record.t > 0 else "")
+	ui.txt.record.text = "%d pièces" % garage.argent + ("      Survie : %s, %d découvertes sur %d" % [Outil.duree(garage.survie), garage.connus.size(), Garage.tout().size()] if garage.survie > 0.0 else "") + ("      Partie rapide : %s, %d épaves%s" % [Outil.duree(record.t), record.k, ", Léviathan abattu" if record.b else ""] if record.t > 0 else "")
 
 
-## Le hub : le petit désert où habitent les gens. Le camion y roule toujours seul, ses wagons restent à la grande porte.
+## Le hub : le petit désert où habitent les gens. Le camion y roule toujours seul, ses wagons attendent à la grande porte.
 func hub() -> void:
 	aventure = false
 	if not garage.intro:
@@ -153,11 +152,11 @@ func _fin_film() -> void:
 	P.temp_v = 1.0
 
 
-## Les wagons du convoi attendent près de la grande porte.
+## Le premier wagon et ceux de la mission attendent près de la grande porte.
 func _gare_wagons() -> void:
 	P.gares.clear()
 	var l := garage.wagons_gares()
-	if garage.mission != "" and not garage.faite: l = l + Lieux.TOUS[garage.mission].get("wagons", []).map(func(w): return [w, 1])
+	if garage.mission != "": l = l + Lieux.TOUS[garage.mission].get("wagons", []).map(func(w): return [w, 1])
 	var H := P.hub
 	if H.sortie == Vector2.INF: return
 	for q in l:
@@ -200,8 +199,7 @@ func _aborde(id: String) -> void:
 	texte = Dialogues.de(P.hub.gens[id].gens)
 	ui.parole.ouvre(P.hub.gens[id].gens, texte.nom, texte.lieu)
 	ui.montre("parle")
-	if garage.faite and garage.mission == id: _prend_arme()
-	else: _dit(texte.bonjour)
+	_dit(texte.bonjour)
 
 
 ## Il dit ses phrases, puis on peut poser une question, prendre son arme ou partir.
@@ -225,7 +223,7 @@ func _dit(l: Array, montre := "", legende := "") -> void:
 		else:
 			r.append("Tu me donnes ton arme ? " + Reglages.REM[qui].nom)
 			suites.append(_demande_mission)
-	elif garage.convoi.get("wagons", []).is_empty() and garage.remorque != qui:
+	elif garage.remorque != qui:
 		r.append("Je pars avec : " + Reglages.REM[qui].nom)
 		suites.append(func():
 			garage.remorque = qui
@@ -278,29 +276,37 @@ func _demande_mission() -> void:
 
 func _prend_mission() -> void:
 	garage.mission = qui
-	garage.faite = false
 	garage.ecrit()
 	P.mission = qui
-	P.faite = false
 	_gare_wagons()
 	sons.joue("niveau")
 	_ferme()
-	ui.annonce("Nouvelle mission", "Passe la grande porte. Ta mission est écrite en haut.")
+	ui.annonce("Nouvelle mission", "Passe la grande porte. On ne revient pas : prépare-toi !")
 
 
-## Mission réussie : il donne son wagon, qui rejoint les autres à la grande porte.
-func _prend_arme() -> void:
-	P.acquis[qui] = true
-	garage.debloque(qui)
+## Mission réussie, en plein désert : l'arme rejoint tout de suite le convoi, et elle est à nous pour toujours.
+func _gagne_arme(id: String) -> void:
+	P.acquis[id] = true
 	garage.mission = ""
-	garage.faite = false
-	garage.gare(qui, 2)
-	garage.gagne(Missions.PRIME)
-	P.mission = ""
-	P.faite = false
-	_gare_wagons()
-	sons.joue("niveau")
-	_dit(texte.arme, qui, "Tu reçois")
+	garage.debloque(id)
+	P.gagne_argent(Missions.PRIME)
+	if P.rem.size() < Reglages.MAXREM: P.ajoute(id, 2)
+	else: P.coffre += 1
+	appel = id
+	appel_t = 2.2
+
+
+## La personne nous appelle par radio pour nous remercier.
+func _appelle() -> void:
+	qui = appel
+	appel = ""
+	P.mode = "parle"
+	sons.joue("choix")
+	texte = Dialogues.de(Lieux.TOUS[qui].gens)
+	ui.parole.ouvre(Lieux.TOUS[qui].gens, texte.nom, "Par radio")
+	ui.montre("parle")
+	suites = [_ferme]
+	ui.parole.parle(texte.arme, ["Merci ! Je continue."], qui, "Ton convoi reçoit")
 
 
 func _ferme() -> void:
@@ -315,7 +321,7 @@ func _reponse(i: int) -> void:
 	if i < suites.size(): suites[i].call()
 
 
-## On passe la grande porte : la grande carte est derrière.
+## On passe la grande porte. Derrière, un désert tout neuf à chaque fois, et pas de retour.
 func _porte() -> void:
 	if not film.is_empty(): _fin_film.call_deferred()
 	else: _pars.call_deferred()
@@ -326,12 +332,16 @@ func _pars() -> void:
 	aventure = true
 	_nouvelle("jeu")
 	P.boost = garage.boost
+	garage.convoi = {}
+	var seul := garage.remorque == ""
 	garage.accroche_convoi(P)
-	if garage.mission != "": P.missions.commence(garage.mission, garage.faite)
+	garage.remorque = ""                     # on choisit à chaque départ
+	garage.ecrit()
+	if garage.mission != "": P.missions.commence(garage.mission)
 	clic = false
 	ui.montre("")
 	ui.sable.color.a = 1.0
-	if garage.wagons_gares().is_empty():     # personne n'attend à la porte : on choisit une première arme
+	if seul:                                 # personne n'attend à la porte : on choisit une première arme
 		P.depart = true
 		ouvre_choix()
 	else: _annonce_depart()
@@ -339,25 +349,7 @@ func _pars() -> void:
 
 func _annonce_depart() -> void:
 	if garage.mission != "": ui.annonce("Le grand désert", P.missions.resume()[1])
-	else: ui.annonce("Le grand désert", "Une de ces routes mène à l'IA. Personne ne sait laquelle.")
-
-
-## On revient au hub avec son convoi.
-func _rentre() -> void:
-	garage.range_convoi(P)
-	sons.joue("niveau")
-	_au_portail.call_deferred()
-
-
-func _au_portail() -> void:
-	hub()
-	var s := P.hub.sortie
-	if s == Vector2.INF: return
-	P.pose_camion(Vector3(s.x, s.y - 230.0, -PI / 2.0))
-	rendu.branche(P)
-	ui.sable.color.a = 1.0
-	if garage.faite: ui.annonce("De retour au hub", "Va voir " + Lieux.TOUS[garage.mission].nom)
-	else: ui.annonce("De retour au hub", "Tes wagons t'attendent ici, à la grande porte")
+	else: ui.annonce("Le grand désert", "Survis le plus longtemps possible, et découvre ce qui s'y cache")
 
 
 ## Devant la porte de l'IA, au bout de la bonne route.
@@ -377,9 +369,11 @@ func _reste() -> void:
 ## Le combat contre l'IA, avec tout le convoi.
 func _combat_ia() -> void:
 	garage.range_convoi(P)
+	var t := P.survie()
 	aventure = false
 	_nouvelle("jeu")
 	P.ia = true
+	P.deja = t
 	P.t = Reglages.TBOSS - 6
 	P.hostiles.evt = 6
 	garage.accroche_convoi(P)
@@ -431,11 +425,10 @@ func _prend(i: int) -> void:
 
 func _finie() -> void:
 	_met_de_cote()
-	if (P.aventure or P.ia) and not P.gagne:      # le convoi est perdu, pas les armes ni la mission
-		garage.convoi = {}
-		garage.ecrit()
-	var mieux: bool = not P.aventure and not P.ia and (P.t > record.t or (P.gagne and not record.b))
-	if mieux and not essai:
+	var voyage: bool = P.aventure or P.ia
+	if voyage: garage.convoi = {}                 # le convoi est perdu, pas les armes, ni la mission, ni les découvertes
+	var mieux: bool = garage.retient(P) if voyage else P.t > record.t or (P.gagne and not record.b)
+	if mieux and not voyage and not essai:
 		record = {"t": maxf(P.t, record.t), "k": maxi(P.kills, record.k), "b": P.gagne or record.b}
 		var f := FileAccess.open(RECORD, FileAccess.WRITE)
 		if f: f.store_string(JSON.stringify(record))
@@ -445,6 +438,7 @@ func _finie() -> void:
 func pause(v: bool) -> void:
 	if v and P.mode == "jeu" and not P.fin and film.is_empty():
 		P.mode = "pause"
+		ui.txt.b_hub.text = "Abandonner et rentrer au hub" if P.aventure or P.ia else "Retour au hub"
 		ui.montre("pause")
 	elif not v and P.mode == "pause":
 		P.mode = "jeu"
@@ -569,6 +563,9 @@ func avance(dt: float) -> void:
 		if not film.is_empty(): _film(dt)
 		elif P.mode == "jeu" and not P.bot: _commandes()
 		P.maj(dt)
+		if appel != "":
+			appel_t -= dt
+			if appel_t <= 0.0 and P.mode == "jeu" and not P.fin: _appelle()
 	rendu.maj(dt if P.mode in ["jeu", "menu"] else 0.0)
 	ui.maj(P, dt)
 	sons.suit(P, dt)

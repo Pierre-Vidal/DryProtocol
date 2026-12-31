@@ -139,16 +139,23 @@ func _lieux(k: Carte) -> void:
 		if M.trouves.has(id):
 			_icone(p, Lieux.ENDROITS[id].icone, Color("9ff0a8") if Lieux.ENDROITS[id].has("soin") else Color("f6e4c4"), r)
 			_nom(p + Vector2(0, r + 15), Lieux.ENDROITS[id].nom)
+		elif P.decouvertes.has(id):      # trouvé pendant un autre voyage
+			_icone(p, Lieux.ENDROITS[id].icone, Color("b98f5e"), r - 2.0)
+			_nom(p + Vector2(0, r + 13), Lieux.ENDROITS[id].nom)
 		elif _vu(Lieux.centre(id)): _icone(p, "?", Color("c9a877"), r)
 	for i in Lieux.BOUTS.size():
 		var p := _la(k.portes[Lieux.BOUTS[i]])
 		if M.trouves.has("bout%d" % i):
 			_icone(p, "!" if i == k.ia else "×", Color("ff5a3a") if i == k.ia else Color("8b8680"), r)
 			_nom(p + Vector2(0, r + 15), "L'IA" if i == k.ia else "Cul-de-sac")
+		elif M.ecartes.has(i): _icone(p, "×", Color("8b8680"), r)
 		else: _icone(p, "?", Color("ff8a5c"), r)
+	for q in M.petites.liste:
+		if q.fait: _icone(_la(q.p), Trouvailles.SORTES[q.id].icone, Color("8b8680"), r - 4.0)
+		elif q.vu or _vu(q.p): _icone(_la(q.p), "?" if not P.decouvertes.has(q.id) else Trouvailles.SORTES[q.id].icone, Color("4fe0d4"), r - 3.0)
 	var d := _la(k.portes[Carte.DEPART])
-	_icone(d, "H", Color("4fe0d4"), r + 1)
-	_nom(d + Vector2(0, r + 16), "Le hub")
+	_icone(d, "H", Color("8b8680"), r)
+	_nom(d + Vector2(0, r + 15), "Porte fermée")
 	for q in M.reperes():
 		var p := _la(q[0])
 		for z in [[11.0 + 2.0 * sin(t * 5.0), ENCRE], [7.0, q[1]]]:

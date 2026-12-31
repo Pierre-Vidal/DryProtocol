@@ -10,7 +10,6 @@ signal finie
 signal combo_trouve(nom: String)
 signal sort_du_hub
 signal barre_cassee(cle: String)
-signal rentre                          # aventure : on est revenu à la porte du hub
 signal devant_ia                       # aventure : on est devant la porte de l'IA
 
 const PAS := 5.0
@@ -38,16 +37,18 @@ var proche := ""               # hub : la personne à qui on peut parler
 var boost := true              # le camion a-t-il son boost ? (au début du hub : non)
 var regard := 0.0              # hub : 1 quand on est près de quelqu'un, la caméra montre alors son bâtiment
 var gronde := 0.0
-var dehors := false            # hub : on est devant la porte de sortie ; aventure : on s'est éloigné de la porte du hub
+var dehors := false            # hub : on est devant la porte de sortie ; aventure : la porte du hub s'est fermée derrière nous
 var devant := false            # devant la porte de l'IA
 var brume_rt := 0.0
 var acquis := {}               # wagons gagnés auprès des gens de l'aventure
-var mission := ""              # hub : la mission en cours, et si elle est réussie
-var faite := false
+var mission := ""              # hub : la mission en cours
 var gares: Array[Engin] = []   # hub : les wagons garés près de la grande porte
 var essaim: Essaim             # hub : les drones qui gardent la route de la Reine
 var film := false              # l'arrivée dans la tempête : le camion roule tout seul
 var ia := false                # le combat contre l'IA, au bout de l'aventure
+var deja := 0.0                # combat contre l'IA : le temps déjà passé dans le désert
+var decouvertes := {}               # tout ce qu'on a découvert un jour (partagé avec le garage)
+var pacte := 0.0               # les autels des os rendent les ennemis plus durs
 
 var t := 0.0
 var rt := 0.0
@@ -256,7 +257,7 @@ func _seme(c: Vector2i, l: Array[Objet], al: RandomNumberGenerator) -> Array:
 		var p := (Vector2(c) + Vector2(al.randf(), al.randf())) * TUILE
 		var u := al.randf()
 		var a := al.randf() * TAU
-		if terrain.ecart_route(p) < 130.0 or p.distance_to((terrain as Carte).pose) < 260.0 or (terrain as Carte).ecart_lieu(p) < 860.0: continue
+		if terrain.ecart_route(p) < 130.0 or p.distance_to((terrain as Carte).pose) < 260.0 or (terrain as Carte).ecart_lieu(p) < 860.0 or missions.petites.ecart(p) < 330.0: continue
 		if u < 0.40:
 			var k := al.randi() % 9
 			_pose(l, "roc%d" % k, p, 0.0, [22, 35, 55][k % 3], 2)
@@ -552,15 +553,24 @@ func gagne_argent(v: float) -> void:
 	if paye: argent += v * m.gain
 
 
-## 0 au départ, puis 1 de plus par case parcourue : les ennemis durcissent avec la distance.
+## Les ennemis durcissent avec la distance à la porte du hub, et surtout avec le temps : 1 de plus toutes les 50 secondes.
 func danger() -> int:
+	return loin() + int(t / 50.0)
+
+
+func loin() -> int:
 	var d := (ici - Carte.DEPART).abs()
-	return maxi(d.x, d.y) + acquis.size() / 2
+	return maxi(d.x, d.y)
 
 
 func durete() -> float:
-	if aventure: return 1.0 + danger() * 0.12 + t / 420.0
+	if aventure: return 1.0 + loin() * 0.08 + t / 200.0 + pow(t / 420.0, 2.0) + pacte
 	return 1.0 + t / 210.0 + cycle * 0.7
+
+
+## Le temps de survie depuis la porte du hub.
+func survie() -> float:
+	return deja + t - (Reglages.TBOSS - 6) if ia else t
 
 
 ## Le hub : qui est à côté, et la porte de sortie.
@@ -626,11 +636,9 @@ func _explore() -> void:
 				var s := o + Vector2i(x, y)
 				if Carte.dedans(Vector2i(floori(s.x / float(Carte.SUB)), floori(s.y / float(Carte.SUB)))) and (Carte.ORIGINE + (Vector2(s) + Vector2(0.5, 0.5)) * L).distance_to(cab.p) < 1020.0: brume[s] = true
 	var d := cab.p.distance_to(k.portes[Carte.DEPART] + Vector2(0, 90))
-	if d > 520.0: dehors = true
-	elif d < 190.0 and dehors and mode == "jeu" and not fin:
-		dehors = false
-		rentre.emit()
-		return
+	if d > 480.0 + rem.size() * ECART and not dehors:
+		dehors = true
+		missions.ferme()
 	var e := cab.p.distance_to(k.portes[Lieux.BOUTS[k.ia]] + Vector2(0, 110))
 	if e > 420.0: devant = false
 	elif e < 200.0 and not devant and mode == "jeu" and not fin:

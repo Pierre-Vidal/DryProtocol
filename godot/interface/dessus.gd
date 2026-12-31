@@ -52,8 +52,8 @@ func _draw() -> void:
 			var al := clampf((620.0 - d) / 160.0, 0, 1)
 			draw_string_outline(police, s - Vector2(150, 0), noms.get(id, ""), HORIZONTAL_ALIGNMENT_CENTER, 300, 24, 8, Color(0.11, 0.06, 0.035, al))
 			draw_string(police, s - Vector2(150, 0), noms.get(id, ""), HORIZONTAL_ALIGNMENT_CENTER, 300, 24, Color(Color("ffd84a"), al))
-		var q: Dictionary = P.hub.suite(P.boost, P.acquis, P.mission, P.faite)      # une flèche vers ce qu'il faut faire maintenant
-		if q.etape in ["mecano", "planches"] or (q.etape in ["gens", "rendre"] and P.proche == ""): _fleche(q.p, Color("4fe0d4"))
+		var q: Dictionary = P.hub.suite(P.boost, P.acquis, P.mission)      # une flèche vers ce qu'il faut faire maintenant
+		if q.etape in ["mecano", "planches"] or (q.etape == "gens" and P.proche == ""): _fleche(q.p, Color("4fe0d4"))
 		if q.etape in ["gens", "partir", "mission"] and P.hub.sortie != Vector2.INF: _fleche(P.hub.sortie, Color("ffb02e"))
 	for e in P.ens:
 		if e.id == "elite" or e.id == "bosst": _fleche(e.p, Color("ff3a20"))

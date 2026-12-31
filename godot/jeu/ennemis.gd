@@ -7,6 +7,8 @@ const POIDS := {"cab": 6.0, "rem": 3.5, "boss": 60.0}
 var P: Partie
 var evt := 0
 var spawn := 1.5
+var vague := 60.0              # aventure : quand vient la prochaine grosse attaque
+var num := 0
 var chemin: Chemin
 
 
@@ -103,14 +105,19 @@ func _vagues(dt: float) -> void:
 		cree(id, p + Vector2(i * 34, randf_range(-30, 30)))
 
 
-## Aventure : des bandes arrivent sans arrêt, plus nombreuses et plus dures loin du départ.
+## Aventure : des bandes arrivent sans arrêt, plus nombreuses et plus dures avec le temps, et loin du départ. Toutes les minutes environ, une grosse attaque.
 func _patrouilles(dt: float) -> void:
 	for e in P.ens:            # ceux qu'on a semés abandonnent
 		if e.p.distance_to(P.cab.p) > P.vue_r + 700.0: e.mort = true
 	spawn -= dt
 	var g := P.danger()
+	if P.t > vague:
+		vague = P.t + maxf(35.0, 70.0 - g * 1.5)
+		_evenement([1, 4, 2, 3][num % 4])
+		if num >= 4: for i in num / 4: cree("elite", bord())
+		num += 1
 	if P.cab.p.distance_to((P.terrain as Carte).pose) < 620.0: return      # devant la porte du hub, on est tranquille
-	if spawn > 0.0 or P.ens.size() >= mini(40, int((mini(20, 6 + int(P.t / 5.0)) + g * 2) * P.missions.furie())): return
+	if spawn > 0.0 or P.ens.size() >= mini(46, int((mini(16, 6 + int(P.t / 8.0)) + g * 1.6) * P.missions.furie())): return
 	spawn = randf_range(0.8, 1.6) / (1.0 + g * 0.06) / P.missions.furie()
 	var id := _tire({"moto": 10.0, "jeep": 5.0 if P.t > 20 or g > 0 else 0.0, "kami": 3.0 if g >= 1 else 0.0, "brute": 2.0 if g >= 3 else 0.0, "mort": 2.0 if g >= 4 else 0.0, "elite": 0.4 if g >= 6 else 0.0})
 	var p := bord(0.5)

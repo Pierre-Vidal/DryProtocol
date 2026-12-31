@@ -25,9 +25,10 @@ var boost := false             # le mécano a posé le boost
 var cassees := []              # hub : les barrières de planches déjà cassées
 var intro := false             # on a déjà vu l'arrivée dans la tempête
 var mission := ""              # la mission prise au hub
-var faite := false             # elle est réussie : il reste à aller voir la personne
-var convoi := {}               # le convoi qui attend à la grande porte : {wagons : [[id, niveau]], lvl, xp, m, maxi}
-var monde := {}                # la grande carte : {graine, vues, brume, trouves}
+var connus := {}               # tout ce qu'on a découvert un jour dans le désert : endroits, trouvailles, "ia"
+var survie := 0.0              # le plus long voyage, en secondes
+var victoires := 0             # combien de fois l'IA a été vaincue
+var convoi := {}               # le convoi qui entre chez l'IA : {wagons : [[id, niveau]], lvl, xp, m, maxi, t}. Rien n'est gardé après le voyage.
 var garde := true              # faux dans les essais : rien n'est écrit
 
 
@@ -41,13 +42,15 @@ func charge() -> void:
 		cassees = Array(d.get("planches", []))
 		intro = bool(d.get("intro", false))
 		if Lieux.TOUS.has(d.get("mission", "")): mission = d.mission
-		faite = bool(d.get("faite", false)) and mission != ""
-		if d.get("monde") is Dictionary: monde = d.monde
-		if d.get("convoi") is Dictionary and d.convoi.get("wagons") is Array:
-			convoi = d.convoi
-			convoi.wagons = convoi.wagons.filter(func(q): return q is Array and q.size() == 2 and Reglages.REM.has(q[0])).map(func(q): return [q[0], clampi(int(q[1]), 1, 5)])
+		survie = float(d.get("survie", 0.0))
+		victoires = int(d.get("victoires", 0))
+		for id in Array(d.get("connus", d.monde.get("trouves", []) if d.get("monde") is Dictionary else [])):
+			if tout().has(id): connus[id] = true
 		for id in d.get("wagons", []):
 			if Lieux.TOUS.has(id): acquis[id] = true
+		if bool(d.get("faite", false)) and mission != "":      # ancienne sauvegarde : la récompense attendait au hub
+			acquis[mission] = true
+			mission = ""
 		for id in d.get("niveaux", {}):
 			if LISTE.has(id): niveaux[id] = clampi(int(d.niveaux[id]), 0, LISTE[id][3])
 
@@ -55,7 +58,7 @@ func charge() -> void:
 func ecrit() -> void:
 	if not garde: return
 	var f := FileAccess.open(FICHIER, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"argent": argent, "niveaux": niveaux, "wagons": acquis.keys(), "remorque": remorque, "boost": boost, "planches": cassees, "intro": intro, "mission": mission, "faite": faite, "convoi": convoi, "monde": monde}))
+	if f: f.store_string(JSON.stringify({"argent": argent, "niveaux": niveaux, "wagons": acquis.keys(), "remorque": remorque, "boost": boost, "planches": cassees, "intro": intro, "mission": mission, "connus": connus.keys(), "survie": survie, "victoires": victoires}))
 
 
 ## Tout recommencer : plus d'argent, plus d'améliorations, plus de wagons, plus de boost.
@@ -68,9 +71,10 @@ func recommence() -> void:
 	cassees = []
 	intro = false
 	mission = ""
-	faite = false
+	connus = {}
+	survie = 0.0
+	victoires = 0
 	convoi = {}
-	monde = {}
 	ecrit()
 
 
@@ -104,33 +108,27 @@ func debloque(id: String) -> void:
 	ecrit()
 
 
-## La grande carte de cette aventure : toujours la même jusqu'à « Recommencer ».
-func graine() -> int:
-	if not monde.has("graine"):
-		monde = {"graine": randi() % 100000, "vues": [], "brume": [], "trouves": []}
-		ecrit()
-	return int(monde.graine)
+## Tout ce qu'on peut découvrir dans le désert.
+static func tout() -> Array:
+	return Lieux.ENDROITS.keys() + Trouvailles.SORTES.keys() + ["ia"]
 
 
-## Remet ce qu'on a déjà découvert.
-func montre_monde(P: Partie) -> void:
-	for q in monde.get("vues", []): P.vues[Vector2i(int(q[0]), int(q[1]))] = true
-	for q in monde.get("brume", []): P.brume[Vector2i(int(q) % 1000, int(q) / 1000)] = true
-	for q in monde.get("trouves", []): P.missions.trouves[str(q)] = true
-
-
-func retient_monde(P: Partie) -> void:
-	monde = {"graine": P.terrain.graine, "vues": P.vues.keys().map(func(c): return [c.x, c.y]), "brume": P.brume.keys().map(func(c): return c.x + c.y * 1000), "trouves": P.missions.trouves.keys()}
+## Fin du voyage : garde le record. Vrai s'il est battu.
+func retient(P: Partie) -> bool:
+	var t := P.survie()
+	var mieux := t > survie
+	survie = maxf(t, survie)
+	if P.ia and P.gagne: victoires += 1
 	ecrit()
+	return mieux
 
 
-## Range le convoi : ses wagons, et tout ce qu'il a gagné en route.
+## Le convoi passe la porte de l'IA : ses wagons, et tout ce qu'il a gagné en route.
 func range_convoi(P: Partie) -> void:
 	var m := {}
 	for id in P.m:
 		if P.m[id] != P.base.get(id, P.m[id]): m[id] = P.m[id] - P.base[id]
-	convoi = {"wagons": P.rem.filter(func(s): return not s.special).map(func(s): return [s.id, s.lv]), "lvl": P.lvl, "xp": P.xp, "m": m, "maxi": P.cab.maxi - P.base_maxi}
-	ecrit()
+	convoi = {"wagons": P.rem.filter(func(s): return not s.special).map(func(s): return [s.id, s.lv]), "lvl": P.lvl, "xp": P.xp, "m": m, "maxi": P.cab.maxi - P.base_maxi, "t": P.survie()}
 
 
 ## Raccroche le convoi au camion.
@@ -144,19 +142,10 @@ func accroche_convoi(P: Partie) -> void:
 	for q in wagons_gares(): P.ajoute(q[0], maxi(q[1], P.m.lv), true)
 
 
-## Les wagons qui attendent à la grande porte.
+## Le wagon choisi au hub, qui attend à la grande porte.
 func wagons_gares() -> Array:
 	var l: Array = convoi.get("wagons", [])
 	return l if not l.is_empty() else [[remorque, 1]] if remorque != "" else []
-
-
-## Un nouveau wagon rejoint ceux de la grande porte.
-func gare(id: String, lv: int) -> void:
-	if convoi.get("wagons", []).is_empty():
-		remorque = id
-		convoi["wagons"] = [[id, lv]]
-	elif convoi.wagons.size() < Reglages.MAXREM: convoi.wagons.append([id, lv])
-	ecrit()
 
 
 ## Prépare le camion d'une nouvelle partie.

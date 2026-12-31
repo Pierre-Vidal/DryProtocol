@@ -121,7 +121,6 @@ func _ready() -> void:
 	j.garage.mission = ""
 	j.garage.acquis = {}
 	j.garage.convoi = {}
-	j.garage.monde = {}
 	j.sons.muet = true
 	await images(20)
 	verifie(j.P.mode == "menu", "le menu s'affiche")

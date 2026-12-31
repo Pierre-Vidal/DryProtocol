@@ -1,7 +1,7 @@
 class_name Carte
 extends Terrain
 ## La grande carte de l'aventure : 9 cases sur 6, de A1 à F9, séparées par des falaises.
-## Les endroits sont toujours à la même place (voir lieux.gd). Tout le reste est tiré au sort une fois par aventure :
+## Les endroits sont toujours à la même place (voir lieux.gd). Tout le reste est tiré au sort à chaque départ :
 ## les routes, les passages, la forme des falaises, les dunes et le décor. Trois routes de goudron partent de la porte du hub ; une seule mène à l'IA.
 
 const COLS := 9

@@ -29,6 +29,7 @@ var b_boss: Control
 var segs: Array[Jauge] = []
 var convoi := HBoxContainer.new()
 var icones: Array[Jauge] = []
+var survie_max := 0.0          # le record de survie, donné par le garage
 var cle_convoi := ""
 var ban := VBoxContainer.new()
 var ban_t := 0.0
@@ -301,7 +302,8 @@ func _carte(c: Dictionary, i: int, petite := false) -> Button:
 func _pause() -> void:
 	var v := _ecran("pause")
 	v.add_child(titre("Moteur au ralenti", 9))
-	_rang(v, [bouton("Reprendre", "reprendre", ROUGE, 26), bouton("Son", "son"), bouton("Retour au hub", "hub", Color("177d77")), bouton("Menu", "menu")])
+	txt.b_hub = bouton("Retour au hub", "hub", Color("177d77"))
+	_rang(v, [bouton("Reprendre", "reprendre", ROUGE, 26), bouton("Son", "son"), txt.b_hub, bouton("Menu", "menu")])
 
 
 func _fin() -> void:
@@ -322,9 +324,9 @@ func _fin() -> void:
 
 func ouvre_fin(P: Partie, nouveau_record: bool, bourse := 0) -> void:
 	txt.titre_fin.texte = "L'IA est vaincue" if P.gagne and P.ia else "Léviathan abattu" if P.gagne else "Convoi détruit"
-	txt.sous_fin.text = ("Le désert est libre." if P.gagne and P.ia else "La route est à toi." if P.gagne else "Tes wagons sont perdus, mais tes armes gagnées et ta mission restent." if P.aventure or P.ia else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "") + ("\n+%d pièces, tu en as %d à dépenser chez le mécano." % [int(P.argent), bourse] if P.paye else "\nL'accès direct au boss ne rapporte pas d'argent.")
+	txt.sous_fin.text = ("Le désert est libre." if P.gagne and P.ia else "La route est à toi." if P.gagne else "Tes wagons sont perdus. Tes armes gagnées et tes découvertes restent." if P.aventure or P.ia else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "") + ("\n+%d pièces, tu en as %d à dépenser chez le mécano." % [int(P.argent), bourse] if P.paye else "\nL'accès direct au boss ne rapporte pas d'argent.")
 	for c in txt.stats.get_children() + txt.degats.get_children(): c.queue_free()
-	for q in [[Outil.duree(P.t), "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]] + ([["%d / %d" % [P.missions.trouves.size(), Lieux.ENDROITS.size() + Lieux.BOUTS.size()], "endroits trouvés"], ["%d / %d" % [P.acquis.size(), Lieux.TOUS.size()], "armes gagnées"]] if P.aventure else []):
+	for q in [[Outil.duree(P.survie()), "de survie" if P.aventure or P.ia else "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]] + ([["%d / %d" % [P.decouvertes.size(), Garage.tout().size()], "découvertes"], ["%d / %d" % [P.acquis.size(), Lieux.TOUS.size()], "armes gagnées"]] if P.aventure or P.ia else []):
 		var b := VBoxContainer.new()
 		for l in [ecrit(q[0], 46, OS_, gras), ecrit(q[1], 20, Color("e8c99a"))]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -507,6 +509,10 @@ func _ath() -> void:
 	_coin(txt.epaves, Control.PRESET_TOP_LEFT, Rect2(20, 60, 300, 30))
 	txt.argent = _ombre(ecrit("", 21, Color("ffd84a"), gras))
 	_coin(txt.argent, Control.PRESET_TOP_LEFT, Rect2(20, 88, 300, 30))
+	txt.survie = _ombre(ecrit("", 46, OS_, gras))
+	_coin(txt.survie, Control.PRESET_TOP_LEFT, Rect2(20, 122, 300, 54))
+	txt.sous_record = _ombre(ecrit("", 19, Color("e8c99a")))
+	_coin(txt.sous_record, Control.PRESET_TOP_LEFT, Rect2(20, 174, 300, 28))
 	txt.temps = _ombre(ecrit("", 44, OS_, gras))
 	txt.but = _ombre(ecrit("", 21, Color("ffd9a0")))
 	for q in [[txt.temps, 18, 52], [txt.but, 68, 30]]:
@@ -597,6 +603,11 @@ func maj(P: Partie, dt: float) -> void:
 	txt.b_carte.visible = P.aventure
 	txt.temps.text = Outil.duree(P.t)
 	txt.temps.visible = not P.aventure and P.hub == null and not P.ia
+	txt.survie.visible = P.aventure or P.ia
+	txt.survie.text = Outil.duree(P.survie())
+	txt.survie.add_theme_color_override("font_color", Color("ffd84a") if P.survie() > survie_max and survie_max > 0.0 else OS_)
+	txt.sous_record.visible = txt.survie.visible
+	txt.sous_record.text = "de survie" if survie_max <= 0.0 else "Nouveau record !" if P.survie() > survie_max else "Record : " + Outil.duree(survie_max)
 	petit.visible = P.aventure
 	txt.case.visible = P.aventure
 	if P.aventure:
@@ -613,14 +624,13 @@ func maj(P: Partie, dt: float) -> void:
 		if txt.b_parle.visible: txt.b_parle.text = ("Parler à %s (%s)" % [dessus.noms.get(P.proche, ""), touche(KEY_E)]).replace(" à Le ", " au ")
 		var g := P.hub.gens.keys().filter(func(i): return i != Hub.MECANO)
 		var a := g.filter(func(i): return P.acquis.has(i)).size()
-		var q := P.hub.suite(P.boost, P.acquis, P.mission, P.faite)
+		var q := P.hub.suite(P.boost, P.acquis, P.mission)
 		match q.etape:
 			"mecano": _but("Un camion tout cassé", "Suis la route jusqu'au garage, et parle au mécano.")
 			"planches": _but("Casse les planches", "Prends de l'élan et fonce dedans avec le boost : Espace.")
-			"gens": _but("Va voir %s" % dessus.noms.get(q.qui, ""), "Il donne son arme contre une mission. Tu en as %d sur %d. La grande porte est ouverte : pars quand tu veux." % [a, g.size()])
+			"gens": _but("Va voir %s" % dessus.noms.get(q.qui, ""), "Il donne son arme contre une mission. Tu en as %d sur %d. Tu peux aussi partir : derrière la grande porte, on ne revient pas." % [a, g.size()])
 			"mission": _but("Mission " + Lieux.du(dessus.noms.get(q.qui, "")), Lieux.TOUS[q.qui].but + ". Passe la grande porte.")
-			"rendre": _but("Mission réussie", "Va voir %s : une arme t'attend." % dessus.noms.get(q.qui, ""))
-			_: _but("Tu as toutes les armes !", "Passe la grande porte et trouve la route qui mène à l'IA.")
+			_: _but("Tu as toutes les armes !", "Passe la grande porte, survis, et trouve la route qui mène à l'IA.")
 		txt.but_nom.text = txt.but_nom.text.replace(" Le ", " le ")
 		j_but.visible = q.etape == "gens"
 		j_but.part = a / maxf(1.0, g.size())

@@ -162,57 +162,115 @@ func _carte() -> void:
 	await images(4)
 	await photo("plan")
 	await touche(KEY_TAB)
+	# la porte se ferme
+	var porte: Vector2 = (P.terrain as Carte).portes[Carte.DEPART]
+	va(porte + Vector2(0, 760), PI / 2.0)
+	await images(4)
+	ok(P.dehors, "la porte se ferme derrière nous")
+	P.ens.clear()
+	va(porte + Vector2(0, 300), -PI / 2.0)
+	await images(30)
+	await photo("porte_fermee")
+	P.bot = false
+	for i in 120:
+		P.cmd_tourne = 0.0
+		P.cmd_vise = porte + Vector2(0, -400)
+		P.cmd_nitro = true
+		P.cab.hp = P.cab.maxi
+		P.maj(1.0 / 30.0)
+	ok(P.cab.p.y > porte.y + 20.0 and j.P == P, "impossible de repasser la porte")
+	# la mission
 	P.encaisse(P.rem[0], 500)
 	ok(P.missions.gens == 15, "un wagon en panne : 5 passagers sautent")
 	var z := P.missions.zone()
+	P.ens.clear()
 	va(Vector2(z.x, z.y))
 	P.ici = Carte.case_de(P.cab.p)
 	P.missions.maj(0.1)
+	ok(P.missions.trouves.has("port_sec") and j.garage.connus.has("port_sec"), "Port-Sec est découvert, pour toujours")
+	ok(P.gems.any(func(g): return g.k == "caisse"), "un nouvel endroit donne une caisse")
 	P.cab.v = 0
 	await images(30)
 	await photo("port_sec")
-	P.missions.maj(1.3)
-	ok(P.missions.etat == Missions.A_RENDRE and j.garage.faite and not P.rem.any(func(s): return s.special), "arrivés à Port-Sec : mission réussie, les wagons sont vides")
-	ok(P.missions.trouves.has("port_sec"), "Port-Sec est découvert")
-	P.m.dmg += 0.24
-	P.rem[0].lv = 3
-	var arme: String = P.rem[0].id
-	va((P.terrain as Carte).portes[Carte.DEPART] + Vector2(0, 600), -PI / 2.0)
-	P.ens.clear()
-	await images(5)
-	va((P.terrain as Carte).portes[Carte.DEPART] + Vector2(0, 140), -PI / 2.0)
+	P.gems.clear()
 	P.attente = 0
-	await images(8)
-	ok(j.P.hub != null and j.P.rem.is_empty() and j.P.gares.size() == 1 and j.P.gares[0].lv == 3, "de retour au hub : le camion est seul, son wagon l'attend à la porte")
-	va(j.P.hub.gens.fla.p + Vector2(0, 120))
-	await images(6)
-	await touche(KEY_E)
-	await images(30)
-	ok(j.garage.acquis.has("fla") and j.garage.mission == "" and j.ui.parole.phrases == j.texte.arme, "Chalumeau donne le lance-flammes")
-	await photo("recompense")
-	j._ferme()
-	ok(j.P.gares.size() == 2 and j.P.gares[1].id == "fla", "le nouveau wagon rejoint l'autre")
-	var brume: int = j.garage.monde.brume.size()
-	va(j.P.hub.sortie + Vector2(0, -60), PI / 2.0)
-	await images(8)
-	P = j.P
-	ok(P.aventure and P.mode == "jeu" and P.rem.size() == 2 and P.rem[0].id == arme and P.rem[0].lv == 3 and absf(P.m.dmg - 1.24) < 0.01, "on repart avec le même convoi et ses améliorations")
-	ok(P.brume.size() >= brume and P.missions.trouves.has("port_sec"), "la carte déjà découverte est retenue")
+	P.coffre = 0
+	P.mode = "jeu"
+	j.ui.montre("")
+	P.missions.maj(1.3)
+	ok(P.missions.active == "" and j.garage.mission == "" and not P.rem.any(func(s): return s.special), "arrivés à Port-Sec : mission réussie, les wagons sont vides")
+	ok(P.rem.any(func(s): return s.id == "fla") and j.garage.acquis.has("fla"), "le lance-flammes rejoint tout de suite le convoi, et reste gagné")
+	P.gems.clear()
+	P.ens.clear()
+	for i in 200:
+		if P.mode == "choix": P.attente = 0; P.coffre = 0; P.mode = "jeu"; j.ui.montre("")
+		if P.mode == "parle": break
+		P.cab.hp = P.cab.maxi
+		await images(2)
+	ok(P.mode == "parle" and j.ui.parole.lieu.text == "Par radio" and j.ui.parole.phrases == j.texte.arme, "Chalumeau appelle par radio")
+	await images(50)
+	await photo("radio")
+	await _suite()
+	await clique(j.ui.parole.reponses.get_child(0))
+	ok(P.mode == "jeu" and P.missions.resume()[0] == "Survis !", "le voyage continue")
+	# les trouvailles
+	P.bot = true
+	for id in Trouvailles.SORTES:
+		var q: Dictionary = P.missions.petites.liste.filter(func(x): return x.id == id)[0]
+		P.ens.clear()
+		P.gems.clear()
+		P.cab.hp = 60.0
+		var avant := {"dmg": P.m.dmg, "argent": P.argent, "n": P.rem.size(), "brume": P.brume.size()}
+		va(q.p + Vector2(0, 60), -PI / 2.0)
+		P.ici = Carte.case_de(P.cab.p)
+		q.vu = false
+		P.missions.maj(0.01)
+		P.cam = P.cab.p
+		P.cab.v = 0.0
+		await images(3)
+		P.cam = P.cab.p
+		await images(3)
+		P.cam = q.p
+		await photo("t_" + id)
+		for i in 10: P.missions.petites.maj(0.2)
+		var bon: bool = {"cache": P.gems.size() >= 2, "citerne": P.cab.hp == P.cab.maxi, "radio": P.brume.size() > avant.brume and P.missions.ecartes.size() == 1, "convoi": P.rem.size() == avant.n + 1, "autel": P.m.dmg > avant.dmg and P.pacte > 0.0, "tresor": P.argent > avant.argent + 79}[id]
+		ok(q.fait and bon and j.garage.connus.has(id), Trouvailles.SORTES[id].nom)
+		if P.mode == "choix": P.attente = 0; P.coffre = 0; P.mode = "jeu"; j.ui.montre("")
+	P.ens.clear()
+	await touche(KEY_TAB)
+	await images(4)
+	await photo("plan2")
+	await touche(KEY_TAB)
 	P.cab.hp = 1
 	P.sh = 0
+	P.t = 200.0
 	P.encaisse(P.cab, 50)
 	await passe(6.0)
-	ok(P.mode == "fin" and j.garage.convoi.is_empty() and j.garage.acquis.has("fla"), "convoi détruit : les wagons sont perdus, les armes gagnées restent")
+	ok(P.mode == "fin" and absf(j.garage.survie - P.t) < 1.0 and j.garage.acquis.has("fla"), "convoi détruit : le record de survie est noté, les armes gagnées restent")
 	await images(5)
 	await photo("fin")
+	var graine: int = P.terrain.graine
+	j._action("repartir")
+	await images(4)
+	P = j.P
+	ok(P.mode == "choix" and P.aventure and P.terrain.graine != graine and P.rem.is_empty() and P.brume.size() < 40, "on repart de zéro, dans un désert tout neuf")
+	await get_tree().create_timer(0.3).timeout
+	await touche(KEY_1)
+	await images(4)
+	await touche(KEY_ESCAPE)
+	await images(4)
+	await photo("pause")
+	j._action("hub")
+	await images(4)
+	ok(j.P.hub != null and j.P.rem.is_empty(), "abandonner ramène au hub, sans wagon")
 
 
 func _lieux() -> void:
 	pret()
-	j.garage.convoi = {"wagons": [["gat", 3], ["can", 2], ["fla", 3]]}
 	for id in o.get("ids", ",".join(Lieux.ENDROITS.keys())).split(","):
 		for m in Lieux.TOUS:
 			if Lieux.TOUS[m].ou == id: j.garage.mission = m
+		j.garage.remorque = "gat"
 		j._pars()
 		await images(3)
 		var P: Partie = j.P
@@ -239,10 +297,13 @@ func _lieux() -> void:
 
 func _ia() -> void:
 	pret()
-	j.garage.convoi = {"wagons": [["gat", 3], ["can", 2]], "m": {"dmg": 0.2}}
+	j.garage.remorque = "gat"
 	j._pars()
 	await images(10)
 	var P: Partie = j.P
+	P.ajoute("can", 2, true)
+	P.m.dmg += 0.2
+	P.t = 100.0
 	var k: Carte = P.terrain
 	var c: Vector2 = k.portes[Lieux.BOUTS[k.ia]]
 	va(c + Vector2(0, 470), -PI / 2.0)
@@ -265,6 +326,7 @@ func _ia() -> void:
 	await images(4)
 	P = j.P
 	ok(P.ia and P.rem.size() == 2 and absf(P.m.dmg - 1.2) < 0.01, "le combat commence avec notre convoi")
+	ok(P.survie() > 99.0 and P.survie() < 110.0, "le temps de survie continue (%d s)" % P.survie())
 	for i in 90:
 		P.cab.hp = P.cab.maxi
 		await passe(0.1)
@@ -287,9 +349,10 @@ func _ia() -> void:
 		if P.mode == "choix": P.attente = 0; P.coffre = 0; P.mode = "jeu"
 		if P.mode == "fin": break
 	await images(5)
-	ok(P.mode == "fin" and not j.garage.convoi.is_empty(), "écran de victoire")
+	ok(P.mode == "fin" and j.garage.victoires == 1 and j.garage.survie > 100.0, "écran de victoire")
 	await photo("victoire")
 	# une route coupée
+	j.garage.remorque = "gat"
 	j._pars()
 	await images(3)
 	k = j.P.terrain

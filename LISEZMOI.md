@@ -23,9 +23,13 @@ Commandes : Q et D, flèches ou souris pour tourner, Espace ou clic pour le boos
 
 **La Reine** habite à l'écart. Quinze drones entourent le camion au contrôle : on s'arrête, ils analysent, puis ils laissent passer. Sinon, ils tirent. Le code est dans `godot/jeu/essaim.gd` ; l'endroit est le repère « Contrôle des drones » de l'éditeur du hub.
 
-**L'aventure.** Dans le hub, le camion est toujours seul : les wagons attendent à la grande porte. Derrière, une grande carte de 9 cases sur 6 (A1 à F9), avec 16 endroits. Leur place ne change pas ; les falaises et les routes sont tirées au sort au début de l'aventure, puis gardées. Trois routes partent du hub, une seule mène à la porte de l'IA. La carte se découvre en roulant, et reste découverte.
+**L'aventure est un roguelike.** Dans le hub, le camion est toujours seul : les wagons de la mission attendent à la grande porte. Quand on la passe, elle se ferme : on ne revient pas. Le but est de survivre le plus longtemps possible et de découvrir des choses. À chaque départ, on choisit une première arme, et le désert est tout neuf : falaises, routes et trouvailles sont tirées au sort sur une carte de 9 cases sur 6 (A1 à F9). Seuls les 16 endroits restent à la même place. Trois routes partent du hub, une seule mène à la porte de l'IA. La carte se découvre en roulant.
 
-**Les missions** se prennent en parlant aux gens du hub, et se font dans la grande carte : détruire, récupérer, ou transporter un wagon spécial. La mission est écrite en haut de l'écran, et le chemin est tracé sur la carte. On rentre ensuite au hub chercher l'arme. Les missions et les endroits sont décrits dans `godot/jeu/lieux.gd`, leur déroulement dans `godot/jeu/missions.gd`, la carte dans `godot/jeu/carte.gd`. Le lance-missiles n'est pas proposé en aventure : il attend le navire militaire, dont la place est prête au sud du hub.
+Quand le convoi est détruit, on perd ses wagons. On garde les pièces, les armes gagnées, les découvertes (23 en tout) et le record de survie. Les ennemis durcissent avec le temps et avec la distance (`danger` et `durete`, dans `godot/jeu/partie.gd`), et une grosse attaque arrive toutes les minutes environ (`_patrouilles`, dans `godot/jeu/ennemis.gd`).
+
+**Les trouvailles** : cache de pillards, citerne, radio, convoi abandonné, autel des os, coffre enterré. Elles sont décrites en haut de `godot/jeu/trouvailles.gd`.
+
+**Les missions** se prennent en parlant aux gens du hub, et se font dans le désert : détruire, récupérer, ou transporter un wagon spécial. La mission est écrite en haut de l'écran, et le chemin est tracé sur la carte. Quand elle est réussie, la personne appelle par radio, et son arme rejoint tout de suite le convoi. Les missions et les endroits sont décrits dans `godot/jeu/lieux.gd`, leur déroulement dans `godot/jeu/missions.gd`, la carte dans `godot/jeu/carte.gd`. Le lance-missiles n'est pas proposé en aventure : il attend le navire militaire, dont la place est prête au sud du hub.
 
 **Les ennemis** contournent les falaises et les rochers (`godot/jeu/chemin.gd`). Leur nombre en aventure se règle dans `_patrouilles`, dans `godot/jeu/ennemis.gd`.
 

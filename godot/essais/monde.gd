@@ -66,6 +66,8 @@ func _verifie(g: int) -> int:
 		return false
 	for id in Lieux.ENDROITS: if not pres.call(Lieux.centre(id) + Vector2(0, 300), 200.0): pb.append("impossible d'aller à " + id)
 	for c in [Carte.DEPART] + Lieux.BOUTS: if not pres.call(k.portes[c] + Vector2(0, 110), 150.0): pb.append("porte bouchée en " + Carte.nom(c))
+	if M.petites.liste.size() < 16: pb.append("seulement %d trouvailles" % M.petites.liste.size())
+	for q in M.petites.liste: if not pres.call(q.p, 60.0): pb.append("trouvaille inaccessible : %s en %s" % [q.id, Carte.nom(Carte.case_de(q.p))])
 	for id in Lieux.TOUS:
 		M.commence(id)
 		for q in M.points: if not pres.call(q.p, 60.0): pb.append("%s : point inaccessible" % id)

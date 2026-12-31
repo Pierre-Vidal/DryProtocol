@@ -1,6 +1,6 @@
 extends SceneTree
 ## Joue des parties sans affichage pour repérer les erreurs :
-##   godot --headless --path godot --script res://essais/robot.gd -- graine=1 duree=300 [toutes] [physique] [aventure]
+##   godot --headless --path godot --script res://essais/robot.gd -- graine=1 duree=300 [toutes] [physique] [aventure] [mortel]
 
 func _init() -> void:
 	var opt := {"graine": "1", "duree": "300"}
@@ -56,6 +56,7 @@ func _init() -> void:
 	print("graine %s : %s jouées, mode %s, gagné %s, niveau %d, %d remorques, %d épaves, %d choix, %.2f ms par pas (pire %.1f)" % [opt.graine, Outil.duree(P.t), P.mode, P.gagne, P.lvl, P.rem.size(), P.kills, etat.choix, ms, pire / 1000.0])
 	if not lents.is_empty(): print("   pas lents : ", ", ".join(lents))
 	print("   ", ", ".join(etat.ban), ", argent ", roundi(P.argent))
+	if P.aventure: print("   découvertes : ", P.decouvertes.keys())
 	if P.aventure: print("   cases : ", ", ".join(P.vues.keys().map(func(c): return Carte.nom(c))), ", dans la roche : %d pas, bloqué : %d pas" % [roche, bloque])
 	if vus: print("   ennemis : %.1f en moyenne, nez contre une falaise %.1f %% du temps, près du camion %.0f %%" % [vus / float(pas), 100.0 * nez / vus, 100.0 * pres / vus])
 	print("   combos : ", ", ".join(P.connus.keys()))
@@ -80,6 +81,8 @@ func _suit_piste(P: Partie) -> void:
 		var t := k.trace(c, q, 12)
 		t.reverse()
 		but = Array(t)
+		for z in P.missions.petites.liste:      # il fait un détour par ce qu'il y a à découvrir
+			if not z.fait and Carte.case_de(z.p) == c: but.push_front(z.p)
 		but.append(q.p - q.n * 200.0)
 		for r in k.passages(q.vers):
 			if r.p.distance_to(q.p) < 1.0:

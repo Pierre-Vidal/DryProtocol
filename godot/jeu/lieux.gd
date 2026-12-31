@@ -39,7 +39,7 @@ const ENDROITS := {
 	"bus": {"case": Vector2i(4, 2), "nom": "La casse", "icone": "K", "decor": [["bus", -330, -130, 20, 1.9], ["bus", -190, -190, 340, 1.9], ["epave", 0, -150, 80, 1.6], ["bus", 170, -190, 15, 1.9], ["epave", 290, -90, 140, 1.6], ["bus", -60, 110, 80, 1.7], ["pneus", -190, -40, 0, 2.0], ["pneus", 60, -50, 0, 2.0], ["pneus", 210, -30, 0, 2.0], ["hangar", 0, -340, 0, 1.9], ["mirador", 400, -190, 0, 1.8]]},
 	"nomades": {"case": Vector2i(8, 3), "nom": "Le camp des nomades", "icone": "N", "decor": [["tente", -220, -120, 20, 1.8], ["tente", -70, -190, 0, 1.8], ["tente", 100, -180, 340, 1.8], ["tente", 230, -90, 320, 1.8], ["feu_de_camp", 0, -20, 0, 1.7], ["etal", -130, 60, 0, 1.6], ["fanions", 0, -260, 0, 2.0], ["etendard", 170, 50, 0, 1.8]]},
 }
-## Là où finissent les trois routes. Une seule mène à l'IA : elle est tirée au sort une fois par aventure.
+## Là où finissent les trois routes. Une seule mène à l'IA : elle est tirée au sort à chaque départ.
 const BOUTS := [Vector2i(8, 0), Vector2i(8, 2), Vector2i(8, 5)]
 
 ## Les flaques du lac : [début, fin, demi-largeur], autour du milieu de l'endroit.

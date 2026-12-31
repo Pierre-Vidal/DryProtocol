@@ -372,7 +372,7 @@ func _personne(cle: String, modele: String, p: Vector2, cap: float, signe: bool)
 func _hub() -> void:
 	for id in P.hub.gens:
 		var q: Dictionary = P.hub.gens[id]
-		_personne(id, q.gens, q.p, q.a, P.proche == id or (not P.boost if id == Hub.MECANO else P.mission == id if P.faite else not P.acquis.has(id) and P.mission != id))
+		_personne(id, q.gens, q.p, q.a, P.proche == id or (not P.boost if id == Hub.MECANO else not P.acquis.has(id) and P.mission != id))
 	for q in P.hub.objets:
 		if q.id == "ruche": _abeilles(Vector2(q.x, q.y), q.get("t", 1.0))
 		elif q.id == "moulin": _pales(q)
@@ -429,9 +429,16 @@ func _missions() -> void:
 	for q in M.batis:
 		if q.id == "moulin": _pales(q)
 	var T: Carte = P.terrain
-	for q in [[T.portes[Carte.DEPART] + Vector2(0, 90), Color(0.31, 0.88, 0.83, 0.85)], [T.portes[Lieux.BOUTS[T.ia]] + Vector2(0, 110), Color(1.0, 0.25, 0.12, 0.85)]]:
+	for q in [[T.portes[Lieux.BOUTS[T.ia]] + Vector2(0, 110), Color(1.0, 0.25, 0.12, 0.85)]]:
 		if q[0].distance_to(P.cam) < P.vue_r + 200.0:
 			for i in 3: _rond(q[0], 150.0 * (0.4 + 0.6 * fposmod(P.rt * 0.5 + i / 3.0, 1.0)), q[1], 1, 0.05, 1.4)
+	for q in M.petites.liste:           # les petites choses à découvrir : un cercle, qui se remplit quand on est dedans
+		if q.p.distance_to(P.cam) > P.vue_r + 200.0: continue
+		if q.id in ["tresor", "cache"] and not q.fait: lots.caisse.pose(Transform3D(Figurine.cap3(0.5), Figurine.m3(q.p, -7.0 if q.id == "tresor" else 0.0)))
+		if q.fait: continue
+		var c := Color(1.0, 0.25, 0.15) if q.id == "autel" else Color(0.31, 0.88, 0.83)
+		_rond(q.p, Trouvailles.RAYON + 3 * sin(P.rt * 4), Color(c, 0.85), 1, 0.05, 1.2)
+		if q.t > 0.0: _rond(q.p, Trouvailles.RAYON * minf(1.0, q.t / Trouvailles.SORTES[q.id].temps), Color(c, 0.3), 0, 0, 0.6)
 	var z := M.zone()
 	if z.z > 0.0:
 		var ok := M.en_zone()

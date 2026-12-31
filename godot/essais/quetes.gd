@@ -52,6 +52,8 @@ func _init() -> void:
 	var debut := Time.get_ticks_msec()
 	var id: String = o.qui
 	var M := P.missions
+	var gagne := []
+	M.reussie.connect(func(i): gagne.append(i))
 	M.commence(id)
 	var a := -1.0
 	var reste := {"min": P.cab.maxi}
@@ -61,7 +63,7 @@ func _init() -> void:
 		P.maj(1.0 / 30.0)
 		reste.min = minf(reste.min, P.cab.hp)
 		if a < 0.0 and P.cab.p.distance_to(Lieux.centre(Lieux.TOUS[id].ou)) < 900.0: a = P.t
-	var ok: bool = M.etat == Missions.A_RENDRE
+	var ok: bool = gagne.has(id)
 	print("%s %s : sur place en %d s, mission en %d s, %d épaves, PV %d/%d, niveau %d, %d wagons, %s" % ["OK    " if ok else "ECHEC ", Lieux.TOUS[id].nom, a, P.t - a, P.kills, P.cab.hp, P.cab.maxi, P.lvl, P.rem.size(), str(M.resume()) + " en " + Carte.nom(P.ici)])
 	if not ok: print("  camion en ", P.cab.p, ", vise ", P.cmd_vise, ", but ", ici, ", chemin de ", chemin.size(), " cases, falaise ", k.falaise(P.cab.p.x, P.cab.p.y), ", case bouchée ", g.is_point_solid(_case(P.cab.p)), ", vitesse ", P.cab.v)
 	print("%d échec(s) en %d s" % [int(not ok), (Time.get_ticks_msec() - debut) / 1000])

@@ -253,12 +253,12 @@ func barriere() -> String:
 	return bon
 
 
-## Ce qu'il faut faire maintenant : {etape, qui, p}. mission : celle qu'on a prise, faite : elle est réussie.
-func suite(boost: bool, acquis: Dictionary, mission := "", faite := false) -> Dictionary:
+## Ce qu'il faut faire maintenant : {etape, qui, p}. mission : celle qu'on a prise.
+func suite(boost: bool, acquis: Dictionary, mission := "") -> Dictionary:
 	if not boost and gens.has(MECANO): return {"etape": "mecano", "qui": MECANO, "p": gens[MECANO].p}
 	var b := barriere()
 	if b != "": return {"etape": "planches", "qui": "", "p": barres[b].p}
-	if mission != "": return {"etape": "rendre", "qui": mission, "p": gens[mission].p} if faite and gens.has(mission) else {"etape": "mission", "qui": mission, "p": sortie}
+	if mission != "": return {"etape": "mission", "qui": mission, "p": sortie}
 	for id in ORDRE:
 		if gens.has(id) and not acquis.has(id): return {"etape": "gens", "qui": id, "p": gens[id].p}
 	return {"etape": "partir", "qui": "", "p": sortie}

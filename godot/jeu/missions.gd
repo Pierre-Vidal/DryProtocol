@@ -1,14 +1,15 @@
 class_name Missions
 extends RefCounted
-## La grande carte : ses endroits, et la mission en cours. On prend une mission en parlant aux gens du hub, on la fait ici, puis on rentre chercher sa récompense.
+## La grande carte : ses endroits, et la mission en cours. On prend une mission en parlant aux gens du hub, on la fait ici. Quand elle est réussie, la personne appelle par radio et son arme rejoint le convoi.
 ## Les missions et les endroits sont décrits dans lieux.gd.
 
 signal reussie(id: String)
 
-enum {RIEN, EN_COURS, A_RENDRE, RATEE}
+enum {RIEN, EN_COURS, RATEE}
 
 const PRIME := 60              # pièces par mission
-const PRIME_LIEU := 25         # pièces par endroit découvert
+const PRIME_LIEU := 25         # pièces par endroit trouvé
+const PRIME_NEUF := 60         # en plus, la toute première fois
 const ZONE := {"antenne": 430.0, "cobayes": 660.0, "escorte": 330.0, "batterie": 340.0}
 
 var P: Partie
@@ -21,7 +22,10 @@ var chrono := 0.0
 var gens := 0                  # passagers encore à bord
 var decor := {}                # tuile -> objets des endroits
 var batis: Array = []          # les bâtiments, pour leur fumée : {id, x, y, a, t}
-var trouves := {}              # endroits déjà découverts
+var trouves := {}              # endroits trouvés depuis le départ
+var ecartes := {}              # routes que la radio a écartées
+var petites: Trouvailles       # les petites choses à découvrir
+var mur: Array[Objet] = []     # ce qui bouche la porte du hub quand elle est fermée
 var reserve := {}              # stations-service : ce qu'elles peuvent encore réparer
 var rmax := 0.0
 var tic := 0.0
@@ -44,6 +48,24 @@ func _init(partie: Partie) -> void:
 			for q in [[-120, -10, 0, 3.0], [70, 10, 60, 3.0], [-20, 60, 20, 2.4]]: _batit("gravats", c + Vector2(q[0], q[1]), q[2], q[3])
 			_batit("petit_immeuble", c + Vector2(-360, 90), 0, 2.0)
 			_batit("epave", c + Vector2(260, 130), 40, 1.0)
+	petites = Trouvailles.new(self)
+
+
+## La porte du hub se ferme derrière le convoi : on ne revient pas.
+func ferme() -> void:
+	if not mur.is_empty(): return
+	for x in range(-210, 211, 60): mur.append(pose("", k.portes[Carte.DEPART] + Vector2(x, 10), 0.0, 46.0, 2))
+	P.secoue(7)
+	P.son.emit("panne", 1.0)
+	P.banniere.emit("La porte se ferme", "Pas de retour en arrière : survis, et explore !")
+
+
+## Note cette découverte pour toujours. Vrai si on ne l'avait jamais faite.
+func connait(id: String) -> bool:
+	if P.decouvertes.has(id): return false
+	P.decouvertes[id] = true
+	P.gagne_argent(PRIME_NEUF)
+	return true
 
 
 ## Pose un bâtiment, avec ce qui arrête le camion autour.
@@ -73,13 +95,12 @@ func pose(id: String, p: Vector2, a: float, r: float, dur: int) -> Objet:
 
 
 # ---------------- la mission ----------------
-## On sort du hub avec cette mission. faite : il ne reste qu'à rentrer.
-func commence(id: String, faite := false) -> void:
+## On sort du hub avec cette mission.
+func commence(id: String) -> void:
 	active = id
-	etat = A_RENDRE if faite else EN_COURS
+	etat = EN_COURS
 	prog = 0.0
 	points.clear()
-	if faite: return
 	var l: Dictionary = Lieux.TOUS[id]
 	var c := Lieux.centre(l.ou)
 	for w in l.get("wagons", []): P.ajoute_special(w)
@@ -107,20 +128,23 @@ func _pose_fanions() -> void:
 
 
 func _reussie() -> void:
-	etat = A_RENDRE
+	var id := active
 	for q in points:
 		if q.get("e"): q.e.mission = false
 	points.clear()
+	P.detache()
+	active = ""
+	etat = RIEN
 	P.son.emit("niveau", 1.0)
-	P.banniere.emit("Mission réussie !", "Rentre au hub voir " + Lieux.petit(Lieux.TOUS[active].nom))
-	reussie.emit(active)
+	P.banniere.emit("Mission réussie !", "Ton convoi gagne : " + Reglages.REM[id].nom)
+	reussie.emit(id)
 
 
 func rate(titre: String) -> void:
 	etat = RATEE
 	points.clear()
 	P.detache()
-	P.banniere.emit(titre, "Rentre au hub pour recommencer la mission")
+	P.banniere.emit(titre, "Tu pourras reprendre la mission au prochain départ")
 	P.son.emit("panne", 1.0)
 
 
@@ -130,6 +154,7 @@ func maj(dt: float) -> void:
 	_soigne(dt)
 	if P.mode != "jeu" or P.fin: return
 	_decouvre()
+	petites.maj(dt)
 	if etat != EN_COURS: return
 	var l: Dictionary = Lieux.TOUS[active]
 	match l.genre:
@@ -141,8 +166,6 @@ func maj(dt: float) -> void:
 				prog += dt
 				if P.rt > tic and randf() < dt * 12.0: _charge()
 			if prog >= l.n:
-				for s in P.rem:
-					if s.id == "batterie": s.id = "batterie_pleine"
 				_reussie()
 		"cobayes":
 			if prog >= l.n: _reussie()
@@ -227,7 +250,6 @@ func _descend() -> void:
 		P.anneau(s.p, 10, 120, 0.6, "ffd84a")
 		P.texte(s.p, ["Merci !", "On est arrivés !", "De l'eau !"].pick_random(), "fff3da", 24, 2.4)
 	P.gagne_argent(gens * 3)
-	P.detache()
 	_reussie()
 
 
@@ -249,10 +271,15 @@ func _decouvre() -> void:
 	var id := Lieux.dans(c) if b < 0 else "bout%d" % b
 	if id == "" or trouves.has(id): return
 	trouves[id] = true
-	P.gagne_argent(PRIME_LIEU)
 	P.son.emit("niveau", 1.0)
-	if b < 0: P.banniere.emit(Lieux.ENDROITS[id].nom, "Nouvel endroit : +%d pièces" % roundi(PRIME_LIEU * P.m.gain))
-	elif b == k.ia: P.banniere.emit("La porte de l'IA", "C'était donc cette route…")
+	if b < 0:
+		P.gagne_argent(PRIME_LIEU)
+		P.butin(libre(Lieux.centre(id) + Vector2(0, 260)), "caisse")
+		var neuf := connait(id)
+		P.banniere.emit(Lieux.ENDROITS[id].nom, "%s : +%d pièces et une caisse" % ["Première visite" if neuf else "Endroit trouvé", roundi((PRIME_LIEU + PRIME_NEUF * int(neuf)) * P.m.gain)])
+	elif b == k.ia:
+		connait("ia")
+		P.banniere.emit("La porte de l'IA", "C'était donc cette route…")
 	else:
 		P.banniere.emit("Un cul-de-sac", "L'IA n'est pas ici. Mais quelqu'un a laissé des caisses.")
 		for x in [-60, 60]: P.butin(k.portes[c] + Vector2(x, 230), "caisse")
@@ -304,11 +331,10 @@ func furie() -> float:
 
 ## Le panneau de mission, en haut de l'écran : [nom, texte, avancement de 0 à 1 (-1 : pas de barre)]
 func resume() -> Array:
-	if active == "": return ["Exploration", "Aucune mission. Découvre la carte, ou rentre au hub en demander une.", -1.0]
+	if active == "": return ["Survis !", "Explore le désert. Une des trois routes mène à l'IA.", -1.0]
 	var l: Dictionary = Lieux.TOUS[active]
 	var qui: String = "Mission " + Lieux.du(l.nom)
-	if etat == A_RENDRE: return ["Mission réussie", "Rentre au hub voir " + Lieux.petit(l.nom), 1.0]
-	if etat == RATEE: return ["Mission ratée", "Rentre au hub pour recommencer", -1.0]
+	if etat == RATEE: return ["Mission ratée", "Survis ! Tu la reprendras au prochain départ.", -1.0]
 	match l.genre:
 		"antenne": return [qui, l.but if prog > 0.0 or not trouves.has(l.ou) else l.but + ". Entre dans le cercle", prog / l.n]
 		"batterie": return [qui, l.but if not en_zone() else "Reste dans le cercle, ça charge : %d %%" % (100.0 * prog / l.n), prog / l.n]
@@ -322,7 +348,7 @@ func resume() -> Array:
 func reperes() -> Array:
 	var or_ := Color("ffd84a")
 	if active == "": return []
-	if etat != EN_COURS: return [[k.pose, Color("4fe0d4")]]
+	if etat != EN_COURS: return []
 	var z := zone()
 	if z.z > 0.0: return [] if en_zone() else [[Vector2(z.x, z.y), or_]]
 	var l := []
