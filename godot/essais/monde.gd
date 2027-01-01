@@ -22,10 +22,9 @@ func _verifie(g: int) -> int:
 	var P := Partie.new("jeu", false, true, false, g * 7919)
 	var k: Carte = P.terrain
 	var M := P.missions
-	var bout: Vector2i = Lieux.BOUTS[k.ia]
-	print("graine ", g, " : ", " | ".join(k.chemins.map(func(t): return " ".join(t.map(func(c): return Carte.nom(c))))), "  IA en ", Carte.nom(bout))
+	print("graine ", g, " : ", " | ".join(k.chemins.map(func(t): return " ".join(t.map(func(c): return Carte.nom(c))))))
 	for t in k.chemins:
-		for c in t: if k.lieux.has(c): pb.append("une route traverse " + Carte.nom(c))
+		for c in t.slice(0, -1): if k.lieux.has(c): pb.append("une route traverse " + Carte.nom(c))
 	for id in Lieux.ENDROITS:
 		var c := Lieux.centre(id)
 		for q in Lieux.ENDROITS[id].decor:
@@ -65,7 +64,7 @@ func _verifie(g: int) -> int:
 				if vus.has(v) and (Carte.ORIGINE + (Vector2(v) + Vector2(0.5, 0.5)) * PAS).distance_to(p) < r: return true
 		return false
 	for id in Lieux.ENDROITS: if not pres.call(Lieux.centre(id) + Vector2(0, 300), 200.0): pb.append("impossible d'aller à " + id)
-	for c in [Carte.DEPART] + Lieux.BOUTS: if not pres.call(k.portes[c] + Vector2(0, 110), 150.0): pb.append("porte bouchée en " + Carte.nom(c))
+	if not pres.call(k.pose, 150.0): pb.append("départ bouché")
 	if M.petites.liste.size() < 16: pb.append("seulement %d trouvailles" % M.petites.liste.size())
 	for q in M.petites.liste: if not pres.call(q.p, 60.0): pb.append("trouvaille inaccessible : %s en %s" % [q.id, Carte.nom(Carte.case_de(q.p))])
 	for id in Lieux.TOUS:

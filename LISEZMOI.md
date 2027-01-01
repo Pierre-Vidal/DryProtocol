@@ -1,4 +1,4 @@
-# DryProtocol (Convoi Furie)
+# Dry Protocole
 
 Un camion de guerre, une file de remorques armées, et tout le désert à tes trousses.
 
@@ -23,17 +23,23 @@ Commandes : Q et D, flèches ou souris pour tourner, Espace ou clic pour le boos
 
 **La Reine** habite à l'écart. Quinze drones entourent le camion au contrôle : on s'arrête, ils analysent, puis ils laissent passer. Sinon, ils tirent. Le code est dans `godot/jeu/essaim.gd` ; l'endroit est le repère « Contrôle des drones » de l'éditeur du hub.
 
-**L'aventure est un roguelike.** Dans le hub, le camion est toujours seul : les wagons de la mission attendent à la grande porte. Quand on la passe, elle se ferme : on ne revient pas. Le but est de survivre le plus longtemps possible et de découvrir des choses. À chaque départ, on choisit une première arme, et le désert est tout neuf : falaises, routes et trouvailles sont tirées au sort sur une carte de 9 cases sur 6 (A1 à F9). Seuls les 16 endroits restent à la même place. La carte se découvre en roulant. À la grande porte, on choisit sa carte : la deuxième se gagne en abattant le Léviathan, mais elle est indisponible dans la démo (`_cartes`, dans `godot/interface/interface.gd`).
+**L'aventure est un roguelike.** Dans le hub, le camion est toujours seul : les wagons de la mission attendent à la grande porte. Elle s'ouvre, le convoi passe, et on arrive de l'autre côté par la même porte, qui claque derrière nous : on ne revient pas. Entrée ou Échap passe la scène (`_sors` et `_scene`, dans `godot/principal.gd`). Le but est de survivre le plus longtemps possible et de découvrir des choses. À chaque départ, on choisit une première arme, et le désert est tout neuf : falaises, routes et trouvailles sont tirées au sort sur une carte de 9 cases sur 6 (A1 à F9). Seuls les 16 endroits restent à la même place. La carte se découvre en roulant. À la grande porte, on choisit sa carte : la deuxième se gagne en abattant le Léviathan, mais elle est indisponible dans la démo (`_cartes`, dans `godot/interface/interface.gd`).
 
-**Le Léviathan** arrive au bout de 4 minutes, et le sol tremble 30 secondes avant. Quand on l'abat, le voyage continue et un autre arrive 3 minutes plus tard, avec un wagon de plus. Chaque Léviathan abattu multiplie le nombre d'ennemis, leurs points de vie et leurs dégâts : c'est exponentiel. Tout se règle dans `TBOSS`, `BOSS_PAUSE`, `BOSS_PV` et `PAR_BOSS`, dans `godot/jeu/reglages.gd`. Trois routes partent du hub, une seule mène à la porte de l'IA : là, on peut appeler le Léviathan sans attendre, contre deux caisses de plus.
+**Le Léviathan** arrive au bout de 4 minutes, et le sol tremble 30 secondes avant. Quand on l'abat, le voyage continue et un autre arrive 3 minutes plus tard, avec un wagon de plus. Chaque Léviathan abattu multiplie le nombre d'ennemis, leurs points de vie et leurs dégâts : c'est exponentiel. Tout se règle dans `TBOSS`, `BOSS_PAUSE`, `BOSS_PV` et `PAR_BOSS`, dans `godot/jeu/reglages.gd`.
 
-Quand le convoi est détruit, on perd ses wagons. On garde les pièces, les armes gagnées, les découvertes (23 en tout) et le record de survie. Les ennemis durcissent avec le temps et avec la distance (`danger`, `durete`, `force` et `foule`, dans `godot/jeu/partie.gd`), et une grosse attaque arrive toutes les minutes environ (`_patrouilles`, dans `godot/jeu/ennemis.gd`).
+Quand le convoi est détruit, on perd ses wagons. On garde les pièces, les armes gagnées, les découvertes (22 en tout) et le record de survie. Les ennemis durcissent avec le temps et avec la distance (`danger`, `durete`, `force` et `foule`, dans `godot/jeu/partie.gd`), et une grosse attaque arrive toutes les minutes environ (`_patrouilles`, dans `godot/jeu/ennemis.gd`).
 
 **Les trouvailles** : cache de pillards, citerne, radio, convoi abandonné, autel des os, coffre enterré. Elles sont décrites en haut de `godot/jeu/trouvailles.gd`.
 
 **Les missions** se prennent en parlant aux gens du hub, et se font dans le désert : détruire, récupérer, ou transporter un wagon spécial. La mission est écrite en haut de l'écran, et le chemin est tracé sur la carte. Quand elle est réussie, la personne appelle par radio, et son arme rejoint tout de suite le convoi. Les missions et les endroits sont décrits dans `godot/jeu/lieux.gd`, leur déroulement dans `godot/jeu/missions.gd`, la carte dans `godot/jeu/carte.gd`. Le lance-missiles n'est pas proposé en aventure : il attend le navire militaire, dont la place est prête au sud du hub.
 
-**Les ennemis** contournent les falaises et les rochers (`godot/jeu/chemin.gd`). Leur nombre en aventure se règle dans `_patrouilles`, dans `godot/jeu/ennemis.gd`.
+**Les ennemis** passent partout où le camion passe : ils suivent la même règle que lui (`godot/jeu/chemin.gd`). S'il y a deux chemins, une partie arrive par l'autre côté. Leur nombre en aventure se règle dans `_patrouilles`, dans `godot/jeu/ennemis.gd`.
+
+**Les artilleurs** restent loin et tirent des obus par-dessus les falaises, à partir d'une minute et demie. Une flèche orange montre où ils sont, un cercle rouge où l'obus tombe. Si on tourne en rond au même endroit plus de 14 secondes, ils viennent plus tôt, plus nombreux, et visent mieux (`_surveille` et `_artilleurs`, dans `godot/jeu/ennemis.gd`).
+
+**Le sang** gicle quand un ennemi meurt, tache le sol et le convoi, et s'efface petit à petit. Les couleurs sont dans `SANG`, dans `godot/jeu/reglages.gd`.
+
+**La tempête de sable** dure 28 secondes. Elle cache la vue, sans toucher à la vitesse ni aux dégâts, et lave le sang du convoi.
 
 | Dossier | Contenu |
 | --- | --- |
@@ -78,6 +84,10 @@ Ne retouche pas directement `godot/modeles/` : ces fichiers sont fabriqués par 
 
     godot --headless --path godot --script res://atelier/assembler.gd     refait tout sans ouvrir l'éditeur
     godot --path godot res://essais/atelier.tscn                          essai automatique de l'atelier
+    godot --headless --path godot --script res://essais/passage.gd        les ennemis arrivent-ils partout ? (-- etroit : passages serrés)
+    godot --headless --path godot --script res://essais/defi.gd           mesure la difficulté
+    godot --headless --path godot --script res://essais/rond.gd           mesure ce que gagne un joueur qui tourne en rond
+    godot --path godot res://essais/fluide.tscn -- foule=70               mesure la fluidité avec beaucoup d'ennemis
     python outils/generer.py              refait les 3 scènes MagicaVoxel et contrôle la symétrie et la largeur impaire de tous les modèles
     python outils/planche.py              une image avec plusieurs modèles côte à côte
     python outils/sons.py                 tous les sons

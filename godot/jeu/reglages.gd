@@ -49,6 +49,8 @@ const ENN := {
 },
 	"cuve": { "nom": "Cuve", "hp": 330, "v": 0, "r": 34, "d": 4, "xp": 8, "turn": 0
 },
+	"artil": { "nom": "Artilleur", "hp": 90, "v": 200, "r": 25, "d": 6, "xp": 8, "turn": 1.9, "tour": "tartil"
+},
 	"elite": { "nom": "Porte-crânes", "hp": 480, "v": 206, "r": 36, "d": 13, "xp": 25, "turn": 1.9
 }
 }
@@ -72,6 +74,9 @@ const PAR_BOSS := {"pv": 1.6, "degats": 1.25, "nombre": 1.3, "boss": 1.9}
 const BOSS_PV := {"desert": 2.8, "rapide": 1.6}      # Léviathan : 1 = 4400 points de vie en tout
 const BOSS_PAUSE := 180        # secondes entre un Léviathan abattu et le suivant, dans le désert
 
+## Combien saigne celui qui conduit. Ceux qui n'y sont pas n'ont pas de sang : le Léviathan est une machine.
+const SANG := {"moto": 0.9, "jeep": 1.2, "kami": 1.0, "mort": 1.2, "brute": 1.5, "artil": 1.4, "elite": 2.0}
+
 ## Argent gagné par épave, et par case découverte en aventure.
-const PRIME := {"moto": 1, "jeep": 2, "kami": 2, "mort": 4, "brute": 5, "elite": 25, "bossw": 20, "bosst": 200}
+const PRIME := {"moto": 1, "jeep": 2, "kami": 2, "mort": 4, "brute": 5, "artil": 8, "elite": 25, "bossw": 20, "bosst": 200}
 const PRIME_CASE := 15

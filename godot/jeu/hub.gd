@@ -33,6 +33,7 @@ var gens := {}                           # wagon donné -> {p, a, gens : modèle
 var depart := Vector3.ZERO               # x, y, cap
 var sortie := Vector2.INF
 var reprise := Vector3.INF
+var porte := Vector3.ZERO                # la grande porte : x, y, taille. Taille 0 : il n'y en a pas
 var controle := Vector2.INF
 var barres := {}                         # barrières de planches : clé -> {p, a, l : ronds solides, cassee}
 var vie: Vie
@@ -120,6 +121,18 @@ func _lisse(t: PackedFloat32Array, x: float, y: float) -> float:
 
 
 func _roche(x: float, y: float) -> float:
+	var r := _roche_nue(x, y)
+	return r if r <= 0.0 or porte.z == 0.0 else r * _hors_couloir(x, y)
+
+
+## Derrière la grande porte, un couloir est creusé dans la falaise. 0 : on est dedans.
+func _hors_couloir(x: float, y: float) -> float:
+	var q := Vector2(x - porte.x, y - porte.y)
+	if q.y < -60.0 or q.y > 620.0: return 1.0
+	return maxf(smoothstep(39.0 * porte.z, 64.0 * porte.z, absf(q.x)), smoothstep(520.0, 620.0, q.y))
+
+
+func _roche_nue(x: float, y: float) -> float:
 	return clampf((_lisse(roche, x + ondule.get_noise_2d(x, y) * 34.0, y + ondule.get_noise_2d(y + 500.0, x) * 34.0) - 0.3) / 0.6, 0.0, 1.0)
 
 
@@ -142,6 +155,7 @@ func sol(x: float, y: float) -> Vector2:
 	var h := snappedf(_lisse(dune, x, y) * 26.0, MARCHE)
 	if f > 0.0: h += 24.0 * smoothstep(0.05, 0.22, f) + 54.0 * smoothstep(0.52, 0.74, f)
 	if f > 0.06: return Vector2(h, 2.0)
+	if porte.z > 0.0 and y > porte.y - 60.0 and _hors_couloir(x, y) < 1.0: return Vector2(h, 1.0 if absf(x - porte.x) < 29.0 * porte.z else 0.0)
 	var l := lettre(carre(Vector2(x, y)))
 	if l != "b":               # les bords des taches sont un peu irréguliers, les bandes restent droites
 		l = lettre(carre(Vector2(x + ondule.get_noise_2d(x * 2.0, y) * 12.0, y + ondule.get_noise_2d(y, x * 2.0) * 12.0)))
@@ -184,6 +198,7 @@ func range_objets() -> void:
 	vie = Vie.new()
 	depart = Vector3(taille().x / 2.0, taille().y / 2.0, 0.0)
 	sortie = Vector2.INF
+	porte = Vector3.ZERO
 	controle = Vector2.INF
 	for q in objets:
 		var p := Vector2(q.x, q.y)
@@ -203,6 +218,9 @@ func range_objets() -> void:
 			o.bar = q.id == "baril"
 			o.t = t
 			tmax = maxf(tmax, t)
+			if q.id == "grande_porte":      # ses battants sont fermés
+				porte = Vector3(q.x, q.y, t)
+				for x in range(-24, 25, 12): _ajoute("", p + Vector2(x, 0) * t, 0.0, 8.0 * t, 2)
 			var cle := ""
 			if q.id == "planches":
 				cle = "%d,%d" % [roundi(q.x), roundi(q.y)]
@@ -315,6 +333,10 @@ static func fume(P: Partie, objets: Array, dt: float) -> void:
 				var a := la.call(x, -14) as Vector2
 				var b := la.call(x + randf_range(-40, 40), randf_range(-50, 30)) as Vector2
 				if randf() < 0.5: P.arcs.append({"pts": [Vector3(a.x, a.y, 88.0 * t), Vector3(b.x, b.y, randf_range(40, 100) * t)], "t": 0.12})
+			"grande_porte":
+				for x in [-51.0, 51.0]:
+					P.puff("feu", la.call(x, 0) + Outil.hasard(5), 9 * t, 0.55, {"z": 88.0 * t, "vz": 52.0, "gr": 4.0 * t, "a": 1.0})
+					if randf() < 0.25: P.puff("fum", la.call(x, 0), 6 * t, 1.6, {"z": 100.0 * t, "vz": 34.0, "gr": 6.0 * t, "v": Vector2(18, 0)})
 			"feu_de_camp": P.puff("feu", c, 8 * t, 0.5, {"z": 8.0 * t, "vz": 30.0, "gr": 4.0 * t, "a": 1.0})
 			"tour_volt":
 				var a := la.call([-22, 22].pick_random(), 8) as Vector2

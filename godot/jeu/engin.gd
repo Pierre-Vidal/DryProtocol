@@ -65,6 +65,14 @@ var ass := 0.0                 # assaut (option physique)
 var proie: Engin = null
 var bruit := 0.0
 var mission := false            # il fait partie d'une mission de l'aventure
+var touche := false            # un mur le gêne
+var la := Vector2.ZERO         # où il était au dernier contrôle
+var la_t := 0.0
+var coups := 0                 # combien de fois de suite il est resté coincé
+var rail := 0.0                # il se dégage en suivant le chemin du camion, case par case
+var pen := false               # il prend le camion à revers
+var sang := Vector4.ZERO       # les projections sur sa tôle : devant, derrière, gauche, droite
+var rougi := 0.0               # ses roues laissent des traces rouges
 var special := false            # wagon transporté pour une mission : il ne tire pas et ne s'améliore pas
 
 # --- éléments ---

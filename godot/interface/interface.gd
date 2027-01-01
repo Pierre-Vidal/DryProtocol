@@ -73,7 +73,6 @@ func _ready() -> void:
 	_garage()
 	_plan()
 	_parle()
-	_sortie()
 	_cartes()
 	_film()
 
@@ -204,7 +203,7 @@ func _menu() -> void:
 	g.add_theme_constant_override("separation", 10)
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	haut.add_child(g)
-	var t := titre("Convoi furie", 17)
+	var t := titre("Dry Protocole", 17)
 	t.centre = false
 	g.add_child(t)
 	var p := ecrit("Un camion, une file de remorques armées, et tout le désert à tes trousses.\nSurvis, et abats le Léviathan : il revient toujours plus fort.", 25, OS_, gras)
@@ -426,32 +425,7 @@ func _parle() -> void:
 	ecrans.parle.add_child(parole)
 
 
-# ---------------- la porte de l'IA, et le choix de la carte ----------------
-func _sortie() -> void:
-	var v := _ecran("sortie")
-	v.add_child(titre("La porte de l'IA", 9, Color("ff6a4a")))
-	txt.sortie = VBoxContainer.new()
-	txt.sortie.alignment = BoxContainer.ALIGNMENT_CENTER
-	v.add_child(txt.sortie)
-	for q in [["Appeler le Léviathan", "combat_ia", ROUGE], ["Pas encore", "rester", Color("177d77")]]:
-		var b := bouton(q[0], q[1], q[2], 30)
-		b.custom_minimum_size = Vector2(420, 0)
-		_rang(v, [b])
-
-
-func ouvre_sortie(P: Partie) -> void:
-	for c in txt.sortie.get_children(): c.queue_free()
-	var p := Portrait.neuf("bosst", 1, Vector2i(420, 260))
-	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	txt.sortie.add_child(p)
-	for q in [["C'est d'ici que l'IA envoie son Léviathan. Il viendra tout seul dans %s." % Outil.duree(maxf(0.0, P.hostiles.boss_t - P.t)), 26, gras], ["Tu peux aussi l'appeler tout de suite : il laissera quatre caisses au lieu de deux.", 22, null]]:
-		var e := ecrit(q[0], q[1], OS_, q[2])
-		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		txt.sortie.add_child(e)
-	montre("sortie")
-
-
-## À la sortie du hub : le désert, et la carte suivante, fermée dans la démo.
+# ---------------- le choix de la carte ----------------
 func _cartes() -> void:
 	var v := _ecran("cartes")
 	v.add_child(titre("Choisis ta carte", 9))
@@ -636,6 +610,11 @@ func _ath() -> void:
 		if not c is Button: c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
+## Change la couleur d'un texte, seulement s'il le faut : c'est lent.
+func _couleur(l: Label, c: Color) -> void:
+	if l.get_theme_color("font_color") != c: l.add_theme_color_override("font_color", c)
+
+
 func maj(P: Partie, dt: float) -> void:
 	var m: ShaderMaterial = voile.material
 	var bas: bool = P.cab.hp < P.cab.maxi * 0.3 and not P.cab.mort and P.mode != "menu"
@@ -658,7 +637,7 @@ func maj(P: Partie, dt: float) -> void:
 	txt.temps.visible = not P.aventure and P.hub == null
 	txt.survie.visible = P.aventure
 	txt.survie.text = Outil.duree(P.t)
-	txt.survie.add_theme_color_override("font_color", Color("ffd84a") if P.t > survie_max and survie_max > 0.0 else OS_)
+	_couleur(txt.survie, Color("ffd84a") if P.t > survie_max and survie_max > 0.0 else OS_)
 	txt.sous_record.visible = txt.survie.visible
 	txt.sous_record.text = "de survie" if survie_max <= 0.0 else "Nouveau record !" if P.t > survie_max else "Record : " + Outil.duree(survie_max)
 	petit.visible = P.aventure
@@ -674,7 +653,7 @@ func maj(P: Partie, dt: float) -> void:
 		var r := maxf(0.0, P.hostiles.boss_t - P.t)
 		var la := not P.boss.is_empty()
 		txt.leviathan.text = "Le Léviathan est là !" if la else "Léviathan dans " + Outil.duree(r)
-		txt.leviathan.add_theme_color_override("font_color", Color("ff6a4a") if la or r < 30.0 else Color("ffb45e"))
+		_couleur(txt.leviathan, Color("ff6a4a") if la or r < 30.0 else Color("ffb45e"))
 		txt.abattus.text = "%d Léviathan%s abattu%s" % [P.cycle, "s" if P.cycle > 1 else "", "s" if P.cycle > 1 else ""]
 	txt.abattus.visible = P.aventure and P.cycle > 0
 	var h := P.hub != null

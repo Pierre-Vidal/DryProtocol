@@ -28,6 +28,7 @@ var record := {"t": 0.0, "k": 0, "b": false}
 
 func _ready() -> void:
 	randomize()
+	get_window().title = "Dry Protocole"
 	add_child(rendu)
 	add_child(ui)
 	add_child(sons)
@@ -61,7 +62,6 @@ func _nouvelle(mode: String, carte_hub := Hub.FICHIER) -> void:
 	P.decouvertes = garage.connus
 	ui.survie_max = garage.survie
 	if grande:
-		P.devant_ia.connect(_porte_ia)
 		P.boss_abattu.connect(_boss_abattu)
 		P.missions.reussie.connect(_gagne_arme)
 	if P.hub:
@@ -130,6 +130,9 @@ const REPLIQUES := [[0.6, "Trois jours. Trois jours que la tempête ne s'arrête
 
 func _film(dt: float) -> void:
 	film.t += dt
+	if film.has("scene"):
+		_scene(dt)
+		return
 	var l: Array = film.l
 	while film.i < l.size() - 1 and P.cab.p.distance_to(Vector2(l[film.i][0], l[film.i][1])) < 220.0: film.i += 1
 	P.cmd_tourne = 0.0
@@ -146,11 +149,86 @@ func _film(dt: float) -> void:
 
 func _fin_film() -> void:
 	if film.is_empty(): return
+	if film.has("scene"):
+		_fin_scene()
+		return
 	garage.intro = true
 	garage.ecrit()
 	ui.sable.color.a = 1.0
 	hub()
 	P.temp_v = 1.0
+
+
+# ---------------- le passage de la grande porte ----------------
+## Au hub : les wagons s'accrochent, la porte s'ouvre, et le convoi s'en va dans le couloir.
+func _sors() -> void:
+	if P.hub == null or P.portail.is_empty():      # un hub sans grande porte : on part tout de suite
+		_pars(true)
+		return
+	sons.joue("choix")
+	for s in P.gares:
+		P.poussiere(s.p, s.a, 2.0)
+		if s.special: P.ajoute_special(s.id)
+		else: P.ajoute(s.id, s.lv, true)
+	P.gares.clear()
+	P.mode = "jeu"
+	P.film = true
+	P.fantome = true
+	P.ouvre_but = 1.0
+	film = {"scene": "sortie", "t": 0.0, "dit": 0}
+	clic = false
+	ui.montre("film")
+
+
+const PAROLES := {"sortie": [[0.1, "« Ouvrez la porte ! »"], [2.4, "Derrière, plus personne ne viendra t'aider."]], "arrivee": [[0.5, "Le grand désert."], [2.2, "Ce que tu trouves, tu le gardes. Ce que tu perds…"]]}
+
+
+func _scene(_dt: float) -> void:
+	var p: Vector2 = P.portail.p
+	var sort: bool = film.scene == "sortie"
+	P.cmd_tourne = 0.0
+	P.cmd_nitro = false
+	P.cmd_frein = false
+	P.cmd_vise = p + Vector2(0, 900)
+	if sort and P.cab.p.y < p.y - 40.0: P.cmd_vise = p      # il s'aligne sur la porte
+	if sort and film.t < 1.0: P.cab.v = minf(P.cab.v, 60.0 * film.t)
+	var l: Array = PAROLES[film.scene]
+	if film.dit < l.size() and film.t > l[film.dit][0]:
+		ui.sous_titre(l[film.dit][1])
+		film.dit += 1
+	var f := smoothstep(p.y + 170.0, p.y + 400.0, P.cab.p.y)
+	ui.sable.color.a = f if sort else 1.0 - film.t / 1.1
+	if not sort:                             # la caméra reste devant la porte, pour la voir claquer derrière le dernier wagon
+		P.cam = P.cam.lerp(Vector2(p.x, clampf(P.cab.p.y - 60.0, p.y - 60.0, p.y + 190.0)), 0.5)
+		if not P.dehors and P.cab.p.y > p.y + 75.0 + P.rem.size() * Partie.ECART:
+			P.dehors = true
+			P.missions.ferme()
+	if film.t > 8.0 or (f >= 1.0 if sort else P.dehors and P.ouvre == 0.0 and P.shake < 3.0): _fin_scene()
+
+
+func _fin_scene() -> void:
+	var fin: Callable = film.get("fin", Callable())
+	var sort: bool = film.scene == "sortie"
+	film = {}
+	P.film = false
+	P.fantome = false
+	if sort:
+		_pars(true)
+		return
+	if not P.dehors:                           # on a passé la scène : le convoi est déjà dehors
+		_place(P.portail.p + Vector2(0, 250.0))
+		P.dehors = true
+		P.missions.ferme()
+	ui.sable.color.a = 0.0
+	ui.montre("")
+	fin.call()
+
+
+func _place(p: Vector2) -> void:
+	P.pose_camion(Vector3(p.x, p.y, PI / 2.0))
+	for s in P.rem:
+		s.p = P.pos(s.d)
+		s.a = PI / 2.0
 
 
 ## Le premier wagon et ceux de la mission attendent près de la grande porte.
@@ -336,7 +414,8 @@ func _choisit_carte() -> void:
 	ui.ouvre_cartes(garage)
 
 
-func _pars() -> void:
+## scene : on voit le convoi sortir de la grande porte.
+func _pars(scene := false) -> void:
 	sons.joue("choix")
 	aventure = true
 	_nouvelle("jeu")
@@ -349,23 +428,25 @@ func _pars() -> void:
 	clic = false
 	ui.montre("")
 	ui.sable.color.a = 1.0
-	if seul:                                 # personne n'attend à la porte : on choisit une première arme
-		P.depart = true
-		ouvre_choix()
-	else: _annonce_depart()
+	var fin := func():
+		if seul:                             # personne n'attendait à la porte : on choisit une première arme
+			P.depart = true
+			ouvre_choix()
+		else: _annonce_depart()
+	if not scene:
+		fin.call()
+		return
+	_place(P.portail.p + Vector2(0, -290))
+	P.cab.v = 150.0
+	P.film = true
+	P.fantome = true
+	film = {"scene": "arrivee", "t": 0.0, "dit": 0, "fin": fin}
+	ui.montre("film")
 
 
 func _annonce_depart() -> void:
 	if garage.mission != "": ui.annonce("Le grand désert", P.missions.resume()[1])
 	else: ui.annonce("Le grand désert", "Survis le plus longtemps possible, et découvre ce qui s'y cache")
-
-
-## Devant la porte de l'IA, au bout de la bonne route.
-func _porte_ia() -> void:
-	P.mode = "sortie"
-	P.cab.v = 0.0
-	sons.joue("choix")
-	ui.ouvre_sortie(P)
 
 
 func _reste() -> void:
@@ -374,13 +455,6 @@ func _reste() -> void:
 		P.cab.a = PI / 2.0
 		P.cab.p.y += 60.0
 	_ferme()
-
-
-## On réveille le Léviathan sans attendre son heure.
-func _appelle_boss() -> void:
-	_reste()
-	P.hostiles.appelle()
-	ui.annonce("Tu l'as réveillé", "Le Léviathan arrive")
 
 
 func _boss_abattu() -> void:
@@ -466,11 +540,10 @@ func _action(a: String) -> void:
 		"jouer": lance()
 		"aventure", "hub": hub()
 		"parler": _aborde(P.proche)
-		"combat_ia": _appelle_boss()
-		"desert": _pars()
+		"desert": _sors()
 		"rester": _reste()
 		"repartir":
-			if P.aventure: _pars()
+			if P.aventure: _pars(true)
 			else: lance()
 		"carte": carte()
 		"garage":                      # il est dans le hub, chez le mécano

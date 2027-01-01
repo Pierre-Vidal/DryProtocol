@@ -1,0 +1,14 @@
+{
+	"pieces": [
+		{"id": 3200, "brique": "vehicules/ennemis/artilleur", "pos": [0, 0, 5]},
+		{"id": 3201, "brique": "pieces/roues/roue_ennemi", "pos": [13, -20, 0]},
+		{"id": 3202, "brique": "pieces/roues/roue_ennemi", "pos": [13, 13, 0]},
+		{"id": 3203, "brique": "pieces/roues/roue_ennemi", "pos": [13, 26, 0]},
+		{"id": 3204, "brique": "pieces/lumieres/phare", "pos": [9, -32, 10]},
+		{"id": 3205, "brique": "pieces/lumieres/feu_rouge", "pos": [10, 32, 10]},
+		{"id": 3206, "brique": "armes/munitions/obus", "pos": [9, 24, 14], "taille": 0.9},
+		{"id": 3207, "brique": "armes/munitions/obus", "pos": [9, 5, 14], "taille": 0.9},
+		{"id": 3208, "brique": "pieces/cheminees/grande_cheminee", "pos": [11, 0, 13], "taille": 0.6},
+		{"id": 3209, "brique": "pieces/details/crane", "pos": [0, -8, 24]}
+	]
+}

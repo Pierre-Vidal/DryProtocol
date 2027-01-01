@@ -13,13 +13,18 @@ var num := 0
 var chemin: Chemin
 var boss_t: float = Reglages.TBOSS        # aventure : quand arrive le prochain Léviathan
 var gronde := false            # on a déjà senti le sol trembler
-var appele := false            # on l'a fait venir exprès, à la porte de l'IA : il rapporte le double
+var campe := 0.0               # depuis combien de temps le camion tourne en rond au même endroit
+var places := PackedVector2Array()       # où il était ces dernières secondes
+var place_t := 0.0
+var oppose := Vector2.INF      # quand il tourne en rond : l'autre côté de son cercle
+var arti_t := 0.0              # aventure : quand peut venir le prochain artilleur
+var degages := 0               # combien de fois un ennemi a dû se dégager d'un mur (pour les essais)
 var perdu := 0.0               # depuis combien de temps le Léviathan nous a perdus de vue
 
 
 func _init(partie: Partie) -> void:
 	P = partie
-	if P.aventure: chemin = Chemin.new(P.terrain, (P.terrain as Carte).pose)
+	if P.aventure: chemin = Chemin.new(P, (P.terrain as Carte).pose)
 
 
 func cree(id: String, p: Vector2) -> Engin:
@@ -40,9 +45,12 @@ func cree(id: String, p: Vector2) -> Engin:
 	e.tir = randf_range(1, 2.4)
 	e.cote = [-1.0, 1.0].pick_random()
 	e.ph = randf() * TAU
-	e.masse = {"moto": 0.7, "brute": 4.0, "elite": 8.0, "mort": 1.5}.get(id, 1.0)
+	e.masse = {"moto": 0.7, "brute": 4.0, "elite": 8.0, "mort": 1.5, "artil": 3.0}.get(id, 1.0)
 	e.em = randf() * 20.0
 	e.ass = randf_range(1.5, 5)
+	e.pen = randf() < 0.5
+	e.la = p
+	e.la_t = randf() * 0.5
 	P.ens.append(e)
 	return e
 
@@ -54,7 +62,7 @@ func bord(devant := 0.65) -> Vector2:
 		p = P.cab.p + Outil.cap(a) * (P.vue_r + randf_range(50, 130))
 		if chemin == null: break
 		# un endroit d'où l'on peut vraiment venir, sans trop long détour
-		if chemin.loin(p) * Chemin.PAS < P.cab.p.distance_to(p) * (1.7 if i < 14 else 4.0): break
+		if chemin.loin(p) < P.cab.p.distance_to(p) * (1.7 if i < 14 else 4.0): break
 	return p
 
 
@@ -66,7 +74,7 @@ func _evenement(i: int) -> void:
 		1:
 			P.banniere.emit("La meute", "Des motards par tous les côtés")
 			for q in 14:
-				cree("moto", P.cab.p + Outil.cap(q * TAU / 14.0) * (P.vue_r + 60))
+				if P.ens.size() < FOULE: cree("moto", P.cab.p + Outil.cap(q * TAU / 14.0) * (P.vue_r + 60))
 		2:
 			P.banniere.emit("Porte-crânes", "Abats-le : il transporte une caisse d’amélioration")
 			cree("elite", bord())
@@ -77,7 +85,7 @@ func _evenement(i: int) -> void:
 		4:
 			P.banniere.emit("Kamikazes", "Fais-les sauter avant le contact")
 			for q in 9:
-				cree("kami", bord(0.8))
+				if P.ens.size() < FOULE: cree("kami", bord(0.8))
 		5:
 			P.banniere.emit("Le sol tremble…", "")
 			P.secoue(9)
@@ -91,6 +99,7 @@ func _vagues(dt: float) -> void:
 		return
 	if P.aventure:
 		_patrouilles(dt)
+		_artilleurs()
 		return
 	var tc := P.t - P.cyc0
 	const QUAND := [2, 60, 115, 155, 195, 232, 240]
@@ -103,7 +112,7 @@ func _vagues(dt: float) -> void:
 	if spawn > 0.0 or P.ens.size() >= (13.0 if b else 6 + t * 0.17 + P.cycle * 8):
 		return
 	spawn = 1.5 if b else 1.0 / (0.6 + t / 75.0)
-	var poids := {"moto": 10.0, "jeep": 5 + t / 40.0 if t > 14 else 0.0, "kami": 3.0 if t > 48 else 0.0, "brute": 2.0 if t > 75 and not b else 0.0, "mort": 2.4 if t > 95 else 0.0}
+	var poids := {"moto": 10.0, "jeep": 5 + t / 40.0 if t > 14 else 0.0, "kami": 3.0 if t > 48 else 0.0, "brute": 2.0 if t > 75 and not b else 0.0, "mort": 2.4 if t > 95 else 0.0, "artil": 1.2 if t > 130 else 0.0}
 	var id := _tire(poids)
 	var p := bord()
 	for i in (1 + int(randf() * (2 + t / 90.0)) if id == "moto" else 1):
@@ -153,11 +162,50 @@ func repose() -> void:
 	spawn = 6.0
 
 
-## On l'appelle sans attendre, depuis la porte de l'IA.
-func appelle() -> void:
-	boss_t = P.t + 3.0
-	gronde = true
-	appele = true
+# ---------------- contre ceux qui campent ----------------
+## Le camion tourne-t-il en rond au même endroit ? Tenir une place pour une mission ne compte pas.
+func _surveille(dt: float) -> void:
+	place_t -= dt
+	if place_t > 0.0: return
+	place_t = 0.5
+	places.append(P.cab.p)
+	if places.size() > 28: places.remove_at(0)
+	oppose = _autre_cote()
+	var m := Vector2.ZERO
+	for p in places: m += p / places.size()
+	var R := 0.0
+	for p in places: R = maxf(R, p.distance_to(m))
+	if places.size() < 28 or R > 470.0 or not P.boss.is_empty() or (P.missions and P.missions.en_zone()): campe = maxf(0.0, campe - 1.0)
+	else:
+		if campe == 0.0 and P.aventure: P.banniere.emit("Ils t'ont repéré", "Ne tourne pas en rond : les artilleurs arrivent")
+		campe = minf(8.0, campe + 0.5)
+
+
+## Le camion repasse par le même endroit : voilà l'autre côté de sa boucle.
+func _autre_cote() -> Vector2:
+	var n := P.path.size()
+	for q in range(90, n - 1, 4):
+		if P.path[n - 1 - q].distance_squared_to(P.cab.p) < 8100.0: return P.path[n - 1 - q / 2]
+	return Vector2.INF
+
+
+## Ils restent loin et tirent par-dessus les falaises. Bien plus nombreux quand on campe.
+func _artilleurs() -> void:
+	if P.t < (45.0 if campe > 0.0 else 90.0) or P.t < arti_t or P.cab.p.distance_to((P.terrain as Carte).pose) < 620.0: return
+	var n := P.ens.filter(func(e): return e.id == "artil").size()
+	if n >= mini(3, 1 + P.danger() / 12) + (2 if campe > 0.0 else 0): return
+	arti_t = P.t + (5.0 if campe > 0.0 else randf_range(18.0, 28.0))
+	cree("artil", bord(0.4))
+
+
+## Là où sera le camion dans T secondes, s'il continue de tourner pareil.
+func ou_sera(T: float) -> Vector2:
+	var p := P.cab.p
+	var a := P.cab.a
+	for i in 8:
+		a += P.cab.vr * T / 8.0
+		p += Outil.cap(a) * P.cab.v * T / 8.0
+	return p
 
 
 static func _tire(poids: Dictionary) -> String:
@@ -173,13 +221,15 @@ func tir(p: Vector2, a: float, v: float, d: float, r := 5.0, vie := 2.6, feu := 
 	P.eb.append({"p": p, "v": Outil.cap(a) * v, "d": d * P.force(), "r": r, "vie": vie, "feu": feu})
 
 
-func mortier(p: Vector2, r: float, d: float, delai := 1.2) -> void:
-	P.tele.append({"p": p, "r": r, "d": d * P.force(), "t": 0.0, "m": delai})
+## de : d'où part l'obus, pour le voir voler.
+func mortier(p: Vector2, r: float, d: float, delai := 1.2, de := Vector2.INF) -> void:
+	P.tele.append({"p": p, "r": r, "d": d * P.force(), "t": 0.0, "m": delai, "de": de})
 
 
 # ---------------- boucle ----------------
 func maj(dt: float) -> void:
-	if chemin: chemin.maj(P.cab.p)
+	if P.mode == "jeu" and P.hub == null: _surveille(dt)
+	if chemin: chemin.maj(P.cab.p, oppose)
 	_vagues(dt)
 	for e in P.ens.duplicate():
 		if not e.mort and not e.lourd:
@@ -207,19 +257,28 @@ func maj(dt: float) -> void:
 
 
 func _separe() -> void:
-	for i in P.ens.size():
-		var e := P.ens[i]
+	var ranges := {}               # par carrés de 90 : on ne regarde que les voisins
+	for e in P.ens:
 		if e.lourd: continue
-		for j in range(i + 1, P.ens.size()):
-			var o := P.ens[j]
-			if o.lourd: continue
-			var d := o.p - e.p
-			var R := (e.r + o.r) * 1.05
-			if d.length_squared() < R * R:
-				var q := maxf(1.0, d.length())
-				var part := o.masse / (o.masse + e.masse)
-				e.p -= d / q * (R - q) * part
-				o.p += d / q * (R - q) * (1 - part)
+		var c := Vector2i(floori(e.p.x / 90.0), floori(e.p.y / 90.0))
+		for v: Vector2i in VOISINS:
+			for o: Engin in ranges.get(c + v, []):
+				_pousse(e, o)
+		if ranges.has(c): ranges[c].append(e)
+		else: ranges[c] = [e]
+
+
+const VOISINS := [Vector2i(0, 0), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, 1), Vector2i(0, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(1, -1), Vector2i(-1, -1)]
+
+
+func _pousse(e: Engin, o: Engin) -> void:
+	var d := o.p - e.p
+	var R := (e.r + o.r) * 1.05
+	if d.length_squared() < R * R:
+		var q := maxf(1.0, d.length())
+		var part := o.masse / (o.masse + e.masse)
+		e.p -= d / q * (R - q) * part
+		o.p += d / q * (R - q) * (1 - part)
 
 
 func _conduit(e: Engin, dt: float) -> void:
@@ -245,12 +304,17 @@ func _conduit(e: Engin, dt: float) -> void:
 	elif e.stun > 0.0:
 		e.stun -= dt
 		e.v *= 1.0 - 3 * dt
+	elif e.rail > 0.0:
+		_degage(e, lent, dt)
+		_contact(e)
+		return
 	else:
 		_pilote(e, D, lent, dt)
 	e.p += (e.dir() * e.v + e.k) * dt
 	e.k *= 1.0 - minf(1.0, 5 * dt)
 	if P.terrain.murs:
 		var paroi := P.terrain.repousse(e)
+		if paroi != Vector2.ZERO: e.touche = true
 		if paroi != Vector2.ZERO and e.dir().dot(paroi) < 0.0:      # il longe la paroi
 			var but := e.via if e.via != Vector2.INF else P.cab.p
 			var sens := 1.0 if paroi.orthogonal().dot(but - e.p) < 0.0 else -1.0      # du côté où il veut aller
@@ -258,16 +322,30 @@ func _conduit(e: Engin, dt: float) -> void:
 			e.v *= 1.0 - minf(1.0, 1.5 * dt)
 			e.ch = 0.0
 			e.pense = 0.0
-	for o in P.objets(e.p, e.r + (P.missions.rmax if P.missions else 0.0)):
+	var large := minf(e.r * 0.8, 18.0)      # jamais plus large que le camion : là où il passe, eux aussi
+	for o: Objet in P.durs_ici(e.p):
+		if o.mort: continue
 		var q := o.p.distance_to(e.p)
-		if o.r <= 0.0 or q >= o.r + e.r * 0.8: continue
+		if q >= o.r + large: continue
 		if o.bar:
 			P.baril(o)
-		elif o.dur == 1 and e.masse > 3.0:
+		elif o.dur == 1:
 			P.casse(o)
+			if e.masse < 3.0: e.v *= 0.55
 		else:
-			e.p += (e.p - o.p) / maxf(q, 1.0) * (o.r + e.r * 0.8 - q)
+			e.touche = true
+			e.p += (e.p - o.p) / maxf(q, 1.0) * (o.r + large - q)
 			e.v *= 1.0 - 2 * dt
+	e.la_t -= dt
+	if e.la_t <= 0.0:              # il pousse contre un mur sans avancer : il reprend le chemin du camion
+		if e.touche and e.v > 50.0 and e.p.distance_to(e.la) < 0.5 * e.v * 0.3:
+			e.coups = mini(e.coups + 1, 5)      # de plus en plus longtemps, s'il recommence
+			e.rail = 0.8 * e.coups
+			degages += 1
+		elif not e.touche: e.coups = 0
+		e.la_t = 0.5
+		e.la = e.p
+		e.touche = false
 	if D > P.vue_r + 420.0:
 		e.p = bord(0.8)
 		e.trace = Vector2.INF
@@ -277,20 +355,43 @@ func _conduit(e: Engin, dt: float) -> void:
 		_heurte(e)
 
 
+## Coincé, il suit pendant un instant le chemin du camion, case par case, sans que rien ne l'arrête.
+func _degage(e: Engin, lent: float, dt: float) -> void:
+	e.rail -= dt
+	e.touche = false
+	e.la = Vector2.INF
+	e.k = Vector2.ZERO
+	var q := chemin.pas_suivant(e.p) if chemin else e.p + (P.cab.p - e.p).normalized() * 60.0
+	if q == Vector2.INF:           # enfermé : il revient par ailleurs dès qu'on ne le voit plus
+		e.rail = 0.0
+		if e.p.distance_to(P.cam) > P.vue_r * 0.85: e.p = bord(0.5)
+		return
+	e.a = Outil.tourne(e.a, (q - e.p).angle(), 9.0 * dt)
+	e.v = lerpf(e.v, e.vm * 0.85 * lent, minf(1.0, 5.0 * dt))
+	e.p += (q - e.p).limit_length(e.v * dt)
+
+
 ## Regarde où passer : tout droit si la voie est libre, sinon par le chemin qui contourne les falaises.
 func _oriente(e: Engin, but: Vector2) -> void:
-	e.pense = randf_range(0.09, 0.15)
+	e.pense = randf_range(0.10, 0.17) * (2.0 if e.p.distance_to(P.cam) > P.vue_r + 60.0 else 1.0)
 	e.via = Vector2.INF
 	e.voit = true
 	if chemin:
 		e.voit = chemin.voit(e.p, P.cab.p)
-		if not chemin.voit(e.p, but):
+		if e.pen and oppose != Vector2.INF and not e.voit:      # la moitié d'entre eux fait le tour dans l'autre sens
+			if e.p.distance_to(oppose) < 170.0: e.pen = false
+			else: e.via = chemin.etape(e.p, 1)
+		elif not chemin.voit(e.p, but):
 			e.via = P.cab.p if e.voit and e.fuite <= 0.0 else chemin.etape(e.p)
+		if e.via != Vector2.INF:
+			e.devie = 0.0
+			return
 	if e.via != Vector2.INF: but = e.via
 	# un rocher ou une paroi juste devant ? on prend l'angle libre le plus proche
 	var L := minf(e.r + 45.0 + e.v * 0.4, e.p.distance_to(but))
 	var a := (but - e.p).angle()
-	var gene := P.objets(e.p, L + 60.0).filter(func(o: Objet): return o.dur == 2 and o.r > 0.0)
+	var gene: Array[Objet] = []    # dans le désert, la grille connaît déjà les bâtiments
+	if chemin == null: gene = P.objets(e.p, L + 60.0).filter(func(o: Objet): return o.dur == 2 and o.r > 0.0)
 	var c := signf(e.devie) if e.devie != 0.0 else e.cote
 	e.devie = 0.0
 	for q in [0.0, 0.4, -0.4, 0.8, -0.8, 1.3, -1.3]:
@@ -341,6 +442,13 @@ func _pilote(e: Engin, D: float, lent: float, dt: float) -> void:
 					e.tir = randf_range(2.4, 3.4)
 					mortier(c.p + c.dir() * c.v * 0.9 + Outil.hasard(50), 62, 10)
 					P.puff("fum", e.p, 7, 0.7, {"z": 34.0, "vz": 60.0, "gr": 14.0})
+		"artil":                       # il reste loin, s'arrête, et pilonne
+			e.ta = Outil.tourne(e.ta, (c.p - e.p).angle(), 2.5 * dt)
+			if D < 500.0: but = e.p * 2.0 - c.p
+			elif D < 880.0:
+				vm = 0.0
+				but = e.p + e.dir() * 100.0
+			if e.tir <= 0.0 and D > 260.0 and D < 1150.0 and not c.mort: _canonne(e)
 		"brute", "elite":
 			if e.ch > 0.0:
 				e.ch -= dt
@@ -386,10 +494,26 @@ func _pilote(e: Engin, D: float, lent: float, dt: float) -> void:
 	e.v += (vm * lent - e.v) * minf(1.0, 3.2 * dt)
 
 
+## Une salve d'obus, là où sera le camion.
+func _canonne(e: Engin) -> void:
+	e.raf += 1
+	var T := 1.7 + 0.12 * e.raf
+	mortier(ou_sera(T) + Outil.hasard(14.0 + 10.0 * e.raf if campe > 0.0 else 46.0 + 14.0 * e.raf), 74, 9 if campe > 0.0 else 8, T, e.p + Outil.cap(e.ta) * 34.0)
+	e.tir = 0.3
+	if e.raf >= (4 if campe > 0.0 else 2):
+		e.raf = 0
+		e.tir = randf_range(3.5, 5.0) if campe > 0.0 else randf_range(5.5, 8.0)
+	for i in 4: P.puff("fum", e.p + Outil.cap(e.ta) * 36.0, randf_range(6, 10), 0.8, {"z": 30.0, "vz": 30.0, "v": Outil.cap(e.ta) * randf() * 120.0, "gr": 14.0})
+	P.puff("feu", e.p + Outil.cap(e.ta) * 36.0, 13, 0.12, {"z": 30.0, "a": 1.0})
+	P.son.emit("canon", 0.7)
+
+
 func _contact(e: Engin) -> void:
 	if e.mort or e.cd > 0.0 or P.cab.mort:
 		return
 	var c := P.cab
+	var loin := P.longueur() + 90.0
+	if e.p.distance_squared_to(c.p) > loin * loin: return
 	for s in P.segments():
 		var d := e.p - s.p
 		var q := maxf(1.0, d.length())
@@ -420,6 +544,7 @@ func _contact(e: Engin) -> void:
 			P.tue(e)
 			return
 		if bulle: P.elem.cage(s, e)
+		if Reglages.SANG.has(e.id): P.eclabousse(e.p - n * e.r, 90.0, 0.22)
 		P.blesse(e, choc, "ram", {"choc": true, "k": n * 330.0})
 		if e.mort: return
 		e.fuite = 1.1
@@ -540,7 +665,7 @@ func _loin_des_yeux() -> Vector2:
 	for i in 60:
 		var l := P.vue_r + randf_range(180, 420)
 		var p := P.cab.p + Outil.cap(P.cab.a + randf_range(-1.6, 1.6) * (1.0 if i < 30 else 2.0)) * l
-		if chemin.loin(p) * Chemin.PAS > l * (1.5 if i < 30 else 3.0): continue
+		if chemin.loin(p) > l * (1.5 if i < 30 else 3.0): continue
 		bon = p
 		break
 	return bon
@@ -577,7 +702,8 @@ func _roche(h: Engin, dt: float) -> void:
 	var n := Vector2.ZERO
 	var s := Engin.new()
 	s.a = h.a
-	for u: Vector2 in [h.dir() * 40.0, h.cote_droit() * 30.0, h.cote_droit() * -30.0]:
+	var k: float = clampf(1.0 - P.boss.cale * 1.6, 0.0, 1.0)      # coincé, il se fait aussi étroit que le camion
+	for u: Vector2 in [h.dir() * 40.0 * k, h.cote_droit() * 30.0 * k, h.cote_droit() * -30.0 * k]:
 		s.p = h.p + u
 		var q := P.terrain.repousse(s)
 		if q == Vector2.ZERO: continue
@@ -683,11 +809,12 @@ func _boss(dt: float) -> void:
 	var n := Vector2.ZERO
 	for o in P.objets(h.p, maxf(60.0, P.missions.rmax + 50.0 if P.missions else 0.0)):
 		var q := o.p.distance_to(h.p)
-		if o.r <= 0.0 or q >= o.r + 46.0: continue
+		var large: float = lerpf(46.0, 18.0, clampf(B.cale * 1.6, 0.0, 1.0)) if chemin else 46.0
+		if o.r <= 0.0 or q >= o.r + large: continue
 		if o.bar: P.baril(o)
 		elif chemin and o.dur == 2 and (o.id == "" or not Formes.murs(o.id).is_empty()):      # il écrase les maisons, mais les grands bâtiments résistent
 			var u := (h.p - o.p) / maxf(q, 1.0)
-			h.p += u * (o.r + 46.0 - q)
+			h.p += u * (o.r + large - q)
 			n += u
 		else: P.casse(o)
 	_bute(h, n, dt)
@@ -716,7 +843,7 @@ func _wagon(s: Engin, i: int, ch: PackedVector2Array, v: float, dt: float) -> vo
 				s.tir = 3.6
 			"n":
 				for k in [-1.0, 1.0]:
-					cree("moto", s.p + s.cote_droit() * 44.0 * k)
+					if P.ens.size() < FOULE: cree("moto", s.p + s.cote_droit() * 44.0 * k)
 				s.tir = 5.0
 			"f":
 				if ds < 240.0:

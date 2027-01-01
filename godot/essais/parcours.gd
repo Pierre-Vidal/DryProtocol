@@ -81,10 +81,10 @@ func _contourne() -> void:
 			var t: Vector2 = q.n.orthogonal() * randf_range(-900.0, 900.0)
 			ici = q.p + q.n * 560.0 + t
 			la = q.p - q.n * 560.0 + t
-			var w := Chemin.new(k, ici) if k.falaise(ici.x, ici.y) == 0.0 and k.falaise(la.x, la.y) == 0.0 else null
-			if w and not w.voit(ici, la) and w.loin(la) < 60.0: break
+			var w := Chemin.new(Q, ici) if k.falaise(ici.x, ici.y) == 0.0 and k.falaise(la.x, la.y) == 0.0 else null
+			if w and not w.voit(ici, la) and w.loin(la) < 3000.0: break
 		Q.cab.p = ici
-		Q.hostiles.chemin = Chemin.new(k, Q.cab.p)
+		Q.hostiles.chemin = Chemin.new(Q, Q.cab.p)
 		for id in ["moto", "jeep", "kami", "brute", "mort"]:
 			total += 1
 			var e: Engin = Q.hostiles.cree(id, la)
@@ -124,7 +124,7 @@ func _ready() -> void:
 	await images(20)
 	verifie(j.P.mode == "menu", "le menu s'affiche")
 	await clique(bouton("Partie rapide"))
-	verifie(j.P.mode == "choix" and j.ui.cartes.get_child_count() == 12, "« Partie rapide » propose les 12 armes")
+	verifie(j.P.mode == "choix" and j.ui.cartes.get_child_count() == 12, "« Partie rapide » propose les 12 armes (%s, %d)" % [j.P.mode, j.ui.cartes.get_child_count()])
 	verifie(not Reglages.REM.has("har"), "le harpon n'existe plus")
 	await get_tree().create_timer(0.4).timeout
 	var c = j.ui.cartes.get_children().filter(func(q): return not q.is_queued_for_deletion())
@@ -202,6 +202,10 @@ func _ready() -> void:
 	verifie(j.ui.ecrans.cartes.visible, "la grande porte demande sur quelle carte partir")
 	await clique(bouton("Passer la porte"))
 	await images(6)
+	verifie(j.P.hub != null and j.P.film, "la grande porte s'ouvre")
+	for i in 2:                      # Échap passe la sortie du hub, puis l'arrivée
+		touche(KEY_ESCAPE, true); touche(KEY_ESCAPE, false)
+		await images(6)
 	verifie(j.P.aventure and j.P.mode == "choix", "sans wagon accroché, la grande porte propose une première remorque")
 	verifie(j.cartes.size() == 3 and j.cartes.all(func(q): return not Lieux.TOUS.has(q.mod)), "seules les armes de base sont proposées (%d)" % j.cartes.size())
 	verifie(j.P.cab.maxi == 135 and j.P.m.spd > 1.03, "le camion part avec ses améliorations")

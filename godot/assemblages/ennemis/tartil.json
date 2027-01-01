@@ -1,0 +1,6 @@
+{
+	"pieces": [
+		{"id": 3210, "brique": "armes/tourelles/berceau_artillerie", "pos": [0, 0, 0]},
+		{"id": 3211, "brique": "armes/canons/long_canon", "pos": [0, -22, 5]}
+	]
+}

@@ -23,7 +23,6 @@ var gens := 0                  # passagers encore à bord
 var decor := {}                # tuile -> objets des endroits
 var batis: Array = []          # les bâtiments, pour leur fumée : {id, x, y, a, t}
 var trouves := {}              # endroits trouvés depuis le départ
-var ecartes := {}              # routes que la radio a écartées
 var petites: Trouvailles       # les petites choses à découvrir
 var mur: Array[Objet] = []     # ce qui bouche la porte du hub quand elle est fermée
 var reserve := {}              # stations-service : ce qu'elles peuvent encore réparer
@@ -38,25 +37,22 @@ func _init(partie: Partie) -> void:
 		var c := Lieux.centre(id)
 		for q in Lieux.ENDROITS[id].decor: _batit(q[0], c + Vector2(q[1], q[2]), q[3], q[4])
 		if Lieux.ENDROITS[id].has("soin"): reserve[id] = 1.0
-	_batit("porte", k.portes[Carte.DEPART], 0, 2.5)
-	for i in Lieux.BOUTS.size():
-		var c: Vector2 = k.portes[Lieux.BOUTS[i]]
-		if i == k.ia:
-			_batit("porte_ia", c, 0, 1.6)
-			for x in [-330, 330]: _batit("lampadaire", c + Vector2(x, 130), 0, 1.6)
-		else:                      # un cul-de-sac : la route est coupée par un éboulement
-			for q in [[-120, -10, 0, 3.0], [70, 10, 60, 3.0], [-20, 60, 20, 2.4]]: _batit("gravats", c + Vector2(q[0], q[1]), q[2], q[3])
-			_batit("petit_immeuble", c + Vector2(-360, 90), 0, 2.0)
-			_batit("epave", c + Vector2(260, 130), 40, 1.0)
+	var c := k.portes[Carte.DEPART] as Vector2
+	_batit("grande_porte", c, 0, 2.0)
+	for x in [-184, 184]: _batit("rempart", c + Vector2(x, 0), 0, 2.0)
+	for x in [-120, 120]: _batit("lampadaire", c + Vector2(x, 110), 0, 1.6)
+	P.portail = {"p": c, "t": 2.0}
+	P.ouvre = 1.0
+	P.ouvre_but = 1.0
 	petites = Trouvailles.new(self)
 
 
 ## La porte du hub se ferme derrière le convoi : on ne revient pas.
 func ferme() -> void:
 	if not mur.is_empty(): return
-	for x in range(-210, 211, 60): mur.append(pose("", k.portes[Carte.DEPART] + Vector2(x, 10), 0.0, 46.0, 2))
-	P.secoue(7)
-	P.son.emit("panne", 1.0)
+	for x in range(-48, 49, 24): mur.append(pose("", k.portes[Carte.DEPART] + Vector2(x, 0), 0.0, 24.0, 2))
+	P.ouvre_but = 0.0
+	if P.hostiles.chemin: P.hostiles.chemin.oublie(k.portes[Carte.DEPART], 420.0)
 	P.banniere.emit("La porte se ferme", "Pas de retour en arrière : survis, et explore !")
 
 
@@ -90,7 +86,9 @@ func pose(id: String, p: Vector2, a: float, r: float, dur: int) -> Objet:
 	var c := Vector2i((p / Partie.TUILE).floor())
 	if not decor.has(c): decor[c] = []
 	decor[c].append(o)
-	if P.monde.has(c): P.monde[c].append(o)
+	if P.monde.has(c):
+		P.monde[c].append(o)
+		P.range_dur(o)
 	return o
 
 
@@ -267,22 +265,14 @@ func _charge() -> void:
 func _decouvre() -> void:
 	var c := Carte.case_de(P.cab.p)
 	if not k.milieux.has(c) or P.cab.p.distance_to(k.milieux[c]) > 900.0: return
-	var b := Lieux.BOUTS.find(c)
-	var id := Lieux.dans(c) if b < 0 else "bout%d" % b
+	var id := Lieux.dans(c)
 	if id == "" or trouves.has(id): return
 	trouves[id] = true
 	P.son.emit("niveau", 1.0)
-	if b < 0:
-		P.gagne_argent(PRIME_LIEU)
-		P.butin(libre(Lieux.centre(id) + Vector2(0, 260)), "caisse")
-		var neuf := connait(id)
-		P.banniere.emit(Lieux.ENDROITS[id].nom, "%s : +%d pièces et une caisse" % ["Première visite" if neuf else "Endroit trouvé", roundi((PRIME_LIEU + PRIME_NEUF * int(neuf)) * P.m.gain)])
-	elif b == k.ia:
-		connait("ia")
-		P.banniere.emit("La porte de l'IA", "C'était donc cette route…")
-	else:
-		P.banniere.emit("Un cul-de-sac", "L'IA n'est pas ici. Mais quelqu'un a laissé des caisses.")
-		for x in [-60, 60]: P.butin(k.portes[c] + Vector2(x, 230), "caisse")
+	P.gagne_argent(PRIME_LIEU)
+	P.butin(libre(Lieux.centre(id) + Vector2(0, 260)), "caisse")
+	var neuf := connait(id)
+	P.banniere.emit(Lieux.ENDROITS[id].nom, "%s : +%d pièces et une caisse" % ["Première visite" if neuf else "Endroit trouvé", roundi((PRIME_LIEU + PRIME_NEUF * int(neuf)) * P.m.gain)])
 
 
 ## Les stations-service réparent tout le convoi, jusqu'à ce que la réserve soit vide.

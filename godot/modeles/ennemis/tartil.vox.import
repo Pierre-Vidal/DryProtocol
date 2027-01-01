@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://k27d85lse4s2"
+path="res://.godot/imported/tartil.vox-003144b00b80c5b4f8e4ad9f02b42a81.res"
+
+[deps]
+
+source_file="res://modeles/ennemis/tartil.vox"
+dest_files=["res://.godot/imported/tartil.vox-003144b00b80c5b4f8e4ad9f02b42a81.res"]
+
+[params]
+
+echelle=0.1

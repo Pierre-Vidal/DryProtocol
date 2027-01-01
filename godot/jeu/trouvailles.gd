@@ -117,15 +117,17 @@ func _ouvre(q: Dictionary) -> void:
 	P.banniere.emit(s.nom, ("Première fois : +%d pièces. " % roundi(Missions.PRIME_NEUF * P.m.gain) if neuf else "") + avis)
 
 
-## La radio : elle montre les alentours, et dit qu'une des routes est un cul-de-sac.
+## La radio : elle montre les alentours, et parle d'un endroit qu'on n'a pas encore trouvé.
 func _ecoute(p: Vector2) -> String:
 	var P := M.P
 	const L := Carte.CASE / Carte.SUB
 	for x in Carte.COLS * Carte.SUB:
 		for y in Carte.LIGNES * Carte.SUB:
 			if (Carte.ORIGINE + (Vector2(x, y) + Vector2(0.5, 0.5)) * L).distance_to(p) < Carte.CASE * 1.7: P.brume[Vector2i(x, y)] = true
-	for i in Lieux.BOUTS.size():
-		if i == M.k.ia or M.ecartes.has(i) or M.trouves.has("bout%d" % i): continue
-		M.ecartes[i] = true
-		return "« … la route de %s est coupée, je répète… »" % Carte.nom(Lieux.BOUTS[i])
-	return "« … l'IA est en %s. Que quelqu'un l'arrête… »" % Carte.nom(Lieux.BOUTS[M.k.ia])
+	var loin := Lieux.ENDROITS.keys().filter(func(id): return not M.trouves.has(id) and not P.brume.has(Carte.sous_case(Lieux.centre(id))))
+	if loin.is_empty(): return "Plus que du bruit. Tu as tout entendu"
+	loin.sort_custom(func(a, b): return Lieux.centre(a).distance_to(p) < Lieux.centre(b).distance_to(p))
+	var c := Lieux.centre(loin[0])
+	for x in range(-1, 2):
+		for y in range(-1, 2): P.brume[Carte.sous_case(c) + Vector2i(x, y)] = true
+	return "« … il y a de la lumière en %s, je répète, en %s… »" % [Carte.nom(Carte.case_de(c)), Carte.nom(Carte.case_de(c))]

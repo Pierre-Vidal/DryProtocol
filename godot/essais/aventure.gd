@@ -1,6 +1,6 @@
 extends "res://essais/hub.gd"
-## Joue l'aventure du début à la fin : l'arrivée dans la tempête, les drones de la Reine, la grande carte, une mission, la porte de l'IA.
-##   godot --path godot res://essais/aventure.tscn -- quoi=film|drones|carte|lieux|ia [sortie=DOSSIER]
+## Joue l'aventure du début à la fin : l'arrivée dans la tempête, les drones de la Reine, la grande carte, une mission, le Léviathan.
+##   godot --path godot res://essais/aventure.tscn -- quoi=film|drones|carte|lieux|boss|porte|combat [sortie=DOSSIER]
 
 
 func _ready() -> void:
@@ -159,8 +159,13 @@ func _carte() -> void:
 	va(j.P.hub.sortie + Vector2(0, -60), PI / 2.0)
 	await images(12)
 	await clique(j.ui.ecrans.cartes.find_children("*", "Button", true, false)[0])
-	await images(6)
-	ok(j.P.aventure and j.P.mode == "choix", "la grande porte mène droit à la grande carte ; sans wagon armé, on en choisit un")
+	await images(3)
+	ok(j.P.hub != null and j.P.film and j.P.rem.size() == 2 and j.P.gares.is_empty(), "les wagons s'accrochent, et la grande porte s'ouvre")
+	for i in 40:
+		await passe(0.25)
+		if j.P.aventure and not j.P.film: break
+	await images(3)
+	ok(j.P.aventure and not j.P.fantome and j.P.mode == "choix", "la grande porte mène droit à la grande carte ; sans wagon armé, on en choisit un")
 	await get_tree().create_timer(0.3).timeout
 	await touche(KEY_1)
 	await images(20)
@@ -244,7 +249,7 @@ func _carte() -> void:
 		P.cam = q.p
 		await photo("t_" + id)
 		for i in 10: P.missions.petites.maj(0.2)
-		var bon: bool = {"cache": P.gems.size() >= 2, "citerne": P.cab.hp == P.cab.maxi, "radio": P.brume.size() > avant.brume and P.missions.ecartes.size() == 1, "convoi": P.rem.size() == avant.n + 1, "autel": P.m.dmg > avant.dmg and P.pacte > 0.0, "tresor": P.argent > avant.argent + 79}[id]
+		var bon: bool = {"cache": P.gems.size() >= 2, "citerne": P.cab.hp == P.cab.maxi, "radio": P.brume.size() > avant.brume, "convoi": P.rem.size() == avant.n + 1, "autel": P.m.dmg > avant.dmg and P.pacte > 0.0, "tresor": P.argent > avant.argent + 79}[id]
 		ok(q.fait and bon and j.garage.connus.has(id), Trouvailles.SORTES[id].nom)
 		if P.mode == "choix": P.attente = 0; P.coffre = 0; P.mode = "jeu"; j.ui.montre("")
 	P.ens.clear()
@@ -262,6 +267,8 @@ func _carte() -> void:
 	await photo("fin")
 	var graine: int = P.terrain.graine
 	j._action("repartir")
+	await images(4)
+	await touche(KEY_ESCAPE)
 	await images(4)
 	P = j.P
 	ok(P.mode == "choix" and P.aventure and P.terrain.graine != graine and P.rem.is_empty() and P.brume.size() < 40, "on repart de zéro, dans un désert tout neuf")
@@ -285,7 +292,7 @@ func _lieux() -> void:
 		j._pars()
 		await images(3)
 		var P: Partie = j.P
-		var c: Vector2 = Lieux.centre(id) if Lieux.ENDROITS.has(id) else (P.terrain as Carte).portes[Lieux.BOUTS[int(id)]]
+		var c: Vector2 = Lieux.centre(id)
 		for x in range(-3, 4):
 			for y in range(-3, 4): P.brume[Carte.sous_case(c) + Vector2i(x, y)] = true
 		va(c + Vector2(30, 300), -PI / 2.0)
@@ -323,7 +330,7 @@ func _abat(P: Partie) -> void:
 		if not P.boss.is_empty(): P.blesse(P.boss.head, 999999, "gun")
 
 
-func _ia() -> void:
+func _boss() -> void:
 	pret()
 	j.garage.remorque = "gat"
 	j._pars()
@@ -331,34 +338,17 @@ func _ia() -> void:
 	var P: Partie = j.P
 	P.ajoute("can", 2, true)
 	P.m.dmg += 0.2
-	P.t = 100.0
 	var k: Carte = P.terrain
-	var c: Vector2 = k.portes[Lieux.BOUTS[k.ia]]
-	va(c + Vector2(0, 470), -PI / 2.0)
+	va(k.noeuds[Vector2i(2, 2)], 0.0)
 	P.ici = Carte.case_de(P.cab.p)
-	await images(30)
-	ok(P.missions.trouves.has("bout%d" % k.ia), "au bout de la bonne route, on découvre la porte de l'IA")
-	await photo("porte_ia")
-	va(c + Vector2(0, 170), -PI / 2.0)
-	await images(6)
-	ok(j.P.mode == "sortie" and j.ui.ecrans.sortie.visible, "devant la porte, on peut appeler le Léviathan")
-	await photo("ia_question")
-	await touche(KEY_ESCAPE)
-	await images(3)
-	ok(j.P.mode == "jeu" and j.P == P, "Échap : pas encore")
-	va(c + Vector2(0, 600), PI / 2.0)
 	await images(4)
-	va(c + Vector2(0, 170), -PI / 2.0)
-	await images(6)
-	await clique(j.ui.ecrans.sortie.find_children("*", "Button", true, false)[0])
-	await images(4)
-	ok(j.P == P and P.rem.size() == 2, "on reste dans le désert, avec notre convoi")
+	P.t = P.hostiles.boss_t - 0.5
 	for i in 60:
 		P.cab.hp = P.cab.maxi
 		await passe(0.1)
 		if P.mode == "choix": j._prend(0)
 		if not P.boss.is_empty(): break
-	ok(not P.boss.is_empty() and P.boss.segs.size() == 5, "le Léviathan arrive sans attendre")
+	ok(not P.boss.is_empty() and P.boss.segs.size() == 5, "le Léviathan arrive à son heure")
 	# on se met dans un endroit dégagé pour la photo
 	for i in 120:
 		P.cab.hp = P.cab.maxi
@@ -374,7 +364,7 @@ func _ia() -> void:
 	var t: float = P.t
 	_abat(P)
 	ok(P.boss.is_empty() and P.cycle == 1 and not P.fin and P.mode != "fin", "il est détruit, et le voyage continue")
-	ok(j.garage.victoires == 1 and P.gems.filter(func(g): return g.k == "caisse").size() == 4, "on gagne la carte suivante, et quatre caisses")
+	ok(j.garage.victoires == 1 and P.gems.filter(func(g): return g.k == "caisse").size() == 2, "on gagne la carte suivante, et deux caisses")
 	ok(P.durete() > dur * 1.55 and P.foule() > 1.2 and P.force() > 1.3, "les ennemis sont plus nombreux, plus solides et plus forts")
 	ok(absf(P.hostiles.boss_t - t - Reglages.BOSS_PAUSE) < 1.0, "un autre Léviathan se prépare")
 	_sans_choix()
@@ -405,14 +395,116 @@ func _ia() -> void:
 	ok(b[1].disabled and b[1].text == "Indisponible dans la démo", "la nouvelle carte est fermée dans la démo")
 	await images(20)
 	await photo("cartes_gagnee")
-	# une route coupée
+
+
+## On passe la grande porte : la scène au hub, puis l'arrivée dans le désert.
+func _porte() -> void:
+	pret()
+	j.garage.remorque = "gat"
+	j.garage.boost = true
+	j._action("aventure")
+	await images(3)
+	va(j.P.hub.sortie + Vector2(-30, -330), PI / 2.0)
+	j.P.ens.clear()
+	for i in 20: await passe(0.05)
+	await photo("porte_hub")
+	va(j.P.hub.sortie + Vector2(-20, -90), PI / 2.0)
+	await images(6)
+	ok(j.ui.ecrans.cartes.visible, "devant la porte, on choisit la carte")
+	j._action("desert")
+	var n := 0
+	var t := 0.0
+	while j.P.hub and t < 9.0:
+		await passe(0.5)
+		t += 0.5
+		n += 1
+		await images(2)
+		if j.P.hub: await photo("sors%d" % n)
+	ok(j.P.aventure and j.P.film and j.P.rem.size() == 1, "le convoi sort du hub en %.1f s" % t)
+	n = 0
+	t = 0.0
+	while j.P.film and t < 9.0:
+		await images(2)
+		n += 1
+		await photo("entre%d" % n)
+		await passe(0.5)
+		t += 0.5
+	ok(not j.P.film and j.P.mode == "jeu" and j.P.dehors and j.P.ouvre == 0.0, "il arrive dans le désert en %.1f s, et la porte claque derrière lui" % t)
+	await images(3)
+	await photo("fermee")
+	# et sans attendre la fin des scènes
+	j.hub()
+	await images(2)
+	j._sors()
+	await images(2)
+	await touche(KEY_ESCAPE)
+	await images(2)
+	await touche(KEY_ESCAPE)
+	await images(2)
+	ok(j.P.aventure and not j.P.film and not j.P.fantome and j.P.terrain.falaise(j.P.cab.p.x, j.P.cab.p.y) < 0.06, "Échap passe les deux scènes")
+
+
+## Le sang, les projections sur le camion, et les artilleurs.
+func _combat() -> void:
+	pret()
 	j.garage.remorque = "gat"
 	j._pars()
+	await images(6)
+	var P: Partie = j.P
+	var k: Carte = P.terrain
+	va(k.noeuds[Vector2i(2, 2)], 0.0)
+	P.ici = Carte.case_de(P.cab.p)
+	P.t = 20.0
+	P.ens.clear()
+	await images(4)
+	for i in 9:
+		var e := P.hostiles.cree(["moto", "jeep", "brute", "kami", "mort"][i % 5], P.cab.p + Outil.cap(i * 0.7) * randf_range(60, 150))
+		e.v = 0.0
+		P.blesse(e, 99999, "ram", {"k": Outil.cap(i * 0.7) * 300.0})
+		await passe(0.1)
+	ok(P.cab.sang.length() > 0.1, "le camion est éclaboussé")
+	ok(P.flaques.size() > 4, "il y a des flaques")
+	P.xp = 0
+	P.attente = 0
+	for i in 16:
+		await passe(0.1)
+		P.ens.clear()
+		_sans_choix()
 	await images(3)
-	k = j.P.terrain
-	c = k.portes[Lieux.BOUTS[(k.ia + 1) % 3]]
-	va(c + Vector2(0, 430), -PI / 2.0)
-	j.P.ici = Carte.case_de(j.P.cab.p)
-	await images(30)
-	ok(j.P.gems.filter(func(g): return g.k == "caisse").size() + j.P.coffre > 0, "un cul-de-sac a quand même deux caisses")
-	await photo("cul_de_sac")
+	await photo("sang")
+	j.rendu.zoom = 2.6
+	await images(1)
+	await photo("sang_pres")
+	_sans_choix()
+	P.ens.clear()
+	# l'artilleur reste loin et tire
+	var e := P.hostiles.cree("artil", P.cab.p + Vector2(330, -60))
+	e.a = PI
+	e.ta = PI
+	P.cab.v = 0.0
+	j.rendu.zoom = 1.6
+	await images(2)
+	await photo("artil")
+	_sans_choix()
+	P.ens.clear()
+	e = P.hostiles.cree("artil", P.hostiles.bord(0.5))
+	P.hostiles.evt = 999
+	e.tir = 0.5
+	var coups := 0
+	var dmin := INF
+	for i in 300:
+		P.cab.hp = P.cab.maxi
+		P.hostiles.spawn = 9.0
+		P.hostiles.vague = 9999.0
+		P.cmd_vise = P.cab.p + Vector2(300, 0).rotated(i * 0.02)
+		for x in P.ens: if x.id != "artil": x.mort = true
+		await passe(0.05)
+		_sans_choix()
+		if i > 100: dmin = minf(dmin, e.p.distance_to(P.cab.p))
+		var n := P.tele.filter(func(q): return q.get("de", Vector2.INF) != Vector2.INF).size()
+		if n > coups and n >= 2:
+			await images(2)
+			await photo("obus")
+		coups = maxi(coups, n)
+	ok(coups >= 2, "l'artilleur tire des salves (%d obus en l'air)" % coups)
+	ok(dmin > 300.0, "il garde ses distances (%d)" % dmin)

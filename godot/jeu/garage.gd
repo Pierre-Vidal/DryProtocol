@@ -25,7 +25,7 @@ var boost := false             # le mécano a posé le boost
 var cassees := []              # hub : les barrières de planches déjà cassées
 var intro := false             # on a déjà vu l'arrivée dans la tempête
 var mission := ""              # la mission prise au hub
-var connus := {}               # tout ce qu'on a découvert un jour dans le désert : endroits, trouvailles, "ia"
+var connus := {}               # tout ce qu'on a découvert un jour dans le désert : endroits et trouvailles
 var survie := 0.0              # le plus long voyage, en secondes
 var victoires := 0             # combien de Léviathans on a abattus en tout : le premier donne la carte suivante
 var garde := true              # faux dans les essais : rien n'est écrit
@@ -108,7 +108,7 @@ func debloque(id: String) -> void:
 
 ## Tout ce qu'on peut découvrir dans le désert.
 static func tout() -> Array:
-	return Lieux.ENDROITS.keys() + Trouvailles.SORTES.keys() + ["ia"]
+	return Lieux.ENDROITS.keys() + Trouvailles.SORTES.keys()
 
 
 ## Un Léviathan est tombé. Vrai si c'est le tout premier.

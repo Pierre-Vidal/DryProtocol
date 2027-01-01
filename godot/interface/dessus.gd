@@ -57,6 +57,7 @@ func _draw() -> void:
 		if q.etape in ["gens", "partir", "mission"] and P.hub.sortie != Vector2.INF: _fleche(P.hub.sortie, Color("ffb02e"))
 	for e in P.ens:
 		if e.id == "elite" or e.id == "bosst": _fleche(e.p, Color("ff3a20"))
+		elif e.id == "artil" and not e.mort: _fleche(e.p, Color("ff9a2e"))
 
 
 func _fleche(p: Vector2, c: Color, toujours := false) -> void:

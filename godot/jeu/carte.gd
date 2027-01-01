@@ -2,7 +2,7 @@ class_name Carte
 extends Terrain
 ## La grande carte de l'aventure : 9 cases sur 6, de A1 à F9, séparées par des falaises.
 ## Les endroits sont toujours à la même place (voir lieux.gd). Tout le reste est tiré au sort à chaque départ :
-## les routes, les passages, la forme des falaises, les dunes et le décor. Trois routes de goudron partent de la porte du hub ; une seule mène à l'IA.
+## les routes, les passages, la forme des falaises, les dunes et le décor. Trois routes de goudron partent de la porte du hub, chacune vers un endroit.
 
 const COLS := 9
 const LIGNES := 6
@@ -22,7 +22,6 @@ var noeuds := {}               # case -> milieu, où se rejoignent les chemins
 var chemins: Array[Array] = []           # les cases que traverse chaque route, dans l'ordre
 var route := {}                # case -> [[tracé, longueur de route avant cette case]]
 var portes := {}               # case -> la porte creusée dans la falaise du haut
-var ia := 0                    # la route qui mène à l'IA
 var pose := Vector2.ZERO       # où le camion arrive, devant la porte du hub
 var cap_depart := PI / 2.0
 var pistes := []               # par case : [distance au chemin libre le plus proche, distance à la route], sur une grille
@@ -47,9 +46,8 @@ func _init(g := 0) -> void:
 	for id in Lieux.ENDROITS:
 		lieux[Lieux.ENDROITS[id].case] = id
 		milieux[Lieux.ENDROITS[id].case] = Lieux.centre(id)
-	for c: Vector2i in [DEPART] + Lieux.BOUTS:
-		portes[c] = coin(c) + Vector2(0.5 * CASE, 430.0)
-		milieux[c] = portes[c] + Vector2(0, 330.0)
+	portes[DEPART] = coin(DEPART) + Vector2(0.5 * CASE, 430.0)
+	milieux[DEPART] = portes[DEPART] + Vector2(0, 330.0)
 	pose = portes[DEPART] + Vector2(0, 330.0)
 	for t in Lieux.RIGOLES:
 		rigoles.append_array([t[0], t[1]])
@@ -88,7 +86,6 @@ func _fermee(a: Vector2i, b: Vector2i) -> bool:
 func _tire_passages() -> void:
 	var al := RandomNumberGenerator.new()
 	al.seed = graine
-	ia = al.randi() % Lieux.BOUTS.size()
 	for x in COLS:
 		for y in LIGNES:
 			var c := Vector2i(x, y)
@@ -114,6 +111,9 @@ func _tire_passages() -> void:
 	for t in chemins:
 		for i in t.size() - 1:
 			var l := _cote(t[i], t[i + 1])
+			if i == t.size() - 2 and t[i].y == t[i + 1].y:      # elle arrive par le bas de l'endroit, pas à travers ses bâtiments
+				l.clear()
+				l.append(al.randf_range(0.62, 0.7) * CASE)
 			if l.is_empty(): l.append(al.randf_range(0.3, 0.7) * CASE)
 	# chaque maison a au moins un passage vers le milieu de la carte
 	for c: Vector2i in lieux:
@@ -132,13 +132,14 @@ func _tire_passages() -> void:
 					if l.is_empty() or absf(l[0] - q) > LARGEUR * 4.0: l.append(q)
 
 
-## Les cases des trois routes, au hasard : de la porte du hub jusqu'à chaque bout, sans traverser les endroits. Elles partent ensemble, puis se séparent.
+## Les cases des trois routes, au hasard : de la porte du hub jusqu'à trois endroits, sans en traverser d'autres. Elles partent ensemble, puis se séparent.
 func _tire_etapes(al: RandomNumberGenerator) -> void:
 	var cout := {}
 	for x in COLS:
 		for y in LIGNES:
 			if not lieux.has(Vector2i(x, y)): cout[Vector2i(x, y)] = 0.15 + 6.0 * pow(al.randf(), 2.0)
-	for bout: Vector2i in Lieux.BOUTS:
+	for id: String in Lieux.ROUTES:
+		var bout: Vector2i = Lieux.ENDROITS[id].case
 		var d := {DEPART: 0.0}
 		var de := {}
 		var f := [DEPART]
@@ -146,34 +147,37 @@ func _tire_etapes(al: RandomNumberGenerator) -> void:
 			f.sort_custom(func(a, b): return d[a] < d[b])
 			var c: Vector2i = f.pop_front()
 			if c == bout: break
-			if c in Lieux.BOUTS: continue
 			for v: Vector2i in [Vector2i.RIGHT, Vector2i.LEFT, Vector2i.DOWN, Vector2i.UP]:
 				var n := c + v
-				if not cout.has(n) or _fermee(c, n) or d.get(n, INF) <= d[c] + cout[n]: continue
-				d[n] = d[c] + cout[n]
+				if (not cout.has(n) and (n != bout or v == Vector2i.DOWN)) or _fermee(c, n) or d.get(n, INF) <= d[c] + cout.get(n, 1.0): continue
+				d[n] = d[c] + cout.get(n, 1.0)
 				de[n] = c
 				if not f.has(n): f.append(n)
 		var t := [bout]
 		while t[0] != DEPART: t.push_front(de[t[0]])
 		chemins.append(t)
-		for c in t: cout[c] = minf(cout[c], 0.8)
+		for c in t: if cout.has(c): cout[c] = minf(cout[c], 0.8)
 
 
-## Les routes de goudron : elles sortent de la porte du hub et finissent chacune devant une porte.
+## Les routes de goudron : elles sortent de la porte du hub et finissent chacune au milieu d'un endroit.
 func _tire_route() -> void:
 	var faits := {}
+	var haut := PackedVector2Array()         # le couloir, derrière la porte
+	for k in 11: haut.append(portes[DEPART] + Vector2(0, -430.0 + 43.0 * k))
+	route[DEPART] = [[haut, 0.0]]
 	for l in chemins:
-		var s := 0.0
+		var s := 430.0
 		for i in l.size():
 			var c: Vector2i = l[i]
 			# d'un passage à l'autre en une seule courbe, bien droite dans les passages
 			var a := {"p": portes[DEPART], "n": Vector2.DOWN}
-			var b := {"p": portes[l[-1]], "n": Vector2.DOWN}
 			if i > 0: a = passages(c).filter(func(q): return q.vers == l[i - 1])[0]
+			var b := {"p": noeuds[c], "n": -a.n}
 			if i < l.size() - 1: b = passages(c).filter(func(q): return q.vers == l[i + 1])[0]
+			var L := 950.0 if i < l.size() - 1 else 500.0
 			var r := PackedVector2Array()
 			for k in 41:
-				r.append((a.p as Vector2).bezier_interpolate(a.p + a.n * 950.0, b.p + b.n * 950.0, b.p, k / 40.0))
+				r.append((a.p as Vector2).bezier_interpolate(a.p + a.n * L, b.p + b.n * L, b.p, k / 40.0))
 			var cle := [a.p, b.p]
 			if not faits.has(cle):
 				faits[cle] = true
@@ -430,6 +434,8 @@ func falaise(x: float, y: float) -> float:
 		var l := maxf(absf(q.x), absf(q.y + 100.0))
 		if l < 700.0:
 			var mur := clampf((-q.y + 30.0 + absf(courbe.get_noise_2d(x * 2.0, 40.0)) * 60.0 * smoothstep(PORTE, PORTE + 90.0, absf(q.x))) / 60.0, 0.0, 1.0)
+			# derrière la porte, le couloir par où on arrive du hub
+			if q.y > -430.0: mur *= maxf(smoothstep(78.0, 128.0, absf(q.x)), smoothstep(-360.0, -430.0, q.y))
 			if q.y > -110.0: mur *= smoothstep(PORTE - 30.0, PORTE + 30.0, absf(q.x))
 			f = lerpf(f, mur, smoothstep(700.0, 520.0, l))
 	if f < 1.0:                # quelques plateaux de roche, loin des pistes

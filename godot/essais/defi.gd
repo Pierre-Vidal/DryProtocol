@@ -34,6 +34,7 @@ func _joue(graine: int, part: float, combat: bool, duree: float) -> void:
 	var pas := 0
 	var suivi := {"pas": 0, "loin": 0, "roche": 0, "arret": 0, "retours": -1, "charge": 0, "sonne": 0, "et": "", "p": Vector2.ZERO}
 	var foule := 0
+	var campe := 0
 	while P.t < duree and P.mode == "jeu" and Time.get_ticks_msec() - debut < 50000:
 		robot.suit(P, R)
 		P.cmd_nitro = fmod(P.t, 9.0) < 1.5
@@ -44,6 +45,7 @@ func _joue(graine: int, part: float, combat: bool, duree: float) -> void:
 		P.maj(1.0 / 30.0)
 		pas += 1
 		foule = maxi(foule, P.ens.size())
+		campe += int(P.hostiles.campe > 0.0)
 		if not la and not P.boss.is_empty(): boss.append([P.t, 0.0, 0.0])
 		if not P.boss.is_empty():
 			var h: Engin = P.boss.head
@@ -57,6 +59,6 @@ func _joue(graine: int, part: float, combat: bool, duree: float) -> void:
 			suivi.et = P.boss.et
 			suivi.p = h.p
 		if not P.boss.is_empty(): boss[-1][1] = P.t - boss[-1][0]
-	print("graine %d : %s, niveau %d, %d wagons, %d épaves, Léviathans abattus %d %s %s, foule %d, %.1f ms par pas" % [graine, Outil.duree(P.t), P.lvl, P.rem.size(), P.kills, P.cycle, boss.map(func(b): return "à %s pendant %d s, dégâts %d" % [Outil.duree(b[0]), b[1], b[2]]), "" if P.mode != "jeu" else "(vivant)", foule, (Time.get_ticks_msec() - debut) / float(pas)])
+	print("graine %d : %s, niveau %d, %d wagons, %d épaves, Léviathans abattus %d %s %s, foule %d, %.1f ms par pas, tourne en rond %d %% du temps" % [graine, Outil.duree(P.t), P.lvl, P.rem.size(), P.kills, P.cycle, boss.map(func(b): return "à %s pendant %d s, dégâts %d" % [Outil.duree(b[0]), b[1], b[2]]), "" if P.mode != "jeu" else "(vivant)", foule, (Time.get_ticks_msec() - debut) / float(pas), 100 * campe / pas])
 	if suivi.pas: print("   Léviathan : loin %d %% du temps, dans la roche %d %%, bloqué %d %%, revenu %d fois, %d charges, %d contre une falaise" % [100 * suivi.loin / suivi.pas, 100 * suivi.roche / suivi.pas, 100 * suivi.arret / suivi.pas, suivi.retours, suivi.charge, suivi.sonne])
 	P.libere()

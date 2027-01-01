@@ -256,8 +256,8 @@ func projectiles(dt: float) -> void:
 		if not b.fini:
 			_touche(b, jet)
 		if not b.fini and not jet:
-			for o in P.objets(b.p, 4):
-				if o.bar and o.p.distance_to(b.p) < 13.0:
+			for o: Objet in P.durs_ici(b.p):
+				if o.bar and not o.mort and o.p.distance_to(b.p) < 13.0:
 					P.baril(o)
 					b.fini = b.k != "lame"
 					break
@@ -274,7 +274,7 @@ func projectiles(dt: float) -> void:
 
 func _touche(b: Balle, jet: bool) -> void:
 	var rr := 8.0 + 16.0 * (1.0 - b.vie / b.maxi) if jet else b.r
-	for e in P.ens.duplicate():
+	for e: Engin in P.ennemis_ici(b.p):
 		if e.mort or e.p.distance_squared_to(b.p) > (e.r + rr) * (e.r + rr) or b.vus.has(e):
 			continue
 		if b.perce > 0:

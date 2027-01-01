@@ -30,6 +30,10 @@ var lots := {}
 var marques: Lot              # au sol
 var traces: Lot
 var brulures: Lot
+var sang: Lot                 # taches de sang
+var i_sa := 0
+var bouffees: Lot             # poussière, feu, fumée…
+var i_bo := 0
 var cubes: Lot                # particules
 var voiles: Lot               # gaz, bouclier
 var traits: Lot               # éclairs, attelages
@@ -104,15 +108,19 @@ func _ready() -> void:
 	traces.material_override.set_shader_parameter("duree", 11.0)
 	brulures = Lot.neuf(self, cube, 80, _shader("marques", -2), true)
 	brulures.material_override.set_shader_parameter("duree", 40.0)
+	sang = Lot.neuf(self, cube, 260, _shader("marques", -2), true)
+	sang.material_override.set_shader_parameter("duree", 70.0)
 	marques = Lot.neuf(self, cube, 2600, _shader("marques", -1), true)
-	for m: ShaderMaterial in [sol.matiere, traces.material_override, brulures.material_override, marques.material_override]:
+	for m: ShaderMaterial in [sol.matiere, traces.material_override, brulures.material_override, sang.material_override, marques.material_override]:
 		m.set_shader_parameter("relief", sol.texture)
-	cubes = Lot.neuf(self, cube, 3600, _shader("cubes"), true)
+	cubes = Lot.neuf(self, cube, 1400, _shader("cubes"), true)
+	bouffees = Lot.neuf(self, cube, 3600, _shader("bouffees"), true)
+	bouffees.material_override.set_shader_parameter("vent", Partie.VENT.x * 0.6)
 	voiles = Lot.neuf(self, cube, 700, _shader("voile", 2), true)
 	traits = Lot.neuf(self, cube, 900, _shader("cubes"), true)
-	for q in [["balle", 420], ["balle_e", 420], ["obus", 60], ["roquette", 90], ["lame", 40], ["glacon", 120], ["xp1", 300], ["xp5", 300], ["caisse", 12], ["bidon", 30], ["drone", 48], ["mine", 100], ["fut", 40], ["bonbonne", 8], ["helice", 12], ["fanion", 24]]\
+	for q in [["balle", 420], ["balle_e", 420], ["obus", 60], ["roquette", 90], ["lame", 40], ["glacon", 120], ["xp1", 300], ["xp5", 300], ["caisse", 12], ["bidon", 30], ["drone", 48], ["mine", 100], ["fut", 40], ["bonbonne", 8], ["helice", 12], ["fanion", 24], ["battant", 2]]\
 		+ (Vie.SORTES.keys() + ["virevoltant", "pales"]).map(func(n): return [n, 48]):
-		lots[q[0]] = Lot.neuf(self, Figurine.modele(q[0]), q[1], null, false, q[0] in ["caisse", "bidon", "drone", "fut", "obus", "bonbonne", "helice", "fanion"] or Vie.SORTES.has(q[0]) or q[0] in ["virevoltant", "pales"])
+		lots[q[0]] = Lot.neuf(self, Figurine.modele(q[0]), q[1], null, false, q[0] in ["caisse", "bidon", "drone", "fut", "obus", "bonbonne", "helice", "fanion", "battant"] or Vie.SORTES.has(q[0]) or q[0] in ["virevoltant", "pales"])
 
 
 func _shader(nom: String, ordre := 0) -> ShaderMaterial:
@@ -131,11 +139,12 @@ func branche(partie: Partie) -> void:
 	figs.clear()
 	decor.clear()
 	gens.clear()
-	for l: Lot in [traces, brulures]:
+	for l: Lot in [traces, brulures, sang, bouffees]:
 		for i in l.cap:
 			l.multimesh.set_instance_transform(i, Transform3D(Basis.from_scale(Vector3.ZERO), Vector3.ZERO))
 	i_tr = 0
 	i_br = 0
+	i_sa = 0
 	zoom = _zoom_voulu()
 	sol.matiere.set_shader_parameter("grande_route", not P.aventure and P.hub == null)
 	sol.change(P.terrain, P.cam, RAYON)
@@ -159,6 +168,7 @@ func maj(dt: float) -> void:
 	_decor()
 	if P.missions: _missions()
 	if P.hub: _hub()
+	if not P.portail.is_empty() and P.portail.p.distance_to(P.cam) < P.vue_r + 260.0: _portail()
 	_au_sol()
 	_tirs()
 	_particules()
@@ -166,10 +176,10 @@ func maj(dt: float) -> void:
 	var o := Figurine.m3(P.cam)
 	for l: Lot in [marques, cubes, voiles, traits] + lots.values():
 		l.montre(o)
-	for l: Lot in [traces, brulures]:
+	for l: Lot in [traces, brulures, sang, bouffees]:
 		l.multimesh.visible_instance_count = l.cap
 		l.custom_aabb = marques.custom_aabb
-		l.material_override.set_shader_parameter("temps", P.rt)
+		if l != bouffees: l.material_override.set_shader_parameter("temps", P.rt)
 
 
 func _camera(dt: float) -> void:
@@ -267,6 +277,7 @@ func _vehicules() -> void:
 		f.place(c.p, c.lift + absf(sin(P.rt * (17.0 if P.boost else 23.0))) * (0.7 if P.boost else 1.8), c.a, c.a if menu else c.ta)
 		f.rotation.z += -c.vr * 0.018
 		f.etat(Color(0, 0, 0, 0), 1.0 if c.fl > 0 else 0.0)
+		f.rougit(c.sang)
 	var av := null if c.mort else c
 	for s in P.gares:              # garés près de la grande porte du hub
 		if s.p.distance_to(P.cam) < P.vue_r + 200.0: _wagon(s)
@@ -295,6 +306,7 @@ func _vehicules() -> void:
 		var f := _fig(e)
 		match e.id:
 			"jeep": f.habille("jeep", "jeep", "tjeep", -11, 14)
+			"artil": f.habille("artil", "artil", "tartil", -17, 14)
 			"bossw": f.habille(e.kd, "bossw" + e.kd, "tboss" if e.kd in ["g", "f"] else "", 0, 34 if e.kd == "g" else 40)
 			_: f.habille(e.id, e.id)
 		f.place(e.p, absf(sin(P.rt * 16.0 + e.ph)) * 0.6 if e.v > 20 else 0.0, e.a, e.ta)
@@ -347,6 +359,7 @@ func _wagon(s: Engin) -> Figurine:
 	f.habille(s.id + n, s.id + n, ("t" + s.id + n) if not s.special and Reglages.REM[s.id].has("tour") else "", 4, 17, s.id == "sci")
 	f.place(s.p, absf(sin(P.rt * 15.0 + s.em * 0.02 + s.d * 0.01)) * 0.6 if s.v > 5.0 else 0.0, s.a, s.ta)
 	f.etat(Color(0.05, 0.04, 0.035, 0.6 if s.ko > 0 else 0.0), 1.0 if s.fl > 0 else 0.0, 0.0 if s.ko > 0 else 1.0)
+	f.rougit(s.sang)
 	return f
 
 
@@ -378,8 +391,16 @@ func _hub() -> void:
 		elif q.id == "moulin": _pales(q)
 	_vie()
 	if P.essaim: _essaim()
-	if P.hub.sortie != Vector2.INF and P.hub.sortie.distance_to(P.cam) < P.vue_r + 200.0:
+	if not P.film and P.hub.sortie != Vector2.INF and P.hub.sortie.distance_to(P.cam) < P.vue_r + 200.0:
 		for i in 3: _rond(P.hub.sortie, Hub.RSORTIE * (0.4 + 0.6 * fposmod(P.rt * 0.5 + i / 3.0, 1.0)), Color(1.0, 0.72, 0.2, 0.85), 1, 0.06, 1.4)
+
+
+## Les deux battants de la grande porte.
+func _portail() -> void:
+	var p: Vector2 = P.portail.p
+	var t: float = P.portail.t
+	var h := P.terrain.marche(p)
+	for k in [-1.0, 1.0]: lots.battant.pose(Transform3D(Basis(Vector3.UP, PI) * Basis.from_scale(Vector3.ONE * t), Vector3(p.x + k * (15.5 + 31.0 * P.ouvre) * t, h, p.y) * V))
 
 
 ## Les drones qui gardent la route de la Reine, et leurs rayons.
@@ -428,10 +449,6 @@ func _missions() -> void:
 	var M := P.missions
 	for q in M.batis:
 		if q.id == "moulin": _pales(q)
-	var T: Carte = P.terrain
-	for q in [[T.portes[Lieux.BOUTS[T.ia]] + Vector2(0, 110), Color(1.0, 0.25, 0.12, 0.85)]]:
-		if q[0].distance_to(P.cam) < P.vue_r + 200.0:
-			for i in 3: _rond(q[0], 150.0 * (0.4 + 0.6 * fposmod(P.rt * 0.5 + i / 3.0, 1.0)), q[1], 1, 0.05, 1.4)
 	for q in M.petites.liste:           # les petites choses à découvrir : un cercle, qui se remplit quand on est dedans
 		if q.p.distance_to(P.cam) > P.vue_r + 200.0: continue
 		if q.id in ["tresor", "cache"] and not q.fait: lots.caisse.pose(Transform3D(Figurine.cap3(0.5), Figurine.m3(q.p, -7.0 if q.id == "tresor" else 0.0)))
@@ -496,7 +513,7 @@ func _au_sol() -> void:
 	var menu := P.mode == "menu"
 	for q in P.trk:
 		for k in [-1.0, 1.0]:
-			_bande(traces, i_tr, q.a + q.na * k, q.b + q.nb * k, 5, Color(0.36, 0.17, 0.06, 0.42))
+			_bande(traces, i_tr, q.a + q.na * k, q.b + q.nb * k, 5, Color(0.36, 0.17, 0.06, 0.42).lerp(Color(0.34, 0.015, 0.01, 0.85), q.s))
 			i_tr = (i_tr + 1) % traces.cap
 	P.trk.clear()
 	for q in P.scor:
@@ -505,6 +522,12 @@ func _au_sol() -> void:
 		brulures.multimesh.set_instance_custom_data(i_br, Color(3, q.a, 0, P.rt))
 		i_br = (i_br + 1) % brulures.cap
 	P.scor.clear()
+	for q in P.taches:
+		sang.multimesh.set_instance_transform(i_sa, _boite_ronde(q.p, q.r))
+		sang.multimesh.set_instance_color(i_sa, Color(0.30, 0.012, 0.008, 0.88))
+		sang.multimesh.set_instance_custom_data(i_sa, Color(3, fposmod(q.p.x, TAU), 0, P.rt) if q.r > 8.0 else Color(0, 0, 0, P.rt))
+		i_sa = (i_sa + 1) % sang.cap
+	P.taches.clear()
 	# la trace qu'on peut encore boucler
 	if not menu and not c.mort and P.bcd <= 0:
 		var n := P.path.size()
@@ -546,6 +569,11 @@ func _au_sol() -> void:
 		_rond(q.p, q.r, Color(rg, 0.25), 0, 0, 0.5)
 		_rond(q.p, q.r * q.t / q.m, Color(rg, 0.45), 0, 0, 0.6)
 		_rond(q.p, q.r, Color(rg, 0.95), 1, 0.09, 1.2)
+		if q.get("de", Vector2.INF) != Vector2.INF:      # l'obus vole en cloche
+			var f: float = q.t / q.m
+			var la: Vector2 = q.de.lerp(q.p, f)
+			var vz := 1000.0 * (1.0 - 2.0 * f) - 40.0
+			lots.obus.pose(Transform3D(Figurine.cap3((q.p - q.de).angle()) * Basis(Vector3.RIGHT, atan2(vz, q.de.distance_to(q.p))) * Basis.from_scale(Vector3.ONE * 1.7), Figurine.m3(la, 40.0 * (1.0 - f) + 1000.0 * f * (1.0 - f))))
 	for e in P.ens:
 		if e.pre > 0:
 			var d := (c.p - e.p).normalized()
@@ -636,53 +664,24 @@ func _cube(p: Vector2, z: float, t: float, c: Color, lum: float, rot: float) -> 
 		cubes.peint(Transform3D(Basis(Vector3.UP, rot).scaled(Vector3.ONE * t * V), Figurine.m3(p, maxf(z, t * 0.5))), c, Color(lum, 0, 0, 0))
 
 
+const SORTE := {"sab": 0.0, "feu": 1.0, "fum": 2.0, "eti": 3.0, "givre": 4.0, "acide": 5.0, "vio": 6.0, "gaz": 7.0, "tox": 7.0}
+
+
+## Une bouffée naît : on l'écrit une fois, la carte graphique s'occupe du reste (voir bouffees.gdshader).
+func _bouffee(q: Dictionary) -> void:
+	var o := Vector3(q.p.x, Figurine.sol(q.p), q.p.y) * V
+	var b := Basis(Vector3(q.v.x, q.v.y, q.vz), Vector3(q.r, q.gr, q.vie), Vector3(q.rot, q.ne, SORTE.get(q.s, 8.0)))
+	var gros: bool = q.s != "sab" and q.r + q.gr * q.vie >= 15.0
+	for i in (3 if gros else 1):
+		bouffees.multimesh.set_instance_transform(i_bo, Transform3D(b, o))
+		bouffees.multimesh.set_instance_custom_data(i_bo, Color(i if gros else -1, q.a, q.z, 0))
+		i_bo = (i_bo + 1) % bouffees.cap
+
+
 func _particules() -> void:
-	for q in P.part:
-		var f: float = 1.0 - q.vie / q.max       # 0 naissance, 1 fin
-		var r: float = q.r
-		var h: float = q.rot
-		var c: Color
-		var lum := 0.0
-		var t := 0.0
-		match q.s:
-			"sab":
-				t = minf(r, 24.0) * 0.55 * minf(1.0, f * 8.0 + 0.3) * (1.0 - f) * (0.6 + q.a)
-				c = c_sable[int(h * 7) % 4]
-			"feu":
-				t = minf(r, 42.0) * 0.8 * (1.0 - f * f)
-				c = c_feu[mini(4, int(f * 5.0 + fmod(h, 1.0)))]
-				lum = 1.1 * (1.0 - f)
-			"fum":
-				t = minf(r, 30.0) * 0.62 * minf(1.0, f * 6.0 + 0.4) * (1.0 - f)
-				c = c_fum[int(h * 7) % 3]
-			"eti":
-				t = r * 1.7
-				c = c_feu[0 if f < 0.5 else 1]
-				lum = 2.5
-			"givre":
-				t = r * 0.7 * (1.0 - f)
-				c = c_givre[int(h * 7) % 3]
-				lum = 0.4
-			"acide":
-				t = r * 0.75 * (1.0 - f)
-				c = c_acide[int(h * 7) % 3]
-				lum = 0.5
-			"vio":
-				t = r * 0.8 * (1.0 - f)
-				c = c_vio[int(h * 7) % 3]
-				lum = 0.25
-			"gaz", "tox":
-				t = r * 0.7 * (1.0 - f)
-				c = c_acide[1 + int(h * 7) % 2].darkened(0.2)
-			_:
-				t = r * 0.8 * (1.0 - f)
-				c = Color("17100d")
-		if r < 15.0 or q.s == "sab":
-			_cube(q.p, q.z, t, c, lum, h)
-		else:                              # grosse bouffée : une grappe de cubes
-			for i in 3:
-				var a := h + i * 2.1
-				_cube(q.p + Outil.cap(a) * r * 0.35, q.z + i * r * 0.18, t * (0.75 - i * 0.12), c if i else c.lightened(0.12), lum, a)
+	for q in P.part: _bouffee(q)
+	P.part.clear()
+	bouffees.material_override.set_shader_parameter("temps", P.tp)
 	for d in P.deb:
 		cubes.peint(Transform3D(Basis(Vector3(0.4, 0.8, 0.45).normalized(), d.a) * Basis.from_scale(Vector3(d.get("long", 1.0), 1.0 if not d.has("long") else 0.45, 1.0) * d.w * minf(1.0, d.vie * 2.5) * V), Figurine.m3(d.p, d.z + d.w * 0.5)), d.c, Color(0, 0, 0, 0))
 	for n in P.nuages:

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://dlfmo5gd4f8n4"
+path="res://.godot/imported/artil.vox-6ab78c318ed1be46907708b4cd7b08f0.res"
+
+[deps]
+
+source_file="res://modeles/ennemis/artil.vox"
+dest_files=["res://.godot/imported/artil.vox-6ab78c318ed1be46907708b4cd7b08f0.res"]
+
+[params]
+
+echelle=0.1

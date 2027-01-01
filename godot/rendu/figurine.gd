@@ -13,6 +13,8 @@ var lames: Array[MeshInstance3D] = []
 var cle := ""
 var vu := 0
 var pente := Vector2.ZERO
+var _etat := []                # ce qui a déjà été donné à la carte graphique
+var _sang := Vector4.ZERO
 
 
 static func modele(id: String) -> Mesh:
@@ -96,7 +98,18 @@ func place(p: Vector2, z: float, a: float, ta: float) -> void:
 		tour.rotation.y = -(ta - a)
 
 
+## Les projections de sang sur la tôle : devant, derrière, gauche, droite.
+func rougit(s: Vector4) -> void:
+	if s.distance_squared_to(_sang) < 0.0004: return
+	_sang = s
+	corps.set_instance_shader_parameter("sang", s)
+	if tour: tour.set_instance_shader_parameter("sang", s * 0.8)
+
+
 func etat(teinte: Color, eclat: float, lueur := 1.0) -> void:
+	var q := [teinte, eclat, lueur, tour]
+	if q == _etat: return
+	_etat = q
 	corps.set_instance_shader_parameter("teinte", teinte)
 	corps.set_instance_shader_parameter("eclat", eclat)
 	corps.set_instance_shader_parameter("lueur", lueur)

@@ -1,0 +1,12 @@
+{
+	"pieces": [
+		{"id": 3212, "brique": "lieux/grande_porte/tour_de_garde", "pos": [51, 0, 0]},
+		{"id": 3213, "brique": "lieux/grande_porte/brasier", "pos": [51, 0, 79]},
+		{"id": 3214, "brique": "lieux/grande_porte/arche", "pos": [0, 0, 58]},
+		{"id": 3215, "brique": "lieux/grande_porte/enseigne", "pos": [0, -12, 62], "miroir": false},
+		{"id": 3216, "brique": "lieux/grande_porte/grand_crane", "pos": [0, 0, 76]},
+		{"id": 3217, "brique": "pieces/pics/corne", "pos": [38, -22, 64]},
+		{"id": 3218, "brique": "pieces/pics/corne", "pos": [51, -22, 52]},
+		{"id": 3219, "brique": "pieces/pics/corne", "pos": [64, -22, 64]}
+	]
+}

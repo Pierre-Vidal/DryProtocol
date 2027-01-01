@@ -15,6 +15,7 @@ var P: Partie
 var police: Font
 var mini := false
 var t := 0.0
+var attend := 0.0
 var o := Vector2.ZERO          # coin de la carte, en pixels
 var c := 1.0                   # côté d'une case, en pixels
 var e := 1.0                   # pixels par unité de jeu
@@ -23,6 +24,10 @@ var e := 1.0                   # pixels par unité de jeu
 func _process(dt: float) -> void:
 	if not is_visible_in_tree(): return
 	t += dt
+	if mini:                       # la petite carte se contente de 15 dessins par seconde
+		attend -= dt
+		if attend > 0.0: return
+		attend = 0.066
 	queue_redraw()
 
 
@@ -130,7 +135,7 @@ func _nom(p: Vector2, s: String) -> void:
 	draw_string(police, p + Vector2(-c, 0), s, HORIZONTAL_ALIGNMENT_CENTER, c * 2, 15, ENCRE)
 
 
-## La porte du hub, les endroits trouvés, les bouts de route, puis ce que demande la mission.
+## La porte du hub, les endroits trouvés, puis ce que demande la mission.
 func _lieux(k: Carte) -> void:
 	var M := P.missions
 	var r := 10.0 if mini else 14.0
@@ -143,13 +148,6 @@ func _lieux(k: Carte) -> void:
 			_icone(p, Lieux.ENDROITS[id].icone, Color("b98f5e"), r - 2.0)
 			_nom(p + Vector2(0, r + 13), Lieux.ENDROITS[id].nom)
 		elif _vu(Lieux.centre(id)): _icone(p, "?", Color("c9a877"), r)
-	for i in Lieux.BOUTS.size():
-		var p := _la(k.portes[Lieux.BOUTS[i]])
-		if M.trouves.has("bout%d" % i):
-			_icone(p, "!" if i == k.ia else "×", Color("ff5a3a") if i == k.ia else Color("8b8680"), r)
-			_nom(p + Vector2(0, r + 15), "L'IA" if i == k.ia else "Cul-de-sac")
-		elif M.ecartes.has(i): _icone(p, "×", Color("8b8680"), r)
-		else: _icone(p, "?", Color("ff8a5c"), r)
 	for q in M.petites.liste:
 		if q.fait: _icone(_la(q.p), Trouvailles.SORTES[q.id].icone, Color("8b8680"), r - 4.0)
 		elif q.vu or _vu(q.p): _icone(_la(q.p), "?" if not P.decouvertes.has(q.id) else Trouvailles.SORTES[q.id].icone, Color("4fe0d4"), r - 3.0)

@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://df5divotwsdwv"
+path="res://.godot/imported/battant.vox-6b491755300b7e5bee20c4e97c7dbed9.res"
+
+[deps]
+
+source_file="res://modeles/aventure/battant.vox"
+dest_files=["res://.godot/imported/battant.vox-6b491755300b7e5bee20c4e97c7dbed9.res"]
+
+[params]
+
+echelle=0.1

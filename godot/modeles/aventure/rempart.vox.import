@@ -1,0 +1,15 @@
+[remap]
+
+importer="dryprotocol.vox"
+type="ArrayMesh"
+uid="uid://do1ft7kfmfbsi"
+path="res://.godot/imported/rempart.vox-d2b0f7bc7e223f49818b47e858a2f125.res"
+
+[deps]
+
+source_file="res://modeles/aventure/rempart.vox"
+dest_files=["res://.godot/imported/rempart.vox-d2b0f7bc7e223f49818b47e858a2f125.res"]
+
+[params]
+
+echelle=0.1

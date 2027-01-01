@@ -10,13 +10,13 @@ signal finie
 signal combo_trouve(nom: String)
 signal sort_du_hub
 signal barre_cassee(cle: String)
-signal devant_ia                       # aventure : on est devant la porte de l'IA
 signal boss_abattu                     # aventure : le Léviathan est détruit, le voyage continue
 
 const PAS := 5.0
 const ECART := 60.0
 const VENT := Vector2(34, -8)
 const TUILE := 540.0
+const CARRE := 120.0           # les obstacles et les ennemis sont rangés par carrés, pour ne regarder que les voisins
 
 var mode := "menu"             # menu, jeu, choix, pause, fin
 var physique := false
@@ -39,13 +39,16 @@ var boost := true              # le camion a-t-il son boost ? (au début du hub 
 var regard := 0.0              # hub : 1 quand on est près de quelqu'un, la caméra montre alors son bâtiment
 var gronde := 0.0
 var dehors := false            # hub : on est devant la porte de sortie ; aventure : la porte du hub s'est fermée derrière nous
-var devant := false            # devant la porte de l'IA
 var brume_rt := 0.0
 var acquis := {}               # wagons gagnés auprès des gens de l'aventure
 var mission := ""              # hub : la mission en cours
 var gares: Array[Engin] = []   # hub : les wagons garés près de la grande porte
 var essaim: Essaim             # hub : les drones qui gardent la route de la Reine
-var film := false              # l'arrivée dans la tempête : le camion roule tout seul
+var film := false              # le camion roule tout seul : l'arrivée dans la tempête, le passage de la grande porte
+var fantome := false           # pendant le passage de la porte : rien ne l'arrête et rien ne l'attaque
+var portail := {}              # la grande porte : {p, t : taille}
+var ouvre := 0.0               # 0 : fermée, 1 : ouverte
+var ouvre_but := 0.0
 var decouvertes := {}               # tout ce qu'on a découvert un jour (partagé avec le garage)
 var pacte := 0.0               # les autels des os rendent les ennemis plus durs
 
@@ -67,11 +70,14 @@ var path := PackedVector2Array()
 var bal: Array[Balle] = []
 var eb: Array[Dictionary] = []          # tirs ennemis
 var gems: Array[Dictionary] = []
-var part: Array[Dictionary] = []
+var part: Array[Dictionary] = []      # les bouffées qui viennent de naître : le rendu les prend à chaque image
+var tp := 0.0                  # leur horloge
 var deb: Array[Dictionary] = []
 var txt: Array[Dictionary] = []
 var trk: Array[Dictionary] = []
 var scor: Array[Dictionary] = []
+var taches: Array[Dictionary] = []      # taches de sang à peindre
+var flaques: Array[Dictionary] = []     # les plus fraîches : elles salissent les roues
 var ring: Array[Dictionary] = []
 var arcs: Array[Dictionary] = []
 var pools: Array[Dictionary] = []
@@ -86,6 +92,10 @@ var lobs: Array[Dictionary] = []
 var retards: Array[Dictionary] = []
 var connus := {}
 var monde := {}
+var durs := {}                 # carré -> obstacles qui le touchent
+var foule_ici := {}            # carré -> ennemis qui le touchent, refait à chaque pas
+var autour_t := 0.0
+var _segs: Array[Engin] = []
 
 var lvl := 1
 var xp := 0.0
@@ -130,6 +140,8 @@ var cmd_nitro := false
 var cmd_frein := false
 var sortie := 0.0              # cap pour se dégager quand le camion est coincé dans un creux
 var sortie_t := 0.0
+var serre := 0.0               # depuis combien de temps il frotte contre des murs sans aller nulle part
+var serre_la := Vector2.ZERO   # où il était quand ça a commencé
 var bute := Vector2.ZERO       # la direction des murs contre lesquels il pousse sans avancer
 
 
@@ -166,6 +178,7 @@ func _init(nouveau_mode := "menu", avec_physique := false, en_aventure := false,
 		cab.a = hub.depart.z
 		cab.ta = cab.a
 		cab.v = 0.0
+		if hub.porte.z > 0.0: portail = {"p": Vector2(hub.porte.x, hub.porte.y), "t": hub.porte.z}
 		if hub.controle != Vector2.INF: essaim = Essaim.new(self, hub.controle)
 	cam = cab.p
 	for i in range(420, 0, -1):
@@ -189,6 +202,9 @@ func pose_camion(q: Vector3) -> void:
 
 ## À appeler quand on abandonne la partie : coupe les références croisées.
 func libere() -> void:
+	if hostiles.chemin:
+		hostiles.chemin.attend()
+		hostiles.chemin.P = null
 	armes.P = null
 	elem.P = null
 	hostiles.P = null
@@ -210,6 +226,48 @@ func libere() -> void:
 func tuile(c: Vector2i) -> Array:
 	if monde.has(c):
 		return monde[c]
+	var t := _fait_tuile(c)
+	for o: Objet in t: range_dur(o)
+	return t
+
+
+## Note dans quels carrés se trouve cet obstacle.
+func range_dur(o: Objet) -> void:
+	if o.r <= 0.0: return
+	var R := o.r + 24.0
+	for x in range(floori((o.p.x - R) / CARRE), floori((o.p.x + R) / CARRE) + 1):
+		for y in range(floori((o.p.y - R) / CARRE), floori((o.p.y + R) / CARRE) + 1):
+			var c := Vector2i(x, y)
+			if durs.has(c): durs[c].append(o)
+			else: durs[c] = [o]
+
+
+## Les obstacles qu'on peut toucher à cet endroit (rayon 24 au plus).
+func durs_ici(p: Vector2) -> Array:
+	return durs.get(Vector2i(floori(p.x / CARRE), floori(p.y / CARRE)), RIEN)
+
+
+const RIEN := []
+
+
+## Les ennemis qu'un projectile peut toucher à cet endroit (rayon 24 au plus).
+func ennemis_ici(p: Vector2) -> Array:
+	return foule_ici.get(Vector2i(floori(p.x / CARRE), floori(p.y / CARRE)), RIEN)
+
+
+func _range_foule() -> void:
+	foule_ici.clear()
+	for e in ens:
+		if e.mort: continue
+		var R := e.r + 30.0
+		for x in range(floori((e.p.x - R) / CARRE), floori((e.p.x + R) / CARRE) + 1):
+			for y in range(floori((e.p.y - R) / CARRE), floori((e.p.y + R) / CARRE) + 1):
+				var c := Vector2i(x, y)
+				if foule_ici.has(c): foule_ici[c].append(e)
+				else: foule_ici[c] = [e]
+
+
+func _fait_tuile(c: Vector2i) -> Array:
 	var l: Array[Objet] = []
 	monde[c] = l
 	if hub:
@@ -383,16 +441,17 @@ func bilan() -> void:
 
 
 func segments() -> Array[Engin]:
-	var l: Array[Engin] = [cab]
-	l.append_array(rem)
-	return l
+	if _segs.size() != rem.size() + 1 or _segs[-1] != (cab if rem.is_empty() else rem[-1]):
+		_segs = [cab]
+		_segs.append_array(rem)
+	return _segs
 
 
 # ---------------- effets ----------------
 func puff(s: String, p: Vector2, r: float, vie: float, o := {}) -> void:
-	if part.size() > (650 if s == "sab" else 1000):
+	if part.size() > (160 if s == "sab" else 300):
 		return
-	part.append({"s": s, "p": p, "z": o.get("z", 2.0), "v": o.get("v", Vector2.ZERO), "vz": o.get("vz", 0.0), "r": r, "gr": o.get("gr", 0.0), "vie": vie, "max": vie, "a": o.get("a", 0.5), "rot": randf() * TAU})
+	part.append({"s": s, "p": p, "z": o.get("z", 2.0), "v": o.get("v", Vector2.ZERO), "vz": o.get("vz", 0.0), "r": r, "gr": o.get("gr", 0.0), "vie": vie, "a": o.get("a", 0.5), "rot": randf() * TAU, "ne": tp})
 
 
 func poussiere(p: Vector2, a: float, f := 1.0) -> void:
@@ -403,7 +462,12 @@ func poussiere(p: Vector2, a: float, f := 1.0) -> void:
 func _trace(o: Engin, large := false) -> void:
 	var w := o.cote_droit() * (12.0 if large else o.r * 0.55)
 	if o.trace != Vector2.INF and o.p.distance_to(o.trace) < 60.0:
-		trk.append({"a": o.trace, "b": o.p, "na": o.trace_n, "nb": w, "t": t})
+		for q in flaques:
+			if q.p.distance_squared_to(o.p) < (q.r + 12.0) * (q.r + 12.0):
+				o.rougi = 1.0
+				break
+		trk.append({"a": o.trace, "b": o.p, "na": o.trace_n, "nb": w, "t": t, "s": o.rougi})
+		o.rougi = maxf(0.0, o.rougi - 0.07)
 	if o.pet > 0.0 and o.huile != Vector2.INF and o.p.distance_to(o.huile) < 60.0:
 		elem.filet(o)
 	o.huile = o.p
@@ -436,6 +500,38 @@ func debris(p: Vector2, n: int, cols: Array, f := 1.0) -> void:
 		if deb.size() > 220:
 			return
 		deb.append({"p": p, "z": 8.0, "v": Outil.cap(randf() * TAU) * randf_range(60, 230) * f, "vz": randf_range(80, 230), "w": randf_range(3, 7), "a": randf() * TAU, "va": randf_range(-12, 12), "c": Color(cols.pick_random()), "vie": randf_range(1.2, 2.6)})
+
+
+# ---------------- le sang ----------------
+## Les projections partent dans la direction `vers`, tachent le sable et salissent le convoi tout près.
+func saigne(p: Vector2, vers: Vector2, f := 1.0) -> void:
+	var d := vers.normalized()
+	_tache(p + d * 8.0 * f, randf_range(22, 30) * f)
+	for i in int(5 * f):
+		var l := randf_range(24, 95) * f
+		_tache(p + d.rotated(randf_range(-0.75, 0.75)) * l, randf_range(5, 12) * (1.25 - l / (140.0 * f)))
+	for i in int(13 * f):
+		if deb.size() > 260: break
+		deb.append({"p": p, "z": randf_range(8, 20), "v": d.rotated(randf_range(-1.1, 1.1)) * randf_range(50, 290) + Outil.hasard(40), "vz": randf_range(70, 250), "w": randf_range(3, 6.5), "a": randf() * TAU, "va": randf_range(-9, 9), "c": [Color("a3100c"), Color("7d0a08"), Color("c41a12")].pick_random(), "vie": randf_range(0.8, 1.5), "sang": true})
+	eclabousse(p, 130.0, 0.5 * f)
+
+
+func _tache(p: Vector2, r: float) -> void:
+	if r < 3.0: return
+	taches.append({"p": p, "r": r})
+	if r > 14.0:
+		flaques.append({"p": p, "r": r * 0.8})
+		if flaques.size() > 16: flaques.pop_front()
+
+
+## Salit la tôle du convoi, du côté d'où ça vient.
+func eclabousse(p: Vector2, R: float, f: float) -> void:
+	for s in segments():
+		var d := (p - s.p).rotated(-s.a)
+		var q := f * (1.0 - d.length() / R)
+		if q <= 0.0: continue
+		d = d.normalized()
+		s.sang = (s.sang + Vector4(maxf(0.0, d.x), maxf(0.0, -d.x), maxf(0.0, -d.y), maxf(0.0, d.y)) * q).clamp(Vector4.ZERO, Vector4.ONE)
 
 
 func etincelles(p: Vector2, n := 4) -> void:
@@ -524,8 +620,9 @@ func tue(e: Engin) -> void:
 	gagne_argent(Reglages.PRIME.get(e.id, 1))
 	combo += 1
 	combo_t = 2.2
-	var R: float = {"moto": 34, "jeep": 52, "kami": 74, "brute": 80, "mort": 60, "elite": 130, "bossw": 120, "bosst": 220}.get(e.id, 50)
+	var R: float = {"moto": 34, "jeep": 52, "kami": 74, "brute": 80, "mort": 60, "artil": 74, "elite": 130, "bossw": 120, "bosst": 220}.get(e.id, 50)
 	boum(e.p, R)
+	if Reglages.SANG.has(e.id): saigne(e.p, e.k + e.dir() * e.v * 0.4 + (e.p - cab.p).normalized() * 60.0, Reglages.SANG[e.id])
 	debris(e.p, int(R / 5.0), ["3a2a22", "7d3b21", "8b8680", "1d0f09", "d6a322"], 1.4 if R > 70 else 1.0)
 	if e.pet > 0.0 and e.feu > 0.0:
 		elem.saute(e)
@@ -627,6 +724,23 @@ func casse_barre(cle: String) -> void:
 	barre_cassee.emit(cle)
 
 
+## Les lourds battants coulissent dans les tours, avec du sable et des étincelles.
+func _glisse_porte(dt: float) -> void:
+	var ferme := ouvre_but < ouvre
+	ouvre = move_toward(ouvre, ouvre_but, dt * (1.7 if ferme else 0.8))
+	var t_: float = portail.t
+	for k in [-1.0, 1.0]:
+		var p: Vector2 = portail.p + Vector2(k * 31.0 * ouvre * t_, 14.0)
+		puff("sab", p + Outil.hasard(12), randf_range(8, 14), 0.9, {"gr": 16.0, "vz": 16.0, "a": 0.7})
+		if randf() < 0.3: etincelles(p, 2)
+	secoue(2.5)
+	if ouvre == ouvre_but:
+		secoue(11 if ferme else 5)
+		son.emit("boum" if ferme else "choc", 0.9)
+		if ferme:
+			for i in 26: puff("sab", portail.p + Vector2(randf_range(-62, 62), 18), randf_range(10, 18), 1.3, {"gr": 22.0, "v": Vector2(randf_range(-60, 60), randf_range(40, 190)), "vz": 14.0, "a": 0.8})
+
+
 func _explore() -> void:
 	var k: Carte = terrain
 	k.anticipe(ici)
@@ -641,15 +755,9 @@ func _explore() -> void:
 				var s := o + Vector2i(x, y)
 				if Carte.dedans(Vector2i(floori(s.x / float(Carte.SUB)), floori(s.y / float(Carte.SUB)))) and (Carte.ORIGINE + (Vector2(s) + Vector2(0.5, 0.5)) * L).distance_to(cab.p) < 1020.0: brume[s] = true
 	var d := cab.p.distance_to(k.portes[Carte.DEPART] + Vector2(0, 90))
-	if d > 480.0 + rem.size() * ECART and not dehors:
+	if d > 330.0 + rem.size() * ECART and not dehors and not fantome:
 		dehors = true
 		missions.ferme()
-	var e := cab.p.distance_to(k.portes[Lieux.BOUTS[k.ia]] + Vector2(0, 110))
-	if e > 420.0: devant = false
-	elif e < 200.0 and not devant and mode == "jeu" and not fin and boss.is_empty():
-		devant = true
-		devant_ia.emit()
-		return
 	var c := Carte.case_de(cab.p)
 	if c == ici or not Carte.dedans(c): return
 	ici = c
@@ -761,8 +869,7 @@ func victoire() -> void:
 	cycle += 1                     # le voyage continue, en bien plus dur
 	hostiles.repose()
 	cab.hp = cab.maxi
-	for i in (4 if hostiles.appele else 2): butin(tete.p + Outil.cap(i * TAU / 4.0) * 60.0, "caisse")
-	hostiles.appele = false
+	for i in 2: butin(tete.p + Outil.cap(i * PI) * 60.0, "caisse")
 	banniere.emit("Léviathan abattu", "Le désert se durcit : ils sont plus nombreux, et plus solides")
 	boss_abattu.emit()
 
@@ -851,7 +958,8 @@ func maj(dt0: float) -> void:
 			finie.emit()
 			return
 	var dt := dt0 * lent
-	t += dt * (1.0 if mode == "jeu" else 0.01)
+	if not fantome: t += dt * (1.0 if mode == "jeu" else 0.01)
+	if ouvre != ouvre_but: _glisse_porte(dt)
 	combo_t -= dt
 	if combo_t <= 0.0:
 		combo = 0
@@ -864,6 +972,7 @@ func maj(dt0: float) -> void:
 	if hub: _au_hub(dt)
 	_file(dt, dt0)
 	cab.fl -= dt
+	cab.sang *= 1.0 - dt / (12.0 if tempete > 0.0 else 50.0)      # ça part peu à peu, plus vite dans une tempête de sable
 	if not cab.mort and mode == "jeu":
 		armes.toit(dt)
 		cab.hp = minf(cab.maxi, cab.hp + (eff.heal + m.soin) * dt)
@@ -879,7 +988,12 @@ func maj(dt0: float) -> void:
 						g.tire = true
 				anneau(cab.p, 500, 20, 0.5)
 	_poussieres(dt)
-	hostiles.maj(dt)
+	autour_t -= dt
+	if autour_t <= 0.0 and mode != "menu":      # le décor est prêt avant que les ennemis y roulent
+		autour_t = 0.5
+		objets(cab.p, 1250.0)
+	if not fantome: hostiles.maj(dt)
+	_range_foule()
 	armes.projectiles(dt)
 	elem.maj(dt)
 	_dangers(dt)
@@ -888,10 +1002,13 @@ func maj(dt0: float) -> void:
 	_particules(dt)
 	tempete -= dt
 	temp_v += ((1.0 if tempete > 0.0 else 0.0) - temp_v) * minf(1.0, 0.5 * dt)
-	if monde.size() > 90:
+	if monde.size() > 110:
 		for c: Vector2i in monde.keys():
 			if ((Vector2(c) + Vector2(0.5, 0.5)) * TUILE).distance_to(cab.p) > 2600.0:
 				monde.erase(c)
+		durs.clear()
+		for l in monde.values():
+			for o: Objet in l: range_dur(o)
 	cam += (cab.p + cab.dir() * (-130.0 if mode == "menu" else 95.0 * (1.0 - 0.6 * regard)) + Vector2(0, -225.0 * regard) - cam) * minf(1.0, 3.2 * dt0)
 	if mode == "jeu" and not fin and (attente > 0 or coffre > 0):
 		choix_a_faire.emit()
@@ -931,6 +1048,7 @@ func _conduit(dt: float) -> void:
 	var avant := c.p - c.dir() * c.v * dt
 	var cap := c.a
 	for o in objets(c.p, maxf(60.0, (hub.rmax if hub else missions.rmax if missions else 0.0) + 20.0)):
+		if fantome: break
 		var d := c.p - o.p
 		var q := d.length()
 		if o.r <= 0.0:
@@ -970,7 +1088,7 @@ func _conduit(dt: float) -> void:
 					encaisse(c, 5)
 					etincelles(c.p - nn * 18.0, 10)
 					c.v *= 0.5
-	var paroi := terrain.repousse(c)
+	var paroi := terrain.repousse(c) if not fantome else Vector2.ZERO
 	if paroi != Vector2.ZERO:
 		var face := -c.dir().dot(paroi)
 		if face > 0.0:
@@ -989,6 +1107,15 @@ func _conduit(dt: float) -> void:
 			sortie = bute.angle()
 			sortie_t = 0.8
 	else: bute *= 1.0 - minf(1.0, 2.0 * dt)
+	if c.p.distance_to(serre_la) > 40.0:
+		serre_la = c.p
+		serre = 0.0
+	elif gene != Vector2.ZERO and c.v > 20.0:
+		serre += dt
+		if serre > 1.0:            # il tremble entre deux murs : il repart par où il est venu
+			serre = 0.0
+			sortie = (path[maxi(0, path.size() - 1 - int(150.0 / PAS))] - c.p).angle()
+			sortie_t = 0.9
 	if sortie_t > 0.0:
 		sortie_t -= dt
 		c.a = Outil.tourne(cap, sortie, 5.0 * dt)      # ni le volant ni les murs ne comptent pendant ce temps
@@ -1012,6 +1139,7 @@ func _file(dt: float, dt0: float) -> void:
 		s.p = pos(s.d)
 		s.a = (pos(maxf(0.0, s.d - 18.0)) - pos(s.d + 18.0)).angle()
 		s.fl -= dt
+		s.sang *= 1.0 - dt / (12.0 if tempete > 0.0 else 50.0)
 		s.v = cab.v
 		if physique:
 			hostiles.elan(s, dt)
@@ -1184,25 +1312,16 @@ func _ramasse(dt: float) -> void:
 
 
 func _particules(dt: float) -> void:
-	var f := 1.0 - minf(1.0, 1.8 * dt)
-	var i := 0
-	while i < part.size():         # retrait par échange : pas de copie du tableau à chaque image
-		var q := part[i]
-		q.vie -= dt
-		if q.vie <= 0.0:
-			part[i] = part[part.size() - 1]
-			part.pop_back()
-			continue
-		q.p += q.v * dt
-		q.z += q.vz * dt
-		q.r += q.gr * dt
-		q.v = Vector2(VENT.x * 0.6 + (q.v.x - VENT.x * 0.6) * f, q.v.y * f)
-		i += 1
+	tp += dt
+	if part.size() > 400: part.clear()      # personne ne les dessine (essais sans affichage)
 	for d in deb:
 		d.vie -= dt
 		d.vz -= 520.0 * dt
 		d.z += d.vz * dt
 		if d.z < 0.0:
+			if d.has("sang"):          # la goutte s'écrase
+				if d.vie > 0.0 and randf() < 0.5: _tache(d.p, d.w * randf_range(0.9, 1.7))
+				d.vie = 0.0
 			d.z = 0.0
 			d.vz *= -0.4
 			d.v *= 0.6
