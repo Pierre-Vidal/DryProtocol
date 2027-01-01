@@ -11,6 +11,7 @@ signal combo_trouve(nom: String)
 signal sort_du_hub
 signal barre_cassee(cle: String)
 signal devant_ia                       # aventure : on est devant la porte de l'IA
+signal boss_abattu                     # aventure : le Léviathan est détruit, le voyage continue
 
 const PAS := 5.0
 const ECART := 60.0
@@ -19,7 +20,7 @@ const TUILE := 540.0
 
 var mode := "menu"             # menu, jeu, choix, pause, fin
 var physique := false
-var aventure := false          # grande carte, sans boss ni compte à rebours
+var aventure := false          # la grande carte : le Léviathan y revient, toujours plus fort
 var terrain: Terrain
 var ici := Vector2i(-1, -1)    # case de la carte (aventure)
 var vues := {}                 # cases déjà visitées
@@ -45,14 +46,12 @@ var mission := ""              # hub : la mission en cours
 var gares: Array[Engin] = []   # hub : les wagons garés près de la grande porte
 var essaim: Essaim             # hub : les drones qui gardent la route de la Reine
 var film := false              # l'arrivée dans la tempête : le camion roule tout seul
-var ia := false                # le combat contre l'IA, au bout de l'aventure
-var deja := 0.0                # combat contre l'IA : le temps déjà passé dans le désert
 var decouvertes := {}               # tout ce qu'on a découvert un jour (partagé avec le garage)
 var pacte := 0.0               # les autels des os rendent les ennemis plus durs
 
 var t := 0.0
 var rt := 0.0
-var cycle := 0
+var cycle := 0                 # combien de Léviathans on a abattus
 var cyc0 := 0.0
 var lent := 1.0                # ralenti
 var fin := false
@@ -114,6 +113,7 @@ var onde := false
 var pul := 15.0
 var pous_t := 0.0
 var rouge := 0.0
+var choc := 0.0                # dégâts reçus à l'instant par la cabine : jamais plus de 40 % de sa vie d'un seul coup
 var chaine := 0.0
 var bot := false
 var m := {"spd": 1.0, "turn": 1.0, "rate": 1.0, "dmg": 1.0, "range": 1.0, "ram": 1.0, "ramRes": 0.0, "nitro": 1.0, "crit": 0.05, "loop": 1.0, "loopL": 1.0, "dust": 0.0, "gun": 1.0, "hpr": 1.0, "soin": 0.0, "mag": 0.0, "gain": 1.0, "lv": 1}
@@ -553,9 +553,9 @@ func gagne_argent(v: float) -> void:
 	if paye: argent += v * m.gain
 
 
-## Les ennemis durcissent avec la distance à la porte du hub, et surtout avec le temps : 1 de plus toutes les 50 secondes.
+## Les ennemis durcissent avec la distance à la porte du hub, et surtout avec le temps : 1 de plus toutes les 40 secondes, 3 de plus par Léviathan abattu.
 func danger() -> int:
-	return loin() + int(t / 50.0)
+	return loin() + int(t / 40.0) + cycle * 3
 
 
 func loin() -> int:
@@ -564,13 +564,18 @@ func loin() -> int:
 
 
 func durete() -> float:
-	if aventure: return 1.0 + loin() * 0.08 + t / 200.0 + pow(t / 420.0, 2.0) + pacte
-	return 1.0 + t / 210.0 + cycle * 0.7
+	var k := 1.0 + loin() * 0.1 + t / 140.0 + pow(t / 330.0, 2.0) + pacte if aventure else 1.0 + t / 180.0
+	return k * pow(Reglages.PAR_BOSS.pv, cycle)
 
 
-## Le temps de survie depuis la porte du hub.
-func survie() -> float:
-	return deja + t - (Reglages.TBOSS - 6) if ia else t
+## Les dégâts que font les ennemis : 1 au tout début.
+func force() -> float:
+	return (1.1 + t / 260.0 if aventure else 1.0 + t / 450.0) * pow(Reglages.PAR_BOSS.degats, cycle)
+
+
+## Combien ils sont : 1 tant qu'aucun Léviathan n'est tombé.
+func foule() -> float:
+	return pow(Reglages.PAR_BOSS.nombre, cycle)
 
 
 ## Le hub : qui est à côté, et la porte de sortie.
@@ -641,7 +646,7 @@ func _explore() -> void:
 		missions.ferme()
 	var e := cab.p.distance_to(k.portes[Lieux.BOUTS[k.ia]] + Vector2(0, 110))
 	if e > 420.0: devant = false
-	elif e < 200.0 and not devant and mode == "jeu" and not fin:
+	elif e < 200.0 and not devant and mode == "jeu" and not fin and boss.is_empty():
 		devant = true
 		devant_ia.emit()
 		return
@@ -685,6 +690,10 @@ func encaisse(s: Engin, d: float) -> void:
 			return
 	if s.ko > 0.0:
 		return
+	if s.cab:
+		d = minf(d, maxf(0.0, s.maxi * 0.4 - choc))
+		if d <= 0.0: return
+		choc += d
 	s.hp -= d
 	s.fl = 0.1
 	if s.cab:
@@ -731,10 +740,11 @@ func victoire() -> void:
 		if not s.mort:
 			s.xp = 5
 			tue(s)
-	fin = true
-	fin_t = 3.4
-	gagne = true
-	lent = 0.3
+	if not aventure:
+		fin = true
+		fin_t = 3.4
+		gagne = true
+		lent = 0.3
 	boss = {}
 	eb.clear()
 	tele.clear()
@@ -744,8 +754,17 @@ func victoire() -> void:
 			tue(e)
 	for i in 5:
 		boum(tete.p + Outil.hasard(90), randf_range(90, 180))
-	banniere.emit("Léviathan abattu", "La route est à toi")
 	secoue(20)
+	if not aventure:
+		banniere.emit("Léviathan abattu", "La route est à toi")
+		return
+	cycle += 1                     # le voyage continue, en bien plus dur
+	hostiles.repose()
+	cab.hp = cab.maxi
+	for i in (4 if hostiles.appele else 2): butin(tete.p + Outil.cap(i * TAU / 4.0) * 60.0, "caisse")
+	hostiles.appele = false
+	banniere.emit("Léviathan abattu", "Le désert se durcit : ils sont plus nombreux, et plus solides")
+	boss_abattu.emit()
 
 
 ## Reprend après la victoire : les ennemis durcissent et un nouveau Léviathan arrive.
@@ -761,7 +780,7 @@ func continue_sans_fin() -> void:
 
 func casse(o: Objet) -> void:
 	o.mort = true
-	debris(o.p, 12, ["6e3a22", "844a2c", "2a1712"])
+	debris(o.p, 12 if o.r < 60.0 else 30, ["6e3a22", "844a2c", "2a1712"])
 	for i in 6:
 		poussiere(o.p, randf() * TAU, 1.5)
 	if randf() < 0.5:
@@ -837,6 +856,7 @@ func maj(dt0: float) -> void:
 	if combo_t <= 0.0:
 		combo = 0
 	rouge = maxf(0.0, rouge - dt)
+	choc = maxf(0.0, choc - cab.maxi * 0.8 * dt)
 	shake *= 1.0 - minf(1.0, 6.0 * dt0)
 	if not cab.mort:
 		_conduit(dt)

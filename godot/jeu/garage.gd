@@ -27,8 +27,7 @@ var intro := false             # on a déjà vu l'arrivée dans la tempête
 var mission := ""              # la mission prise au hub
 var connus := {}               # tout ce qu'on a découvert un jour dans le désert : endroits, trouvailles, "ia"
 var survie := 0.0              # le plus long voyage, en secondes
-var victoires := 0             # combien de fois l'IA a été vaincue
-var convoi := {}               # le convoi qui entre chez l'IA : {wagons : [[id, niveau]], lvl, xp, m, maxi, t}. Rien n'est gardé après le voyage.
+var victoires := 0             # combien de Léviathans on a abattus en tout : le premier donne la carte suivante
 var garde := true              # faux dans les essais : rien n'est écrit
 
 
@@ -74,7 +73,6 @@ func recommence() -> void:
 	connus = {}
 	survie = 0.0
 	victoires = 0
-	convoi = {}
 	ecrit()
 
 
@@ -113,39 +111,24 @@ static func tout() -> Array:
 	return Lieux.ENDROITS.keys() + Trouvailles.SORTES.keys() + ["ia"]
 
 
+## Un Léviathan est tombé. Vrai si c'est le tout premier.
+func bat_boss() -> bool:
+	victoires += 1
+	ecrit()
+	return victoires == 1
+
+
 ## Fin du voyage : garde le record. Vrai s'il est battu.
 func retient(P: Partie) -> bool:
-	var t := P.survie()
-	var mieux := t > survie
-	survie = maxf(t, survie)
-	if P.ia and P.gagne: victoires += 1
+	var mieux := P.t > survie
+	survie = maxf(P.t, survie)
 	ecrit()
 	return mieux
 
 
-## Le convoi passe la porte de l'IA : ses wagons, et tout ce qu'il a gagné en route.
-func range_convoi(P: Partie) -> void:
-	var m := {}
-	for id in P.m:
-		if P.m[id] != P.base.get(id, P.m[id]): m[id] = P.m[id] - P.base[id]
-	convoi = {"wagons": P.rem.filter(func(s): return not s.special).map(func(s): return [s.id, s.lv]), "lvl": P.lvl, "xp": P.xp, "m": m, "maxi": P.cab.maxi - P.base_maxi, "t": P.survie()}
-
-
-## Raccroche le convoi au camion.
-func accroche_convoi(P: Partie) -> void:
-	for id in convoi.get("m", {}):
-		if P.m.has(id): P.m[id] += convoi.m[id]
-	P.lvl = int(convoi.get("lvl", 1))
-	P.xp = float(convoi.get("xp", 0.0))
-	P.cab.maxi += float(convoi.get("maxi", 0.0))
-	P.cab.hp = P.cab.maxi
-	for q in wagons_gares(): P.ajoute(q[0], maxi(q[1], P.m.lv), true)
-
-
 ## Le wagon choisi au hub, qui attend à la grande porte.
 func wagons_gares() -> Array:
-	var l: Array = convoi.get("wagons", [])
-	return l if not l.is_empty() else [[remorque, 1]] if remorque != "" else []
+	return [[remorque, 1]] if remorque != "" else []
 
 
 ## Prépare le camion d'une nouvelle partie.

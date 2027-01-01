@@ -74,6 +74,7 @@ func _ready() -> void:
 	_plan()
 	_parle()
 	_sortie()
+	_cartes()
 	_film()
 
 
@@ -206,7 +207,7 @@ func _menu() -> void:
 	var t := titre("Convoi furie", 17)
 	t.centre = false
 	g.add_child(t)
-	var p := ecrit("Un camion, une file de remorques armées, et tout le désert à tes trousses.\nSurvis quatre minutes, puis abats le Léviathan.", 25, OS_, gras)
+	var p := ecrit("Un camion, une file de remorques armées, et tout le désert à tes trousses.\nSurvis, et abats le Léviathan : il revient toujours plus fort.", 25, OS_, gras)
 	p.add_theme_color_override("font_outline_color", ENCRE)
 	p.add_theme_constant_override("outline_size", 9)
 	g.add_child(p)
@@ -323,10 +324,10 @@ func _fin() -> void:
 
 
 func ouvre_fin(P: Partie, nouveau_record: bool, bourse := 0) -> void:
-	txt.titre_fin.texte = "L'IA est vaincue" if P.gagne and P.ia else "Léviathan abattu" if P.gagne else "Convoi détruit"
-	txt.sous_fin.text = ("Le désert est libre." if P.gagne and P.ia else "La route est à toi." if P.gagne else "Tes wagons sont perdus. Tes armes gagnées et tes découvertes restent." if P.aventure or P.ia else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "") + ("\n+%d pièces, tu en as %d à dépenser chez le mécano." % [int(P.argent), bourse] if P.paye else "\nL'accès direct au boss ne rapporte pas d'argent.")
+	txt.titre_fin.texte = "Léviathan abattu" if P.gagne else "Convoi détruit"
+	txt.sous_fin.text = ("La route est à toi." if P.gagne else "Tes wagons sont perdus. Tes armes gagnées et tes découvertes restent." if P.aventure else "Le désert garde la ferraille.") + ("  Nouveau record !" if nouveau_record else "") + ("\n+%d pièces, tu en as %d à dépenser chez le mécano." % [int(P.argent), bourse] if P.paye else "\nL'accès direct au boss ne rapporte pas d'argent.")
 	for c in txt.stats.get_children() + txt.degats.get_children(): c.queue_free()
-	for q in [[Outil.duree(P.survie()), "de survie" if P.aventure or P.ia else "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]] + ([["%d / %d" % [P.decouvertes.size(), Garage.tout().size()], "découvertes"], ["%d / %d" % [P.acquis.size(), Lieux.TOUS.size()], "armes gagnées"]] if P.aventure or P.ia else []):
+	for q in [[Outil.duree(P.t), "de survie" if P.aventure else "sur la route"], [str(P.kills), "épaves"], [str(P.lvl), "niveau"], [str(P.rem.size()), "remorques"]] + ([[str(P.cycle), "Léviathans" if P.cycle > 1 else "Léviathan"], ["%d / %d" % [P.decouvertes.size(), Garage.tout().size()], "découvertes"], ["%d / %d" % [P.acquis.size(), Lieux.TOUS.size()], "armes gagnées"]] if P.aventure else []):
 		var b := VBoxContainer.new()
 		for l in [ecrit(q[0], 46, OS_, gras), ecrit(q[1], 20, Color("e8c99a"))]:
 			l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -344,7 +345,7 @@ func ouvre_fin(P: Partie, nouveau_record: bool, bourse := 0) -> void:
 		var c := ecrit(str(roundi(P.degats_par[id])), 20)
 		c.custom_minimum_size.x = 100
 		_rang(txt.degats, [n, j, c])
-	txt.suite.visible = P.gagne and not P.ia
+	txt.suite.visible = P.gagne
 	montre("fin")
 
 
@@ -425,14 +426,14 @@ func _parle() -> void:
 	ecrans.parle.add_child(parole)
 
 
-# ---------------- la porte de l'IA ----------------
+# ---------------- la porte de l'IA, et le choix de la carte ----------------
 func _sortie() -> void:
 	var v := _ecran("sortie")
 	v.add_child(titre("La porte de l'IA", 9, Color("ff6a4a")))
 	txt.sortie = VBoxContainer.new()
 	txt.sortie.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(txt.sortie)
-	for q in [["Entrer et l'affronter", "combat_ia", ROUGE], ["Pas encore", "rester", Color("177d77")]]:
+	for q in [["Appeler le Léviathan", "combat_ia", ROUGE], ["Pas encore", "rester", Color("177d77")]]:
 		var b := bouton(q[0], q[1], q[2], 30)
 		b.custom_minimum_size = Vector2(420, 0)
 		_rang(v, [b])
@@ -443,12 +444,60 @@ func ouvre_sortie(P: Partie) -> void:
 	var p := Portrait.neuf("bosst", 1, Vector2i(420, 260))
 	p.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	txt.sortie.add_child(p)
-	var n := P.rem.filter(func(s): return not s.special).size()
-	for q in [["Derrière cette porte, l'IA t'attend avec son Léviathan.", 26, gras], ["Tu as %d wagon%s armé%s. Si tu perds, ton convoi est perdu." % [n, "s" if n > 1 else "", "s" if n > 1 else ""], 22, null]]:
+	for q in [["C'est d'ici que l'IA envoie son Léviathan. Il viendra tout seul dans %s." % Outil.duree(maxf(0.0, P.hostiles.boss_t - P.t)), 26, gras], ["Tu peux aussi l'appeler tout de suite : il laissera quatre caisses au lieu de deux.", 22, null]]:
 		var e := ecrit(q[0], q[1], OS_, q[2])
 		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		txt.sortie.add_child(e)
 	montre("sortie")
+
+
+## À la sortie du hub : le désert, et la carte suivante, fermée dans la démo.
+func _cartes() -> void:
+	var v := _ecran("cartes")
+	v.add_child(titre("Choisis ta carte", 9))
+	txt.cartes = _rang(v, [], 34)
+	_rang(v, [bouton("Rester au hub", "rester", Color("177d77"), 24)])
+
+
+func ouvre_cartes(G: Garage) -> void:
+	for c in txt.cartes.get_children(): c.queue_free()
+	txt.cartes.add_child(_destination("Le grand désert", "chateau_d_eau", "Survis, découvre ses secrets, et abats le Léviathan : il revient toujours plus fort.\n\n" + ("Record : %s      Découvertes : %d sur %d" % [Outil.duree(G.survie), G.connus.size(), Garage.tout().size()] if G.survie > 0.0 else "Derrière la porte, on ne revient pas."), "desert"))
+	txt.cartes.add_child(_destination("Nouvelle carte", "immeuble", "Tu l'as gagnée en abattant le Léviathan !\n\nElle t'attend dans le jeu complet." if G.victoires > 0 else "Abats le Léviathan pour la gagner.\n\nElle t'attend dans le jeu complet.", ""))
+	montre("cartes")
+
+
+func _destination(nom: String, modele: String, texte: String, action: String) -> PanelContainer:
+	var ouverte := action != ""
+	var f := PanelContainer.new()
+	var s := boite(Color("43251a") if ouverte else Color("2b211d"), SARCELLE if ouverte else Color("6b5a50"), 22, 20)
+	s.set_border_width_all(5)
+	s.border_width_bottom = 12
+	f.add_theme_stylebox_override("panel", s)
+	var v := VBoxContainer.new()
+	v.custom_minimum_size.x = 520
+	v.add_theme_constant_override("separation", 14)
+	f.add_child(v)
+	var p := Portrait.neuf(modele, 1, Vector2i(520, 250), ouverte)
+	var cadre := Control.new()
+	cadre.custom_minimum_size = p.custom_minimum_size
+	cadre.add_child(p)
+	v.add_child(cadre)
+	if not ouverte:
+		p.modulate = Color(0.10, 0.08, 0.08)
+		cadre.add_child(Cadenas.new())
+	var t := ecrit(nom, 36, OS_ if ouverte else Color("b3a08e"), gras)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var e := ecrit(texte, 21, Color("e8c99a") if ouverte else Color("a5968a"))
+	e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	e.custom_minimum_size = Vector2(520, 124)
+	v.add_child(e)
+	var b := bouton("Passer la porte" if ouverte else "Indisponible dans la démo", action, ROUGE if ouverte else Color("4a3d37"), 28)
+	b.disabled = not ouverte
+	b.add_theme_color_override("font_disabled_color", Color("ffb45e"))
+	v.add_child(b)
+	return f
 
 
 # ---------------- le petit film du début ----------------
@@ -513,6 +562,10 @@ func _ath() -> void:
 	_coin(txt.survie, Control.PRESET_TOP_LEFT, Rect2(20, 122, 300, 54))
 	txt.sous_record = _ombre(ecrit("", 19, Color("e8c99a")))
 	_coin(txt.sous_record, Control.PRESET_TOP_LEFT, Rect2(20, 174, 300, 28))
+	txt.leviathan = _ombre(ecrit("", 23, Color("ffb45e"), gras))
+	_coin(txt.leviathan, Control.PRESET_TOP_LEFT, Rect2(20, 208, 400, 32))
+	txt.abattus = _ombre(ecrit("", 19, Color("e8c99a")))
+	_coin(txt.abattus, Control.PRESET_TOP_LEFT, Rect2(20, 240, 400, 28))
 	txt.temps = _ombre(ecrit("", 44, OS_, gras))
 	txt.but = _ombre(ecrit("", 21, Color("ffd9a0")))
 	for q in [[txt.temps, 18, 52], [txt.but, 68, 30]]:
@@ -575,8 +628,8 @@ func _ath() -> void:
 	j_boss = Jauge.neuve(620, 20, ROUGE, 4)
 	b_boss.add_child(j_boss)
 	var h := _rang(b_boss, [], 12)
-	for i in 5:
-		segs.append(Jauge.neuve(114, 9, Color("ffb45e")))
+	for i in 8:
+		segs.append(Jauge.neuve(68, 9, Color("ffb45e")))
 		h.add_child(segs[i])
 	_coin(b_boss, Control.PRESET_CENTER_TOP, Rect2(-310, 98, 620, 90))
 	for c in ath.find_children("*", "Control", true, false):
@@ -602,12 +655,12 @@ func maj(P: Partie, dt: float) -> void:
 	txt.argent.visible = P.paye
 	txt.b_carte.visible = P.aventure
 	txt.temps.text = Outil.duree(P.t)
-	txt.temps.visible = not P.aventure and P.hub == null and not P.ia
-	txt.survie.visible = P.aventure or P.ia
-	txt.survie.text = Outil.duree(P.survie())
-	txt.survie.add_theme_color_override("font_color", Color("ffd84a") if P.survie() > survie_max and survie_max > 0.0 else OS_)
+	txt.temps.visible = not P.aventure and P.hub == null
+	txt.survie.visible = P.aventure
+	txt.survie.text = Outil.duree(P.t)
+	txt.survie.add_theme_color_override("font_color", Color("ffd84a") if P.t > survie_max and survie_max > 0.0 else OS_)
 	txt.sous_record.visible = txt.survie.visible
-	txt.sous_record.text = "de survie" if survie_max <= 0.0 else "Nouveau record !" if P.survie() > survie_max else "Record : " + Outil.duree(survie_max)
+	txt.sous_record.text = "de survie" if survie_max <= 0.0 else "Nouveau record !" if P.t > survie_max else "Record : " + Outil.duree(survie_max)
 	petit.visible = P.aventure
 	txt.case.visible = P.aventure
 	if P.aventure:
@@ -615,7 +668,15 @@ func maj(P: Partie, dt: float) -> void:
 		txt.case.text = Carte.nom(P.ici) + (", " + Lieux.ENDROITS[id].nom if P.missions.trouves.has(id) else "")
 	txt.but.visible = P.boss.is_empty()
 	txt.but.text = "Boss dans " + Outil.duree(maxf(0, Reglages.TBOSS - tc)) if tc < Reglages.TBOSS else ""
-	if P.aventure or P.ia: txt.but.text = ""
+	if P.aventure: txt.but.text = ""
+	txt.leviathan.visible = P.aventure
+	if P.aventure:
+		var r := maxf(0.0, P.hostiles.boss_t - P.t)
+		var la := not P.boss.is_empty()
+		txt.leviathan.text = "Le Léviathan est là !" if la else "Léviathan dans " + Outil.duree(r)
+		txt.leviathan.add_theme_color_override("font_color", Color("ff6a4a") if la or r < 30.0 else Color("ffb45e"))
+		txt.abattus.text = "%d Léviathan%s abattu%s" % [P.cycle, "s" if P.cycle > 1 else "", "s" if P.cycle > 1 else ""]
+	txt.abattus.visible = P.aventure and P.cycle > 0
 	var h := P.hub != null
 	for q: Control in [j_xp, txt.niveau, txt.epaves]: q.visible = not h
 	txt.b_parle.visible = h and P.proche != ""
@@ -630,7 +691,7 @@ func maj(P: Partie, dt: float) -> void:
 			"planches": _but("Casse les planches", "Prends de l'élan et fonce dedans avec le boost : Espace.")
 			"gens": _but("Va voir %s" % dessus.noms.get(q.qui, ""), "Il donne son arme contre une mission. Tu en as %d sur %d. Tu peux aussi partir : derrière la grande porte, on ne revient pas." % [a, g.size()])
 			"mission": _but("Mission " + Lieux.du(dessus.noms.get(q.qui, "")), Lieux.TOUS[q.qui].but + ". Passe la grande porte.")
-			_: _but("Tu as toutes les armes !", "Passe la grande porte, survis, et trouve la route qui mène à l'IA.")
+			_: _but("Tu as toutes les armes !", "Passe la grande porte, survis, et abats le Léviathan.")
 		txt.but_nom.text = txt.but_nom.text.replace(" Le ", " le ")
 		j_but.visible = q.etape == "gens"
 		j_but.part = a / maxf(1.0, g.size())
@@ -655,7 +716,12 @@ func maj(P: Partie, dt: float) -> void:
 	b_boss.visible = not P.boss.is_empty()
 	if b_boss.visible:
 		j_boss.part = P.boss.head.hp / P.boss.head.maxi
-		for i in 5:
+		b_boss.offset_top = 136 if P.aventure else 98        # sous le panneau de mission
+		b_boss.offset_bottom = b_boss.offset_top + 90
+		for i in segs.size():
+			segs[i].visible = i < P.boss.segs.size()
+			if not segs[i].visible: continue
+			segs[i].custom_minimum_size.x = (620.0 - 12.0 * (P.boss.segs.size() - 1)) / P.boss.segs.size()
 			var s: Engin = P.boss.segs[i]
 			segs[i].part = 0.0 if s.mort else s.hp / s.maxi
 	var cle := ",".join(P.rem.map(func(r): return r.id + str(r.lv)))

@@ -62,6 +62,7 @@ func _nouvelle(mode: String, carte_hub := Hub.FICHIER) -> void:
 	ui.survie_max = garage.survie
 	if grande:
 		P.devant_ia.connect(_porte_ia)
+		P.boss_abattu.connect(_boss_abattu)
 		P.missions.reussie.connect(_gagne_arme)
 	if P.hub:
 		P.boost = garage.boost
@@ -324,7 +325,15 @@ func _reponse(i: int) -> void:
 ## On passe la grande porte. Derrière, un désert tout neuf à chaque fois, et pas de retour.
 func _porte() -> void:
 	if not film.is_empty(): _fin_film.call_deferred()
-	else: _pars.call_deferred()
+	else: _choisit_carte.call_deferred()
+
+
+## Devant la grande porte : où va-t-on ? La carte suivante n'est pas dans la démo.
+func _choisit_carte() -> void:
+	P.mode = "sortie"
+	P.cab.v = 0.0
+	sons.joue("choix")
+	ui.ouvre_cartes(garage)
 
 
 func _pars() -> void:
@@ -332,9 +341,8 @@ func _pars() -> void:
 	aventure = true
 	_nouvelle("jeu")
 	P.boost = garage.boost
-	garage.convoi = {}
 	var seul := garage.remorque == ""
-	garage.accroche_convoi(P)
+	for q in garage.wagons_gares(): P.ajoute(q[0], maxi(q[1], P.m.lv), true)
 	garage.remorque = ""                     # on choisit à chaque départ
 	garage.ecrit()
 	if garage.mission != "": P.missions.commence(garage.mission)
@@ -361,25 +369,22 @@ func _porte_ia() -> void:
 
 
 func _reste() -> void:
-	P.cab.a = PI / 2.0
-	P.cab.p.y += 60.0
+	if P.hub: P.cab.a += PI               # il tourne le dos à la porte
+	else:
+		P.cab.a = PI / 2.0
+		P.cab.p.y += 60.0
 	_ferme()
 
 
-## Le combat contre l'IA, avec tout le convoi.
-func _combat_ia() -> void:
-	garage.range_convoi(P)
-	var t := P.survie()
-	aventure = false
-	_nouvelle("jeu")
-	P.ia = true
-	P.deja = t
-	P.t = Reglages.TBOSS - 6
-	P.hostiles.evt = 6
-	garage.accroche_convoi(P)
-	clic = false
-	ui.montre("")
-	ui.annonce("L'IA t'attendait", "Détruis son Léviathan")
+## On réveille le Léviathan sans attendre son heure.
+func _appelle_boss() -> void:
+	_reste()
+	P.hostiles.appelle()
+	ui.annonce("Tu l'as réveillé", "Le Léviathan arrive")
+
+
+func _boss_abattu() -> void:
+	if garage.bat_boss(): ui.annonce("Léviathan abattu", "Tu gagnes une nouvelle carte ! Mais ici, le désert se durcit")
 
 
 func lance(vers_boss := false) -> void:
@@ -425,8 +430,7 @@ func _prend(i: int) -> void:
 
 func _finie() -> void:
 	_met_de_cote()
-	var voyage: bool = P.aventure or P.ia
-	if voyage: garage.convoi = {}                 # le convoi est perdu, pas les armes, ni la mission, ni les découvertes
+	var voyage: bool = P.aventure                 # le convoi est perdu, pas les armes, ni la mission, ni les découvertes
 	var mieux: bool = garage.retient(P) if voyage else P.t > record.t or (P.gagne and not record.b)
 	if mieux and not voyage and not essai:
 		record = {"t": maxf(P.t, record.t), "k": maxi(P.kills, record.k), "b": P.gagne or record.b}
@@ -438,7 +442,7 @@ func _finie() -> void:
 func pause(v: bool) -> void:
 	if v and P.mode == "jeu" and not P.fin and film.is_empty():
 		P.mode = "pause"
-		ui.txt.b_hub.text = "Abandonner et rentrer au hub" if P.aventure or P.ia else "Retour au hub"
+		ui.txt.b_hub.text = "Abandonner et rentrer au hub" if P.aventure else "Retour au hub"
 		ui.montre("pause")
 	elif not v and P.mode == "pause":
 		P.mode = "jeu"
@@ -462,10 +466,11 @@ func _action(a: String) -> void:
 		"jouer": lance()
 		"aventure", "hub": hub()
 		"parler": _aborde(P.proche)
-		"combat_ia": _combat_ia()
+		"combat_ia": _appelle_boss()
+		"desert": _pars()
 		"rester": _reste()
 		"repartir":
-			if P.aventure or P.ia: _pars()
+			if P.aventure: _pars()
 			else: lance()
 		"carte": carte()
 		"garage":                      # il est dans le hub, chez le mécano

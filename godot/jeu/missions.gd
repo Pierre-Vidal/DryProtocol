@@ -331,7 +331,7 @@ func furie() -> float:
 
 ## Le panneau de mission, en haut de l'écran : [nom, texte, avancement de 0 à 1 (-1 : pas de barre)]
 func resume() -> Array:
-	if active == "": return ["Survis !", "Explore le désert. Une des trois routes mène à l'IA.", -1.0]
+	if active == "": return ["Survis !", "Explore le désert, et prépare-toi pour le Léviathan.", -1.0]
 	var l: Dictionary = Lieux.TOUS[active]
 	var qui: String = "Mission " + Lieux.du(l.nom)
 	if etat == RATEE: return ["Mission ratée", "Survis ! Tu la reprendras au prochain départ.", -1.0]

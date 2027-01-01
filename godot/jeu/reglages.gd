@@ -66,6 +66,12 @@ const MAXREM := 12
 
 const TBOSS := 240
 
+## La difficulté. Chaque Léviathan abattu multiplie tout : c'est exponentiel.
+##   pv, degats, nombre : ennemis      boss : points de vie du Léviathan
+const PAR_BOSS := {"pv": 1.6, "degats": 1.25, "nombre": 1.3, "boss": 1.9}
+const BOSS_PV := {"desert": 2.8, "rapide": 1.6}      # Léviathan : 1 = 4400 points de vie en tout
+const BOSS_PAUSE := 180        # secondes entre un Léviathan abattu et le suivant, dans le désert
+
 ## Argent gagné par épave, et par case découverte en aventure.
 const PRIME := {"moto": 1, "jeep": 2, "kami": 2, "mort": 4, "brute": 5, "elite": 25, "bossw": 20, "bosst": 200}
 const PRIME_CASE := 15

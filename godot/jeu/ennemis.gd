@@ -2,6 +2,7 @@ class_name Ennemis
 extends RefCounted
 ## Vagues, conduite des ennemis, contacts, et le Léviathan.
 
+const FOULE := 70             # jamais plus d'ennemis à la fois, pour que le jeu reste fluide
 const POIDS := {"cab": 6.0, "rem": 3.5, "boss": 60.0}
 
 var P: Partie
@@ -10,6 +11,10 @@ var spawn := 1.5
 var vague := 60.0              # aventure : quand vient la prochaine grosse attaque
 var num := 0
 var chemin: Chemin
+var boss_t: float = Reglages.TBOSS        # aventure : quand arrive le prochain Léviathan
+var gronde := false            # on a déjà senti le sol trembler
+var appele := false            # on l'a fait venir exprès, à la porte de l'IA : il rapporte le double
+var perdu := 0.0               # depuis combien de temps le Léviathan nous a perdus de vue
 
 
 func _init(partie: Partie) -> void:
@@ -29,7 +34,7 @@ func cree(id: String, p: Vector2) -> Engin:
 	e.hp = d.hp * k
 	e.maxi = e.hp
 	e.r = d.r
-	e.deg = d.d * (1.0 + P.t / 600.0)
+	e.deg = d.d * P.force()
 	e.xp = d.xp
 	e.turn = d.turn
 	e.tir = randf_range(1, 2.4)
@@ -105,24 +110,54 @@ func _vagues(dt: float) -> void:
 		cree(id, p + Vector2(i * 34, randf_range(-30, 30)))
 
 
-## Aventure : des bandes arrivent sans arrêt, plus nombreuses et plus dures avec le temps, et loin du départ. Toutes les minutes environ, une grosse attaque.
+## Aventure : des bandes arrivent sans arrêt, plus nombreuses et plus dures avec le temps, et loin du départ. Toutes les minutes environ, une grosse attaque. Et de temps en temps, le Léviathan.
 func _patrouilles(dt: float) -> void:
+	_guette(dt)
+	var la := not P.boss.is_empty()
 	for e in P.ens:            # ceux qu'on a semés abandonnent
-		if e.p.distance_to(P.cab.p) > P.vue_r + 700.0: e.mort = true
+		if not e.lourd and e.p.distance_to(P.cab.p) > P.vue_r + 700.0: e.mort = true
 	spawn -= dt
 	var g := P.danger()
-	if P.t > vague:
-		vague = P.t + maxf(35.0, 70.0 - g * 1.5)
+	if P.t > vague and not la and not gronde:
+		vague = P.t + maxf(30.0, 60.0 - g * 1.5)
 		_evenement([1, 4, 2, 3][num % 4])
 		if num >= 4: for i in num / 4: cree("elite", bord())
 		num += 1
 	if P.cab.p.distance_to((P.terrain as Carte).pose) < 620.0: return      # devant la porte du hub, on est tranquille
-	if spawn > 0.0 or P.ens.size() >= mini(46, int((mini(16, 6 + int(P.t / 8.0)) + g * 1.6) * P.missions.furie())): return
-	spawn = randf_range(0.8, 1.6) / (1.0 + g * 0.06) / P.missions.furie()
+	var plein := mini(FOULE, int((mini(22, 6 + int(P.t / 7.0)) + g * 1.6) * P.missions.furie() * P.foule()))
+	if la: plein = plein / 2 + P.boss.segs.size()
+	if spawn > 0.0 or P.ens.size() >= plein: return
+	spawn = randf_range(0.7, 1.4) / (1.0 + g * 0.06) / P.missions.furie() / P.foule() * (1.8 if la else 1.0)
 	var id := _tire({"moto": 10.0, "jeep": 5.0 if P.t > 20 or g > 0 else 0.0, "kami": 3.0 if g >= 1 else 0.0, "brute": 2.0 if g >= 3 else 0.0, "mort": 2.0 if g >= 4 else 0.0, "elite": 0.4 if g >= 6 else 0.0})
 	var p := bord(0.5)
 	for i in (randi_range(2, 4) + g / 5 if id == "moto" else 1 + randi() % 2 if id == "jeep" or id == "kami" else 1):
 		cree(id, p + Vector2(i * 34, randf_range(-30, 30)))
+
+
+## Le Léviathan arrive avec le temps. Trente secondes avant, le sol tremble.
+func _guette(_dt: float) -> void:
+	if not P.boss.is_empty(): return
+	if not gronde and P.t > boss_t - 30.0:
+		gronde = true
+		P.banniere.emit("Le sol tremble…", "Le Léviathan arrive dans 30 secondes")
+		P.secoue(9)
+		P.son.emit("klaxon", 1.0)
+	if P.t > boss_t: cree_boss()
+
+
+## Après sa défaite, un autre se prépare.
+func repose() -> void:
+	boss_t = P.t + Reglages.BOSS_PAUSE
+	gronde = false
+	vague = P.t + 25.0
+	spawn = 6.0
+
+
+## On l'appelle sans attendre, depuis la porte de l'IA.
+func appelle() -> void:
+	boss_t = P.t + 3.0
+	gronde = true
+	appele = true
 
 
 static func _tire(poids: Dictionary) -> String:
@@ -135,11 +170,11 @@ static func _tire(poids: Dictionary) -> String:
 
 
 func tir(p: Vector2, a: float, v: float, d: float, r := 5.0, vie := 2.6, feu := false) -> void:
-	P.eb.append({"p": p, "v": Outil.cap(a) * v, "d": d, "r": r, "vie": vie, "feu": feu})
+	P.eb.append({"p": p, "v": Outil.cap(a) * v, "d": d * P.force(), "r": r, "vie": vie, "feu": feu})
 
 
 func mortier(p: Vector2, r: float, d: float, delai := 1.2) -> void:
-	P.tele.append({"p": p, "r": r, "d": d, "t": 0.0, "m": delai})
+	P.tele.append({"p": p, "r": r, "d": d * P.force(), "t": 0.0, "m": delai})
 
 
 # ---------------- boucle ----------------
@@ -297,7 +332,7 @@ func _pilote(e: Engin, D: float, lent: float, dt: float) -> void:
 					var s: Engin = c if randf() < 0.6 else P.segments().pick_random()
 					var T := e.p.distance_to(s.p) / 300.0
 					e.ta = (s.p + s.dir() * c.v * T * 0.7 - e.p).angle() + randf_range(-0.09, 0.09)
-					tir(e.p + Outil.cap(e.ta) * 16.0, e.ta, 300, 4 * (1 + P.t / 500.0))
+					tir(e.p + Outil.cap(e.ta) * 16.0, e.ta, 300, 4)
 					e.tir = 0.13
 					if e.raf >= 3:
 						e.raf = 0
@@ -459,9 +494,12 @@ func wagons_boss() -> Array:
 
 
 func cree_boss() -> void:
-	var k := 1.0 + P.cycle * 0.9
+	var k: float = Reglages.BOSS_PV["desert" if P.aventure else "rapide"] * pow(Reglages.PAR_BOSS.boss, P.cycle)
 	var a := P.cab.a
 	var p := P.cab.p + Outil.cap(a) * (P.vue_r + 260)
+	if chemin:
+		p = _loin_des_yeux()
+		a = (p - P.cab.p).angle()
 	var fab := func(id: String, q: Vector2, hp: float, r: float, d: float, xp: int) -> Engin:
 		var e := Engin.new()
 		e.id = id
@@ -473,26 +511,94 @@ func cree_boss() -> void:
 		e.hp = hp * k
 		e.maxi = e.hp
 		e.r = r
-		e.deg = d
+		e.deg = d * P.force()
 		e.xp = xp
 		return e
 	var tete: Engin = fab.call("bosst", p, 2300.0, 46.0, 13.0, 120)
 	var segs := []
-	for i in 5:
-		var s: Engin = fab.call("bossw", p + Outil.cap(a) * 92.0 * (i + 1), 420.0, 36.0, 5.0, 20)
-		s.kd = "gmfng"[i]
+	for i in mini(8, 5 + P.cycle):         # un wagon de plus à chaque retour
+		var s: Engin = fab.call("bossw", p + (Vector2.ZERO if chemin else Outil.cap(a) * 92.0 * (i + 1)), 420.0, 36.0, 5.0, 20)
+		s.kd = "gmfngmfg"[i]
 		s.dd = 100.0 + i * 90.0
 		s.tir = 1.5 + i * 0.5
 		segs.append(s)
 	var ch := PackedVector2Array()
 	for i in range(180, -1, -1):
-		ch.append(p + Outil.cap(a) * i * P.PAS)
-	P.boss = {"head": tete, "segs": segs, "path": ch, "et": "orbite", "t": 4.0, "salve": 3.0, "cote": 1.0, "feu": 0.0, "n": 0}
+		ch.append(p if chemin else p + Outil.cap(a) * i * P.PAS)     # dans le désert, ses wagons sortent l'un derrière l'autre
+	perdu = 0.0
+	P.boss = {"head": tete, "segs": segs, "path": ch, "et": "orbite", "t": 4.0, "salve": 3.0, "cote": 1.0, "feu": 0.0, "n": 0, "pense": 0.0, "via": Vector2.INF, "voit": true, "cale": 0.0, "fuit": 0.0, "la": p}
 	P.ens.append(tete)
 	for s in segs: P.ens.append(s)
-	P.banniere.emit("Le voilà", "Détruis ses remorques pour exposer la cabine")
+	P.banniere.emit("Le Léviathan", "Détruis ses remorques pour exposer la cabine" if P.cycle == 0 else "Il revient avec %d remorques, et bien plus solide" % segs.size())
 	P.son.emit("klaxon", 1.0)
 	P.secoue(14)
+
+
+## Un endroit praticable, hors de la vue, d'où il peut vraiment venir.
+func _loin_des_yeux() -> Vector2:
+	var bon := bord(1.0)
+	for i in 60:
+		var l := P.vue_r + randf_range(180, 420)
+		var p := P.cab.p + Outil.cap(P.cab.a + randf_range(-1.6, 1.6) * (1.0 if i < 30 else 2.0)) * l
+		if chemin.loin(p) * Chemin.PAS > l * (1.5 if i < 30 else 3.0): continue
+		bon = p
+		break
+	return bon
+
+
+## Le Léviathan entre les falaises : il contourne, et s'il perd le convoi, il revient par un autre côté.
+func _cherche_route(h: Engin, but: Vector2, D: float, dt: float) -> Vector2:
+	var B := P.boss
+	B.pense -= dt
+	if B.pense <= 0.0:
+		B.pense = 0.12
+		B.voit = chemin.voit(h.p, P.cab.p)
+		B.via = Vector2.INF
+		if not chemin.voit(h.p, but): B.via = P.cab.p if B.voit else chemin.etape(h.p)
+		if B.cale > 0.8:           # coincé entre des maisons : il change de côté
+			B.cale = 0.0
+			B.cote *= -1.0
+			B.fuit = 1.2
+		B.cale = B.cale + 0.12 if h.p.distance_to(B.la) < h.v * 0.12 * 0.35 else maxf(0.0, B.cale - 0.06)
+		B.la = h.p
+	B.fuit -= dt
+	if B.fuit > 0.0: return h.p * 2.0 - P.cab.p
+	perdu = perdu + dt if D > P.vue_r + 120.0 or (not B.voit and D > P.vue_r * 0.8) else 0.0
+	if perdu > 5.0 and ([h] + wagons_boss()).all(func(e): return e.p.distance_to(P.cam) > P.vue_r + 40.0):
+		perdu = 0.0
+		h.p = _loin_des_yeux()
+		h.a = (P.cab.p - h.p).angle()
+		B.path.fill(h.p)
+	return but if B.via == Vector2.INF else B.via
+
+
+## La roche l'arrête. En pleine charge, il s'écrase dedans et reste sonné.
+func _roche(h: Engin, dt: float) -> void:
+	var n := Vector2.ZERO
+	var s := Engin.new()
+	s.a = h.a
+	for u: Vector2 in [h.dir() * 40.0, h.cote_droit() * 30.0, h.cote_droit() * -30.0]:
+		s.p = h.p + u
+		var q := P.terrain.repousse(s)
+		if q == Vector2.ZERO: continue
+		n += q
+		h.p = s.p - u
+	_bute(h, n, dt)
+
+
+## Il longe ce qui l'arrête, ou s'écrase dessus.
+func _bute(h: Engin, n: Vector2, dt: float) -> void:
+	if n == Vector2.ZERO or h.dir().dot(n) >= 0.0: return
+	if P.boss.et == "charge" and h.dir().dot(n.normalized()) < -0.6:
+		P.boss.et = "sonne"
+		P.boss.t = 1.4
+		h.v = 0.0
+		P.secoue(14)
+		P.debris(h.p + h.dir() * 45.0, 24, ["a5512e", "c9784a", "3a2a22"], 1.2)
+		P.son.emit("boum", 0.9)
+		return
+	var sens := 1.0 if n.orthogonal().dot(P.cab.p - h.p) < 0.0 else -1.0
+	h.a = Outil.tourne(h.a, n.angle() + PI / 2.0 * sens, 5.0 * dt)
 
 
 func _boss(dt: float) -> void:
@@ -514,6 +620,7 @@ func _boss(dt: float) -> void:
 		"orbite":
 			var but: Vector2 = c.p + c.dir() * 60.0 + c.cote_droit() * 300.0 * B.cote
 			if D > 700.0: vm = 420.0
+			if chemin: but = _cherche_route(h, but, D, dt)
 			h.a = Outil.tourne(h.a, (but - h.p).angle(), (1.7 if rage else 1.35) * dt)
 			B.salve -= dt
 			if B.salve <= 0.0 and not c.mort:
@@ -523,7 +630,7 @@ func _boss(dt: float) -> void:
 				for i in n:
 					tir(h.p, o + i * TAU / n, 185, 5, 7, 4)
 				P.son.emit("canon", 1.0)
-			if B.t <= 0.0 and D < 640.0:
+			if B.t <= 0.0 and D < 640.0 and B.voit:
 				B.et = "vise"
 				B.t = 0.8 if rage else 1.1
 				P.son.emit("klaxon", 1.0)
@@ -534,13 +641,19 @@ func _boss(dt: float) -> void:
 				B.et = "charge"
 				B.t = 1.45
 				P.secoue(8)
+		"sonne":                       # il a percuté une falaise
+			vm = 0.0
+			if randf() < dt * 12.0: P.puff("fum", h.p, 12, 1.0, {"z": 30.0, "vz": 40.0, "gr": 12.0})
+			if B.t <= 0.0:
+				B.et = "orbite"
+				B.t = 3.0
 		"charge":
 			vm = 530.0
 			h.a = Outil.tourne(h.a, (c.p - h.p).angle(), 0.35 * dt)
 			B.feu -= dt
 			if B.feu <= 0.0:
 				B.feu = 0.09
-				P.feu_au_sol(h.p - h.dir() * 50.0, 26, 4.5 if rage else 2.4, 11, "fla", false, true)
+				P.feu_au_sol(h.p - h.dir() * 50.0, 26, 4.5 if rage else 2.4, 11 * P.force(), "fla", false, true)
 			if B.t <= 0.0:
 				B.n += 1
 				if rage and B.n % 3:
@@ -553,6 +666,7 @@ func _boss(dt: float) -> void:
 	if h.lent > 0.0: vm *= 0.82
 	h.v += (vm - h.v) * minf(1.0, (7.0 if B.et == "charge" else 2.4) * dt)
 	h.p += h.dir() * h.v * dt
+	if P.terrain.murs: _roche(h, dt)
 	var ch: PackedVector2Array = B.path
 	var l := ch[ch.size() - 1]
 	while l.distance_to(h.p) > P.PAS:
@@ -566,10 +680,17 @@ func _boss(dt: float) -> void:
 		if P.boss.is_empty(): return
 	_contact(h)
 	if P.physique and not h.mort: _heurte(h)
-	for o in P.objets(h.p, 60):
-		if o.r > 0.0 and o.p.distance_to(h.p) < o.r + 46.0:
-			if o.bar: P.baril(o)
-			else: P.casse(o)
+	var n := Vector2.ZERO
+	for o in P.objets(h.p, maxf(60.0, P.missions.rmax + 50.0 if P.missions else 0.0)):
+		var q := o.p.distance_to(h.p)
+		if o.r <= 0.0 or q >= o.r + 46.0: continue
+		if o.bar: P.baril(o)
+		elif chemin and o.dur == 2 and (o.id == "" or not Formes.murs(o.id).is_empty()):      # il écrase les maisons, mais les grands bâtiments résistent
+			var u := (h.p - o.p) / maxf(q, 1.0)
+			h.p += u * (o.r + 46.0 - q)
+			n += u
+		else: P.casse(o)
+	_bute(h, n, dt)
 
 
 func _wagon(s: Engin, i: int, ch: PackedVector2Array, v: float, dt: float) -> void:

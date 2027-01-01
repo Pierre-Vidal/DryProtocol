@@ -120,7 +120,6 @@ func _ready() -> void:
 	j.garage.intro = true
 	j.garage.mission = ""
 	j.garage.acquis = {}
-	j.garage.convoi = {}
 	j.sons.muet = true
 	await images(20)
 	verifie(j.P.mode == "menu", "le menu s'affiche")
@@ -199,6 +198,9 @@ func _ready() -> void:
 	j._sors_garage()
 	verifie(j.P.cab.maxi == 135 and j.P.m.spd < 1.05, "ressortir deux fois n'améliore pas deux fois")
 	j.P.pose_camion(Vector3(j.P.hub.sortie.x, j.P.hub.sortie.y, PI / 2.0))
+	await images(6)
+	verifie(j.ui.ecrans.cartes.visible, "la grande porte demande sur quelle carte partir")
+	await clique(bouton("Passer la porte"))
 	await images(6)
 	verifie(j.P.aventure and j.P.mode == "choix", "sans wagon accroché, la grande porte propose une première remorque")
 	verifie(j.cartes.size() == 3 and j.cartes.all(func(q): return not Lieux.TOUS.has(q.mod)), "seules les armes de base sont proposées (%d)" % j.cartes.size())

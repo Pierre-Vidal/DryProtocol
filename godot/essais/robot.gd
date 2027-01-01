@@ -66,13 +66,23 @@ func _init() -> void:
 
 
 # ---------------- aventure : va de passage en passage en suivant les pistes ----------------
-var but := []
+var R := {"but": []}
 var roche := 0
 var bloque := 0
 var avant := Vector2.ZERO
 
 func _suit_piste(P: Partie) -> void:
+	suit(P, R)
 	var k: Carte = P.terrain
+	if k.falaise(P.cab.p.x, P.cab.p.y) > 0.3: roche += 1
+	if P.cab.p.distance_to(avant) < 1.0: bloque += 1
+	avant = P.cab.p
+
+
+## Conduit le camion. R.but : les points par où il doit passer.
+static func suit(P: Partie, r: Dictionary) -> void:
+	var k: Carte = P.terrain
+	var but: Array = r.but
 	if but.is_empty():
 		var c := P.ici
 		var l := k.passages(c)
@@ -80,16 +90,13 @@ func _suit_piste(P: Partie) -> void:
 		var q: Dictionary = (l if neufs.is_empty() else neufs).pick_random()
 		var t := k.trace(c, q, 12)
 		t.reverse()
-		but = Array(t)
+		but.append_array(Array(t))
 		for z in P.missions.petites.liste:      # il fait un détour par ce qu'il y a à découvrir
 			if not z.fait and Carte.case_de(z.p) == c: but.push_front(z.p)
 		but.append(q.p - q.n * 200.0)
-		for r in k.passages(q.vers):
-			if r.p.distance_to(q.p) < 1.0:
-				but.append_array(Array(k.trace(q.vers, r, 12)))
+		for s in k.passages(q.vers):
+			if s.p.distance_to(q.p) < 1.0:
+				but.append_array(Array(k.trace(q.vers, s, 12)))
 	while not but.is_empty() and P.cab.p.distance_to(but[0]) < 130.0: but.pop_front()
 	P.cmd_tourne = 0.0
 	P.cmd_vise = but[0] if not but.is_empty() else Vector2.INF
-	if k.falaise(P.cab.p.x, P.cab.p.y) > 0.3: roche += 1
-	if P.cab.p.distance_to(avant) < 1.0: bloque += 1
-	avant = P.cab.p

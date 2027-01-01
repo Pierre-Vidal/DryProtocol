@@ -148,6 +148,17 @@ func _carte() -> void:
 	await images(60)
 	await photo("baie")
 	va(j.P.hub.sortie + Vector2(0, -60), PI / 2.0)
+	await images(20)
+	ok(j.P.hub != null and j.ui.ecrans.cartes.visible, "à la sortie du hub, on choisit la carte")
+	await photo("cartes")
+	await touche(KEY_ESCAPE)
+	await images(3)
+	ok(j.P.mode == "jeu" and j.P.hub != null, "Échap : on reste au hub")
+	va(j.P.hub.sortie + Vector2(0, -400), PI / 2.0)
+	await images(4)
+	va(j.P.hub.sortie + Vector2(0, -60), PI / 2.0)
+	await images(12)
+	await clique(j.ui.ecrans.cartes.find_children("*", "Button", true, false)[0])
 	await images(6)
 	ok(j.P.aventure and j.P.mode == "choix", "la grande porte mène droit à la grande carte ; sans wagon armé, on en choisit un")
 	await get_tree().create_timer(0.3).timeout
@@ -295,6 +306,23 @@ func _lieux() -> void:
 		j.garage.mission = ""
 
 
+## Ferme les choix d'amélioration, pour voir le jeu.
+func _sans_choix() -> void:
+	j.P.attente = 0
+	j.P.coffre = 0
+	j.P.xp = 0
+	if j.P.mode == "choix":
+		j.P.mode = "jeu"
+		j.ui.montre("")
+
+
+func _abat(P: Partie) -> void:
+	for i in 10:
+		if P.boss.is_empty(): break
+		for s in P.boss.segs.duplicate(): if not s.mort: P.blesse(s, 999999, "gun")
+		if not P.boss.is_empty(): P.blesse(P.boss.head, 999999, "gun")
+
+
 func _ia() -> void:
 	pret()
 	j.garage.remorque = "gat"
@@ -313,7 +341,7 @@ func _ia() -> void:
 	await photo("porte_ia")
 	va(c + Vector2(0, 170), -PI / 2.0)
 	await images(6)
-	ok(j.P.mode == "sortie" and j.ui.ecrans.sortie.visible, "devant la porte, on nous demande si on est prêt")
+	ok(j.P.mode == "sortie" and j.ui.ecrans.sortie.visible, "devant la porte, on peut appeler le Léviathan")
 	await photo("ia_question")
 	await touche(KEY_ESCAPE)
 	await images(3)
@@ -324,33 +352,59 @@ func _ia() -> void:
 	await images(6)
 	await clique(j.ui.ecrans.sortie.find_children("*", "Button", true, false)[0])
 	await images(4)
-	P = j.P
-	ok(P.ia and P.rem.size() == 2 and absf(P.m.dmg - 1.2) < 0.01, "le combat commence avec notre convoi")
-	ok(P.survie() > 99.0 and P.survie() < 110.0, "le temps de survie continue (%d s)" % P.survie())
-	for i in 90:
+	ok(j.P == P and P.rem.size() == 2, "on reste dans le désert, avec notre convoi")
+	for i in 60:
 		P.cab.hp = P.cab.maxi
 		await passe(0.1)
 		if P.mode == "choix": j._prend(0)
 		if not P.boss.is_empty(): break
-	ok(not P.boss.is_empty(), "le Léviathan arrive")
-	for i in 25:
+	ok(not P.boss.is_empty() and P.boss.segs.size() == 5, "le Léviathan arrive sans attendre")
+	# on se met dans un endroit dégagé pour la photo
+	for i in 120:
 		P.cab.hp = P.cab.maxi
+		for s in P.rem: s.hp = s.maxi
+		P.attente = 0
 		await passe(0.1)
-		if P.mode == "choix": j._prend(0)
+		_sans_choix()
+		if P.boss.head.p.distance_to(P.cab.p) < 330.0: break
+	_sans_choix()
+	await images(3)
 	await photo("combat")
-	for i in 10:
-		if P.boss.is_empty(): break
-		for s in P.boss.segs.duplicate(): if not s.mort: P.blesse(s, 99999, "gun")
-		if not P.boss.is_empty(): P.blesse(P.boss.head, 99999, "gun")
-	ok(P.gagne, "il est détruit")
+	var dur: float = P.durete()
+	var t: float = P.t
+	_abat(P)
+	ok(P.boss.is_empty() and P.cycle == 1 and not P.fin and P.mode != "fin", "il est détruit, et le voyage continue")
+	ok(j.garage.victoires == 1 and P.gems.filter(func(g): return g.k == "caisse").size() == 4, "on gagne la carte suivante, et quatre caisses")
+	ok(P.durete() > dur * 1.55 and P.foule() > 1.2 and P.force() > 1.3, "les ennemis sont plus nombreux, plus solides et plus forts")
+	ok(absf(P.hostiles.boss_t - t - Reglages.BOSS_PAUSE) < 1.0, "un autre Léviathan se prépare")
+	_sans_choix()
+	P.gems = P.gems.filter(func(g): return g.k == "caisse")
+	await images(25)
+	await photo("abattu")
+	P.gems.clear()
+	_sans_choix()
+	P.t = P.hostiles.boss_t - 29.9
+	await images(20)
+	ok(P.hostiles.gronde, "le sol tremble avant son retour")
+	await photo("tremble")
+	P.t = P.hostiles.boss_t + 0.1
 	P.attente = 0
-	for i in 60:
-		await passe(0.2)
-		if P.mode == "choix": P.attente = 0; P.coffre = 0; P.mode = "jeu"
-		if P.mode == "fin": break
+	P.coffre = 0
+	if P.mode == "choix": P.mode = "jeu"; j.ui.montre("")
+	await passe(0.2)
+	ok(not P.boss.is_empty() and P.boss.segs.size() == 6 and P.boss.head.maxi > 2300.0 * 2.8 * 1.8, "il revient avec un wagon de plus, et presque deux fois plus solide")
+	await images(10)
+	await photo("retour")
+	# à la sortie du hub, la carte suivante est fermée
+	j.hub()
 	await images(5)
-	ok(P.mode == "fin" and j.garage.victoires == 1 and j.garage.survie > 100.0, "écran de victoire")
-	await photo("victoire")
+	va(j.P.hub.sortie + Vector2(0, -60), PI / 2.0)
+	await images(12)
+	ok(j.P.mode == "sortie" and j.ui.ecrans.cartes.visible, "la grande porte demande où aller")
+	var b: Array = j.ui.ecrans.cartes.find_children("*", "Button", true, false)
+	ok(b[1].disabled and b[1].text == "Indisponible dans la démo", "la nouvelle carte est fermée dans la démo")
+	await images(20)
+	await photo("cartes_gagnee")
 	# une route coupée
 	j.garage.remorque = "gat"
 	j._pars()
