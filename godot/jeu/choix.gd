@@ -59,6 +59,11 @@ static func remorques(P: Partie) -> Array:
 	return Reglages.REM.keys().filter(func(i): return not P.aventure or (not i in ["aim", "roq"] and (P.acquis.has(i) or not Lieux.TOUS.has(i))))
 
 
+## Les armes possibles pour commencer.
+static func departs(P: Partie) -> Array:
+	return remorques(P).filter(func(i): return Reglages.REM[i].has("arme"))
+
+
 static func _ameliore(P: Partie, i: int) -> Dictionary:
 	var r := P.rem[i]
 	var R: Dictionary = Reglages.REM[r.id]
@@ -75,8 +80,11 @@ static func propose(P: Partie) -> Array[Dictionary]:
 	var vu := {}
 	var n := P.rem.size()
 	if P.depart:
-		for id in remorques(P):            # toutes les armes connues, au choix
-			if Reglages.REM[id].has("arme"): out.append(carte_remorque(P, id, P.m.lv))
+		var l := departs(P)
+		if P.aventure:                     # dans le désert : trois armes au hasard, parmi celles qu'on connaît
+			l.shuffle()
+			l = l.slice(0, 3)
+		for id in l: out.append(carte_remorque(P, id, P.m.lv))
 		return out
 	var mini_rar := 1 if P.coffre and not P.attente else 0
 	# une remorque déjà avancée revient plus souvent, pour qu'on puisse la finir

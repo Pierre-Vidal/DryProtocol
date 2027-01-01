@@ -17,7 +17,6 @@ func _ready() -> void:
 	add_child(j)
 	await get_tree().process_frame
 	j.garage.acquis = {}
-	j.garage.remorque = ""
 	j.garage.boost = not o.has("neuf")
 	j.garage.cassees = []
 	j._action("hub")

@@ -13,6 +13,7 @@ var souris := false
 var clic := false
 var essai := false              # vrai dans les essais : ne touche pas au record
 var garage := Garage.new()
+var manette := Manette.new()
 var verse := 0                 # argent de cette partie déjà mis de côté
 var aventure := false
 var qui := ""                  # le personnage qui nous parle
@@ -28,10 +29,15 @@ var record := {"t": 0.0, "k": 0, "b": false}
 
 func _ready() -> void:
 	randomize()
-	get_window().title = "Dry Protocole"
+	get_window().title = "Dry Protocol"
 	add_child(rendu)
 	add_child(ui)
 	add_child(sons)
+	manette.ui = ui
+	manette.appui.connect(_bouton)
+	manette.change.connect(func(): ui.touches(P))
+	manette.perdue.connect(func(): pause(true))
+	add_child(manette)
 	ui.demande.connect(_action)
 	ui.carte_prise.connect(_prend)
 	ui.dessus.R = rendu
@@ -168,8 +174,7 @@ func _sors() -> void:
 	sons.joue("choix")
 	for s in P.gares:
 		P.poussiere(s.p, s.a, 2.0)
-		if s.special: P.ajoute_special(s.id)
-		else: P.ajoute(s.id, s.lv, true)
+		P.ajoute_special(s.id)
 	P.gares.clear()
 	P.mode = "jeu"
 	P.film = true
@@ -200,7 +205,7 @@ func _scene(_dt: float) -> void:
 	ui.sable.color.a = f if sort else 1.0 - film.t / 1.1
 	if not sort:                             # la caméra reste devant la porte, pour la voir claquer derrière le dernier wagon
 		P.cam = P.cam.lerp(Vector2(p.x, clampf(P.cab.p.y - 60.0, p.y - 60.0, p.y + 190.0)), 0.5)
-		if not P.dehors and P.cab.p.y > p.y + 75.0 + P.rem.size() * Partie.ECART:
+		if not P.dehors and P.cab.p.y > p.y + 75.0 + (P.rem.size() + 1) * Partie.ECART:      # la place du wagon qu'on va choisir
 			P.dehors = true
 			P.missions.ferme()
 	if film.t > 8.0 or (f >= 1.0 if sort else P.dehors and P.ouvre == 0.0 and P.shake < 3.0): _fin_scene()
@@ -231,11 +236,10 @@ func _place(p: Vector2) -> void:
 		s.a = PI / 2.0
 
 
-## Le premier wagon et ceux de la mission attendent près de la grande porte.
+## Les wagons de la mission attendent près de la grande porte.
 func _gare_wagons() -> void:
 	P.gares.clear()
-	var l := garage.wagons_gares()
-	if garage.mission != "": l = l + Lieux.TOUS[garage.mission].get("wagons", []).map(func(w): return [w, 1])
+	var l: Array = Lieux.TOUS[garage.mission].get("wagons", []) if garage.mission != "" else []
 	var H := P.hub
 	if H.sortie == Vector2.INF: return
 	for q in l:
@@ -247,12 +251,11 @@ func _gare_wagons() -> void:
 				if H.falaise(u.x, u.y) > 0.0: libre = false
 			if not libre: continue
 			var s := Engin.new()
-			s.id = q[0]
-			s.lv = q[1]
+			s.id = q
 			s.p = p
 			s.a = PI / 2.0
 			s.ta = s.a
-			s.special = not Reglages.REM.has(q[0])
+			s.special = true
 			P.gares.append(s)
 			break
 
@@ -302,14 +305,6 @@ func _dit(l: Array, montre := "", legende := "") -> void:
 		else:
 			r.append("Tu me donnes ton arme ? " + Reglages.REM[qui].nom)
 			suites.append(_demande_mission)
-	elif garage.remorque != qui:
-		r.append("Je pars avec : " + Reglages.REM[qui].nom)
-		suites.append(func():
-			garage.remorque = qui
-			garage.ecrit()
-			_gare_wagons()
-			sons.joue("niveau")
-			_dit(["C'est noté ! Il t'attend à la grande porte."], qui, "Prêt à partir"))
 	r.append("Au revoir")
 	suites.append(func():
 		suites = [_ferme]
@@ -327,7 +322,7 @@ func _prend_boost() -> void:
 	P.anneau(P.cab.p, 20, 150, 0.6, "ffd84a")
 	P.etincelles(P.cab.p, 30)
 	sons.joue("niveau")
-	_dit(texte.boost, "i_nit", "Tu reçois")
+	_dit(texte.boost.map(func(l): return l.replace("la barre Espace", "la gâchette " + Manette.touche("boost")) if Manette.active else l), "i_nit", "Tu reçois")
 
 
 ## Chez le mécano : on achète des améliorations.
@@ -420,19 +415,13 @@ func _pars(scene := false) -> void:
 	aventure = true
 	_nouvelle("jeu")
 	P.boost = garage.boost
-	var seul := garage.remorque == ""
-	for q in garage.wagons_gares(): P.ajoute(q[0], maxi(q[1], P.m.lv), true)
-	garage.remorque = ""                     # on choisit à chaque départ
-	garage.ecrit()
 	if garage.mission != "": P.missions.commence(garage.mission)
 	clic = false
 	ui.montre("")
 	ui.sable.color.a = 1.0
-	var fin := func():
-		if seul:                             # personne n'attendait à la porte : on choisit une première arme
-			P.depart = true
-			ouvre_choix()
-		else: _annonce_depart()
+	var fin := func():                       # à chaque départ : une première arme, parmi trois tirées au hasard
+		P.depart = true
+		ouvre_choix()
 	if not scene:
 		fin.call()
 		return
@@ -482,7 +471,7 @@ func ouvre_choix() -> void:
 	if P.mode == "jeu" and not P.depart: sons.joue("niveau")
 	P.mode = "choix"
 	cartes = Choix.propose(P)
-	ui.ouvre_choix(P, cartes)
+	ui.ouvre_choix(P, cartes, P.relances > 0 and (not P.depart or (P.aventure and Choix.departs(P).size() > 3)))
 
 
 func _prend(i: int) -> void:
@@ -565,7 +554,7 @@ func _action(a: String) -> void:
 			P.continue_sans_fin()
 			ui.montre("")
 		"relancer":
-			if P.relances > 0:
+			if P.mode == "choix" and ui.txt.relance.visible and Time.get_ticks_msec() - ui.t_ouvert >= 220:
 				P.relances -= 1
 				ouvre_choix()
 		"physique":
@@ -587,6 +576,44 @@ func _notification(q: int) -> void:
 		pause(true)
 
 
+## Échap, ou B à la manette : quitte ce qui est ouvert. Faux s'il n'y a rien à quitter.
+func _retour() -> bool:
+	if not film.is_empty(): _fin_film()
+	elif P.mode == "parle": _ferme()
+	elif P.mode == "sortie": _reste()
+	elif P.mode == "garage": _sors_garage()
+	elif P.mode == "pause": pause(false)
+	else: return false
+	return true
+
+
+## Un bouton de la manette.
+func _bouton(b: int) -> void:
+	if P.mode == "choix" and cartes.size() <= 3:      # les cartes sont posées comme les boutons
+		match b:
+			JOY_BUTTON_X: _prend(0)
+			JOY_BUTTON_Y: _prend(1)
+			JOY_BUTTON_B: _prend(2)
+			JOY_BUTTON_A: _action("relancer")
+		return
+	match b:
+		JOY_BUTTON_A:
+			if not film.is_empty(): _fin_film()
+			elif P.mode == "jeu":
+				if P.hub: _aborde(P.proche)
+			elif not manette.valide() and P.mode == "parle": ui.parole.avance()
+		JOY_BUTTON_B:
+			if P.mode != "jeu" or not film.is_empty(): _retour()
+		JOY_BUTTON_START:
+			if not _retour(): pause(true)
+		JOY_BUTTON_BACK: carte()
+
+
+func _input(e: InputEvent) -> void:
+	if (e is InputEventJoypadButton or e is InputEventJoypadMotion) and not essai and not get_window().has_focus(): return
+	if manette.prend(e): get_viewport().set_input_as_handled()
+
+
 func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseMotion and e.relative.length() > 1.5:
 		souris = true
@@ -595,11 +622,7 @@ func _unhandled_input(e: InputEvent) -> void:
 	elif e is InputEventKey and e.pressed and not e.echo:
 		match e.physical_keycode:
 			KEY_ESCAPE, KEY_P:
-				if not film.is_empty(): _fin_film()
-				elif P.mode == "parle": _ferme()
-				elif P.mode == "sortie": _reste()
-				elif P.mode == "garage": _sors_garage()
-				else: pause(P.mode != "pause")
+				if not _retour(): pause(true)
 			KEY_ENTER, KEY_KP_ENTER, KEY_E:
 				if not film.is_empty(): _fin_film()
 				elif P.mode == "parle": ui.parole.avance()
@@ -622,6 +645,15 @@ func _touche(l: Array) -> bool:
 
 
 func _commandes() -> void:
+	if Manette.active:
+		var v := manette.direction()
+		souris = false
+		clic = false
+		P.cmd_tourne = 0.0
+		P.cmd_vise = P.cab.p + v * 400.0 if v != Vector2.ZERO else P.cab.p if P.hub else Vector2.INF      # au hub, on lâche le stick pour s'arrêter
+		P.cmd_frein = manette.frein()
+		P.cmd_nitro = manette.boost()
+		return
 	var g := _touche([KEY_A, KEY_LEFT])
 	var d := _touche([KEY_D, KEY_RIGHT])
 	if g or d: souris = false
@@ -634,6 +666,7 @@ func _commandes() -> void:
 func _process(dt: float) -> void:
 	dt = minf(dt, 0.033)
 	avance(dt)
+	manette.menu(dt, P.mode != "choix" or cartes.size() > 3)
 
 
 func avance(dt: float) -> void:

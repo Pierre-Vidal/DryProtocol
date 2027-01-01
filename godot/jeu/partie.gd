@@ -1066,7 +1066,7 @@ func _conduit(dt: float) -> void:
 				continue
 			if gronde <= 0.0:
 				gronde = 2.0
-				texte(c.p, "Fonce avec le boost : Espace !" if boost else "Trop solide !", "ffd84a", 22, 1.8)
+				texte(c.p, "Fonce avec le boost : %s !" % Manette.touche("boost") if boost else "Trop solide !", "ffd84a", 22, 1.8)
 				son.emit("choc", 0.5)
 		if o.dur == 1:
 			casse(o)

@@ -42,6 +42,8 @@ var j_but: Jauge
 var parole: Parole                       # l'écran de dialogue
 var achats := {}               # id -> {b : bouton, crans, l : cadre}
 var t_ouvert := 0
+var cles: Array[Label] = []    # la touche écrite sur chaque carte
+var aide_bas: Label            # les boutons de la manette, en bas des menus
 
 
 func _init() -> void:
@@ -75,6 +77,7 @@ func _ready() -> void:
 	_parle()
 	_cartes()
 	_film()
+	_bas()
 
 
 func _police(p: int) -> Font:
@@ -107,10 +110,10 @@ func _theme() -> void:
 
 func _style_bouton(ou: Object, type: String, c: Color) -> void:
 	for e in [["normal", c, 6], ["hover", c.lightened(0.14), 6], ["pressed", c.darkened(0.15), 2], ["focus", Color.TRANSPARENT, 0], ["disabled", c.darkened(0.4), 6]]:
-		var s := boite(e[1], e[1].darkened(0.42) if e[2] else SARCELLE, 12, e[2])
+		var s := boite(e[1], e[1].darkened(0.42) if e[2] else Color("fff3da"), 12, e[2])
 		if e[0] == "focus":
 			s.draw_center = false
-			s.set_border_width_all(4)
+			s.set_border_width_all(5)
 		if e[0] == "pressed":
 			s.content_margin_top += 4
 		if ou is Theme: ou.set_stylebox(e[0], type, s)
@@ -170,6 +173,7 @@ func montre(nom: String) -> void:
 	for e in ecrans: ecrans[e].visible = e == nom
 	ath.visible = not nom in ["menu", "garage", "carte", "parle", "sortie", "film"]
 	dessus.visible = nom != "film"
+	_aide_bas()
 	if nom == "film": txt.film.text = ""
 	t_ouvert = Time.get_ticks_msec()
 	if nom != "":
@@ -203,7 +207,7 @@ func _menu() -> void:
 	g.add_theme_constant_override("separation", 10)
 	g.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	haut.add_child(g)
-	var t := titre("Dry Protocole", 17)
+	var t := titre("Dry Protocol", 17)
 	t.centre = false
 	g.add_child(t)
 	var p := ecrit("Un camion, une file de remorques armées, et tout le désert à tes trousses.\nSurvis, et abats le Léviathan : il revient toujours plus fort.", 25, OS_, gras)
@@ -229,9 +233,51 @@ func _menu() -> void:
 	r.alignment = BoxContainer.ALIGNMENT_BEGIN
 	txt.record = ecrit("", 21, Color("ffb45e"), gras)
 	b.add_child(txt.record)
-	var aide := ecrit("%s et %s, flèches ou souris : tourner      Espace ou clic : boost, pour percuter      %s : freiner      Les armes tirent toutes seules      Boucle ta trace autour des ennemis pour les broyer" % [touche(KEY_A), touche(KEY_D), touche(KEY_S)], 19, Color("e8c99a"))
-	aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	b.add_child(aide)
+	txt.aide = ecrit("%s et %s, flèches ou souris : tourner      Espace ou clic : boost, pour percuter      %s : freiner      Les armes tirent toutes seules      Boucle ta trace autour des ennemis pour les broyer" % [touche(KEY_A), touche(KEY_D), touche(KEY_S)], 19, Color("e8c99a"))
+	txt.aide.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	aide_clavier = txt.aide.text
+	b.add_child(txt.aide)
+
+
+# ---------------- clavier ou manette ----------------
+var aide_clavier := ""
+
+
+func _bas() -> void:
+	aide_bas = _ombre(ecrit("", 20, Color("e8c99a"), gras))
+	aide_bas.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	racine.add_child(aide_bas)
+	aide_bas.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	aide_bas.offset_top = -40
+	aide_bas.offset_bottom = -10
+
+
+## Écrit partout les bonnes touches : celles du clavier, ou celles de la manette.
+func touches(P: Partie) -> void:
+	var m := Manette.active
+	var t := func(q: String) -> String: return Manette.touche(q)
+	txt.b_carte.text = "Carte (%s)" % t.call("carte")
+	txt.nitro.text = "Boost (%s)" % t.call("boost")
+	txt.passer.text = "%s : passer" % t.call("passer")
+	parole.suite.text = "%s : la suite" % t.call("suite")
+	txt.aide.text = "Stick : diriger ou choisir      %s : valider      %s : boost, pour percuter      %s : freiner      %s : carte      %s : pause      Les armes tirent toutes seules      Boucle ta trace autour des ennemis pour les broyer" % [t.call("a"), t.call("boost"), t.call("frein"), t.call("carte"), t.call("pause")] if m else aide_clavier
+	txt.relance.text = ("%s : relancer (%d)" % [t.call("a"), P.relances]) if m and cles.size() == 3 else "Relancer (%d)" % P.relances
+	_style_bouton(txt.relance, "Button", Manette.TEINTES.a.darkened(0.35) if m and cles.size() == 3 else Color("5a2d1c"))
+	for i in cles.size():
+		var q: String = ["x", "y", "b"][i] if m and cles.size() == 3 else ""
+		cles[i].text = t.call(q) if q != "" else str(i + 1)
+		cles[i].visible = not m or q != ""
+		cles[i].add_theme_stylebox_override("normal", boite(Manette.TEINTES[q] if q != "" else OS_, (Manette.TEINTES[q] if q != "" else Color("a98a62")).darkened(0.35), 5 if q != "" else 1, 4))
+		cles[i].add_theme_font_size_override("font_size", 30 if q != "" else 16 if cles.size() > 3 else 22)
+	_aide_bas()
+
+
+func _aide_bas() -> void:
+	var ici := ""
+	for e in ecrans: if ecrans[e].visible: ici = e
+	var choisir := "Stick : choisir      %s : valider" % Manette.touche("a")
+	aide_bas.text = {"fin": choisir, "choix": choisir if cles.size() > 3 else "", "pause": choisir + "      %s : reprendre" % Manette.touche("b"), "garage": choisir + "      %s : repartir" % Manette.touche("b"), "cartes": choisir + "      %s : rester au hub" % Manette.touche("b"), "carte": "%s : reprendre la route" % Manette.touche("b")}.get(ici, "")
+	aide_bas.visible = Manette.active and aide_bas.text != ""
 
 
 # ---------------- choix ----------------
@@ -251,15 +297,26 @@ func _choix() -> void:
 	_rang(v, [txt.relance])
 
 
-func ouvre_choix(P: Partie, l: Array[Dictionary]) -> void:
+func ouvre_choix(P: Partie, l: Array[Dictionary], relance: bool) -> void:
 	txt.titre_choix.texte = "Accroche ta première remorque" if P.depart else ("Équipe ton convoi" if P.direct else "Niveau %d" % (P.lvl - P.attente + 1)) if P.attente else "Caisse de butin"
 	txt.titre_choix.bloc = 6.0 if P.depart else 8.0
 	txt.sous_choix.text = ("Les autres armes sont chez les gens du hub : va leur parler." if P.aventure and P.acquis.size() < Lieux.TOUS.size() else "Toutes les armes sont là. Tu en gagneras d'autres en montant de niveau.") if P.depart else ("Encore %d améliorations à choisir." % P.attente if P.attente > 1 else "Choisis une amélioration.")
-	txt.relance.visible = not P.depart and P.relances > 0
-	txt.relance.text = "Relancer (%d)" % P.relances
+	txt.relance.visible = relance
 	for c in cartes.get_children(): c.queue_free()
-	cartes.columns = mini(6, l.size()) if P.depart else 3
-	for i in l.size(): cartes.add_child(_carte(l[i], i, P.depart))
+	cles.clear()
+	var trois := l.size() == 3
+	cartes.columns = mini(6, l.size())
+	for i in l.size():
+		var c := _carte(l[i], i, l.size() > 3)
+		if not trois:
+			cartes.add_child(c)
+			continue
+		var m := MarginContainer.new()     # posées comme les boutons de la manette : X à gauche, Y en haut, B à droite, et A dessous
+		m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		m.add_theme_constant_override("margin_bottom" if i == 1 else "margin_top", 56)
+		m.add_child(c)
+		cartes.add_child(m)
+	touches(P)
 	montre("choix")
 	if P.depart: ath.visible = false
 
@@ -292,6 +349,7 @@ func _carte(c: Dictionary, i: int, petite := false) -> Button:
 	v.add_child(t)
 	if i > 8: return b
 	var k := ecrit(str(i + 1), 16 if petite else 22, ENCRE, gras)
+	cles.append(k)
 	k.add_theme_stylebox_override("normal", boite(OS_, Color("a98a62"), 1, 4))
 	k.position = Vector2(12, 12) if petite else Vector2(18, 16)
 	b.add_child(k)
@@ -491,6 +549,7 @@ func _film() -> void:
 	txt.film.offset_top = -88
 	f.add_child(txt.film)
 	var p := ecrit("Entrée : passer", 18, Color("a98a66"))
+	txt.passer = p
 	p.set_anchors_preset(Control.PRESET_BOTTOM_RIGHT)
 	p.offset_left = -160
 	p.offset_top = -34
@@ -661,13 +720,13 @@ func maj(P: Partie, dt: float) -> void:
 	txt.b_parle.visible = h and P.proche != ""
 	if h:
 		txt.but.text = ""
-		if txt.b_parle.visible: txt.b_parle.text = ("Parler à %s (%s)" % [dessus.noms.get(P.proche, ""), touche(KEY_E)]).replace(" à Le ", " au ")
+		if txt.b_parle.visible: txt.b_parle.text = ("Parler à %s (%s)" % [dessus.noms.get(P.proche, ""), Manette.touche("parler") if Manette.active else touche(KEY_E)]).replace(" à Le ", " au ")
 		var g := P.hub.gens.keys().filter(func(i): return i != Hub.MECANO)
 		var a := g.filter(func(i): return P.acquis.has(i)).size()
 		var q := P.hub.suite(P.boost, P.acquis, P.mission)
 		match q.etape:
 			"mecano": _but("Un camion tout cassé", "Suis la route jusqu'au garage, et parle au mécano.")
-			"planches": _but("Casse les planches", "Prends de l'élan et fonce dedans avec le boost : Espace.")
+			"planches": _but("Casse les planches", "Prends de l'élan et fonce dedans avec le boost : %s." % Manette.touche("boost"))
 			"gens": _but("Va voir %s" % dessus.noms.get(q.qui, ""), "Il donne son arme contre une mission. Tu en as %d sur %d. Tu peux aussi partir : derrière la grande porte, on ne revient pas." % [a, g.size()])
 			"mission": _but("Mission " + Lieux.du(dessus.noms.get(q.qui, "")), Lieux.TOUS[q.qui].but + ". Passe la grande porte.")
 			_: _but("Tu as toutes les armes !", "Passe la grande porte, survis, et abats le Léviathan.")

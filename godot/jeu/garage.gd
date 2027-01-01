@@ -20,7 +20,6 @@ const LISTE := {
 var argent := 0
 var niveaux := {}
 var acquis := {}               # wagons gagnés en aventure : disponibles dès le départ des parties suivantes
-var remorque := ""             # hub : le wagon accroché au camion
 var boost := false             # le mécano a posé le boost
 var cassees := []              # hub : les barrières de planches déjà cassées
 var intro := false             # on a déjà vu l'arrivée dans la tempête
@@ -36,7 +35,6 @@ func charge() -> void:
 	var d = JSON.parse_string(FileAccess.get_file_as_string(FICHIER))
 	if d is Dictionary:
 		argent = int(d.get("argent", 0))
-		if Reglages.REM.has(d.get("remorque", "")): remorque = d.remorque
 		boost = bool(d.get("boost", false))
 		cassees = Array(d.get("planches", []))
 		intro = bool(d.get("intro", false))
@@ -57,7 +55,7 @@ func charge() -> void:
 func ecrit() -> void:
 	if not garde: return
 	var f := FileAccess.open(FICHIER, FileAccess.WRITE)
-	if f: f.store_string(JSON.stringify({"argent": argent, "niveaux": niveaux, "wagons": acquis.keys(), "remorque": remorque, "boost": boost, "planches": cassees, "intro": intro, "mission": mission, "connus": connus.keys(), "survie": survie, "victoires": victoires}))
+	if f: f.store_string(JSON.stringify({"argent": argent, "niveaux": niveaux, "wagons": acquis.keys(), "boost": boost, "planches": cassees, "intro": intro, "mission": mission, "connus": connus.keys(), "survie": survie, "victoires": victoires}))
 
 
 ## Tout recommencer : plus d'argent, plus d'améliorations, plus de wagons, plus de boost.
@@ -65,7 +63,6 @@ func recommence() -> void:
 	argent = 0
 	niveaux = {}
 	acquis = {}
-	remorque = ""
 	boost = false
 	cassees = []
 	intro = false
@@ -124,11 +121,6 @@ func retient(P: Partie) -> bool:
 	survie = maxf(P.t, survie)
 	ecrit()
 	return mieux
-
-
-## Le wagon choisi au hub, qui attend à la grande porte.
-func wagons_gares() -> Array:
-	return [[remorque, 1]] if remorque != "" else []
 
 
 ## Prépare le camion d'une nouvelle partie.

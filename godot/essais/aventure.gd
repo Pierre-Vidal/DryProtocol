@@ -38,6 +38,14 @@ func pret() -> void:                      # comme si on avait déjà vu le débu
 	j.garage.cassees = ["ouvert"]
 
 
+## Part dans le désert, avec une mitrailleuse : sans passer par le choix.
+func pars() -> void:
+	j._pars()
+	j.P.ajoute("gat", 1, true)
+	j.P.depart = false
+	j._ferme()
+
+
 func _film() -> void:
 	j._action("aventure")
 	await images(2)
@@ -165,7 +173,9 @@ func _carte() -> void:
 		await passe(0.25)
 		if j.P.aventure and not j.P.film: break
 	await images(3)
-	ok(j.P.aventure and not j.P.fantome and j.P.mode == "choix", "la grande porte mène droit à la grande carte ; sans wagon armé, on en choisit un")
+	ok(j.P.aventure and not j.P.fantome and j.P.mode == "choix", "la grande porte mène droit à la grande carte, et on choisit une première arme")
+	ok(j.cartes.size() == 3, "parmi trois")
+	await photo("depart_choix")
 	await get_tree().create_timer(0.3).timeout
 	await touche(KEY_1)
 	await images(20)
@@ -288,8 +298,7 @@ func _lieux() -> void:
 	for id in o.get("ids", ",".join(Lieux.ENDROITS.keys())).split(","):
 		for m in Lieux.TOUS:
 			if Lieux.TOUS[m].ou == id: j.garage.mission = m
-		j.garage.remorque = "gat"
-		j._pars()
+		pars()
 		await images(3)
 		var P: Partie = j.P
 		var c: Vector2 = Lieux.centre(id)
@@ -332,8 +341,7 @@ func _abat(P: Partie) -> void:
 
 func _boss() -> void:
 	pret()
-	j.garage.remorque = "gat"
-	j._pars()
+	pars()
 	await images(10)
 	var P: Partie = j.P
 	P.ajoute("can", 2, true)
@@ -397,10 +405,15 @@ func _boss() -> void:
 	await photo("cartes_gagnee")
 
 
+func _prend_gat() -> void:
+	j.cartes[0].f.call()
+	j.P.depart = false
+	j._ferme()
+
+
 ## On passe la grande porte : la scène au hub, puis l'arrivée dans le désert.
 func _porte() -> void:
 	pret()
-	j.garage.remorque = "gat"
 	j.garage.boost = true
 	j._action("aventure")
 	await images(3)
@@ -420,7 +433,7 @@ func _porte() -> void:
 		n += 1
 		await images(2)
 		if j.P.hub: await photo("sors%d" % n)
-	ok(j.P.aventure and j.P.film and j.P.rem.size() == 1, "le convoi sort du hub en %.1f s" % t)
+	ok(j.P.aventure and j.P.film and j.P.rem.is_empty(), "le convoi sort du hub en %.1f s" % t)
 	n = 0
 	t = 0.0
 	while j.P.film and t < 9.0:
@@ -429,7 +442,8 @@ func _porte() -> void:
 		await photo("entre%d" % n)
 		await passe(0.5)
 		t += 0.5
-	ok(not j.P.film and j.P.mode == "jeu" and j.P.dehors and j.P.ouvre == 0.0, "il arrive dans le désert en %.1f s, et la porte claque derrière lui" % t)
+	ok(not j.P.film and j.P.mode == "choix" and j.P.dehors and j.P.ouvre == 0.0, "il arrive dans le désert en %.1f s, et la porte claque derrière lui" % t)
+	_prend_gat()
 	await images(3)
 	await photo("fermee")
 	# et sans attendre la fin des scènes
@@ -447,8 +461,7 @@ func _porte() -> void:
 ## Le sang, les projections sur le camion, et les artilleurs.
 func _combat() -> void:
 	pret()
-	j.garage.remorque = "gat"
-	j._pars()
+	pars()
 	await images(6)
 	var P: Partie = j.P
 	var k: Carte = P.terrain
@@ -492,6 +505,7 @@ func _combat() -> void:
 	e.tir = 0.5
 	var coups := 0
 	var dmin := INF
+	var depuis := -99
 	for i in 300:
 		P.cab.hp = P.cab.maxi
 		P.hostiles.spawn = 9.0
@@ -500,7 +514,9 @@ func _combat() -> void:
 		for x in P.ens: if x.id != "artil": x.mort = true
 		await passe(0.05)
 		_sans_choix()
-		if i > 100: dmin = minf(dmin, e.p.distance_to(P.cab.p))
+		var fonce := i if P.cab.dir().dot((e.p - P.cab.p).normalized()) > 0.5 else -99      # le camion lui fonce dessus : ça ne compte pas
+		if fonce >= 0: depuis = fonce
+		if i > 100 and i - depuis > 40: dmin = minf(dmin, e.p.distance_to(P.cab.p))
 		var n := P.tele.filter(func(q): return q.get("de", Vector2.INF) != Vector2.INF).size()
 		if n > coups and n >= 2:
 			await images(2)

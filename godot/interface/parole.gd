@@ -134,7 +134,7 @@ func finie() -> bool:
 	return dit.visible_characters < 0
 
 
-## Clic ou Entrée : finit la phrase, ou passe à la suivante.
+## Clic, Entrée ou A : finit la phrase, ou passe à la suivante.
 func avance() -> void:
 	if not finie(): _fin_phrase()
 	elif n < phrases.size() - 1:

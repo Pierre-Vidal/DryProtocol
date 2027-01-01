@@ -19,13 +19,9 @@ func _ready() -> void:
 	j.garage.recommence()
 	seed(5)
 	pret()
-	j.garage.remorque = "gat"
 	j.garage.acquis = {"gat": true}
-	j._pars()
+	pars()
 	await images(3)
-	if j.P.mode == "choix":
-		j.P.depart = false
-		j._ferme()
 	var P: Partie = j.P
 	P.bot = false
 	for id in ["fla", "can", "tes", "roq", "gaz"]: P.ajoute(id, 5, true)

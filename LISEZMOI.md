@@ -1,4 +1,4 @@
-# Dry Protocole
+# Dry Protocol
 
 Un camion de guerre, une file de remorques armées, et tout le désert à tes trousses.
 
@@ -13,6 +13,8 @@ Pas encore convertis : zombies, tutoriel, carnet des combos (leurs modèles sont
 
 Commandes : Q et D, flèches ou souris pour tourner, Espace ou clic pour le boost, S pour freiner, Échap pour la pause, M pour le son, F11 pour le plein écran, Tab pour la carte en aventure.
 
+**À la manette** (Xbox, ou PlayStation) : le stick dit où aller, RT boost, LT frein, View ouvre la carte, Menu met en pause. A parle aux gens et valide, B revient. Pour choisir un wagon : X à gauche, Y en haut, B à droite, A relance. Les touches écrites à l'écran changent toutes seules entre clavier et manette. Le code est dans `godot/interface/manette.gd`.
+
 **Le sol** est en voxel : plat presque partout, avec de petites bosses et de petits creux. Ils ne changent pas la conduite, sauf les falaises de l'aventure, qui bloquent tout le monde. Les réglages sont dans `godot/jeu/terrain.gd`.
 
 **Le garage.** Chaque ennemi détruit rapporte des pièces, gardées même si on perd. Elles achètent des améliorations du camion qui restent pour toutes les parties. Noms, effets et prix sont dans `LISTE`, en haut de `godot/jeu/garage.gd`.
@@ -23,7 +25,7 @@ Commandes : Q et D, flèches ou souris pour tourner, Espace ou clic pour le boos
 
 **La Reine** habite à l'écart. Quinze drones entourent le camion au contrôle : on s'arrête, ils analysent, puis ils laissent passer. Sinon, ils tirent. Le code est dans `godot/jeu/essaim.gd` ; l'endroit est le repère « Contrôle des drones » de l'éditeur du hub.
 
-**L'aventure est un roguelike.** Dans le hub, le camion est toujours seul : les wagons de la mission attendent à la grande porte. Elle s'ouvre, le convoi passe, et on arrive de l'autre côté par la même porte, qui claque derrière nous : on ne revient pas. Entrée ou Échap passe la scène (`_sors` et `_scene`, dans `godot/principal.gd`). Le but est de survivre le plus longtemps possible et de découvrir des choses. À chaque départ, on choisit une première arme, et le désert est tout neuf : falaises, routes et trouvailles sont tirées au sort sur une carte de 9 cases sur 6 (A1 à F9). Seuls les 16 endroits restent à la même place. La carte se découvre en roulant. À la grande porte, on choisit sa carte : la deuxième se gagne en abattant le Léviathan, mais elle est indisponible dans la démo (`_cartes`, dans `godot/interface/interface.gd`).
+**L'aventure est un roguelike.** Dans le hub, le camion est toujours seul : les wagons de la mission attendent à la grande porte. Elle s'ouvre, le convoi passe, et on arrive de l'autre côté par la même porte, qui claque derrière nous : on ne revient pas. Entrée ou Échap passe la scène (`_sors` et `_scene`, dans `godot/principal.gd`). Le but est de survivre le plus longtemps possible et de découvrir des choses. À chaque départ, on choisit une première arme parmi trois tirées au hasard dans celles qu'on a (mitrailleuse, obusier et mines au début, plus celles gagnées chez les gens), et le désert est tout neuf : falaises, routes et trouvailles sont tirées au sort sur une carte de 9 cases sur 6 (A1 à F9). Seuls les 16 endroits restent à la même place. La carte se découvre en roulant. À la grande porte, on choisit sa carte : la deuxième se gagne en abattant le Léviathan, mais elle est indisponible dans la démo (`_cartes`, dans `godot/interface/interface.gd`).
 
 **Le Léviathan** arrive au bout de 4 minutes, et le sol tremble 30 secondes avant. Quand on l'abat, le voyage continue et un autre arrive 3 minutes plus tard, avec un wagon de plus. Chaque Léviathan abattu multiplie le nombre d'ennemis, leurs points de vie et leurs dégâts : c'est exponentiel. Tout se règle dans `TBOSS`, `BOSS_PAUSE`, `BOSS_PV` et `PAR_BOSS`, dans `godot/jeu/reglages.gd`.
 
@@ -88,6 +90,7 @@ Ne retouche pas directement `godot/modeles/` : ces fichiers sont fabriqués par 
     godot --headless --path godot --script res://essais/defi.gd           mesure la difficulté
     godot --headless --path godot --script res://essais/rond.gd           mesure ce que gagne un joueur qui tourne en rond
     godot --path godot res://essais/fluide.tscn -- foule=70               mesure la fluidité avec beaucoup d'ennemis
+    godot --path godot res://essais/manette.tscn                          joue du menu au désert, rien qu'à la manette
     python outils/generer.py              refait les 3 scènes MagicaVoxel et contrôle la symétrie et la largeur impaire de tous les modèles
     python outils/planche.py              une image avec plusieurs modèles côte à côte
     python outils/sons.py                 tous les sons
